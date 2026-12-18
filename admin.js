@@ -13,7 +13,7 @@ const crypto = require('crypto');
 const router = express.Router();
 const db = require('./db');
 const { sanitizeModelDescription, sanitizeModelName } = require('./lib/sanitize');
-const { syncUsageNow, syncCatalogNow, syncDocsNow } = require('./sync');
+const { syncUsageNow, syncCatalogNow, syncDocsNow, syncNotificationsNow } = require('./sync');
 const masterClient = require('./master-client');
 const { getBaseUrl } = require('./lib/env');
 const { validatePassword } = require('./lib/validate');
@@ -580,6 +580,29 @@ router.get('/master/recharges', authAdmin, async (req, res) => {
         });
     } catch (e) {
         sendMasterError(res, e, '查询充值记录失败');
+    }
+});
+
+// ── System notifications (admin-targeted only) ──────────────
+router.get('/notifications', authAdmin, async (req, res) => {
+    try {
+        const lastAt = Number(await db.loadConfigFromDB('station_notifications_at', '0')) || 0;
+        if (Date.now() - lastAt > 5000) {
+            const p = syncNotificationsNow().catch(() => {});
+            if (!lastAt) await Promise.race([p, new Promise(r => setTimeout(r, 2500))]);
+        }
+        let list = [];
+        try {
+            const raw = await db.loadConfigFromDB('station_notifications', '[]');
+            list = JSON.parse(raw || '[]');
+        } catch (_) { list = []; }
+        if (!Array.isArray(list)) list = [];
+        // 分站管理员仅接收 target=admin 的通知
+        list = list.filter(n => n && n.target === 'admin');
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({ ok: true, notifications: list });
+    } catch (e) {
+        res.status(500).json({ error: '加载系统通知失败' });
     }
 });
 

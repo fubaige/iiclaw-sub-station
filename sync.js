@@ -349,6 +349,7 @@ async function syncNotificationsNow() {
                 id: String(n.id),
                 title: String(n.title || '').slice(0, 200),
                 content: String(n.content || '').slice(0, 5000),
+                target: n.target === 'admin' ? 'admin' : 'user',
                 createdAt: Number(n.createdAt || 0),
             }))
             .sort((a, b) => b.createdAt - a.createdAt)

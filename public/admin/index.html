@@ -132,14 +132,13 @@
         </div>
         <button class="icon-btn" id="themeBtn" title="切换主题"><svg class="icon"><use href="#i-sun"/></svg></button>
         <div class="pop-anchor">
-          <button class="icon-btn has-badge" id="bellBtn" title="通知">
-            <svg class="icon"><use href="#i-bell"/></svg><span class="dot-badge">3</span>
+          <button class="icon-btn" id="bellBtn" title="系统通知">
+            <svg class="icon"><use href="#i-bell"/></svg><span class="dot-badge" id="bellBadge" style="display:none;">0</span>
           </button>
           <div class="dropdown notifications" id="notifyDropdown">
-            <div class="dropdown-head"><b>通知</b><span>3 条未读</span></div>
-            <div class="notify-item"><i class="dot green"></i><div><b>主站模型目录已同步</b><span>新增 2 个模型，已自动出现在价格页。</span></div></div>
-            <div class="notify-item"><i class="dot brand"></i><div><b>用量结算完成</b><span>最近一次本地扣费已写入流水。</span></div></div>
-            <div class="notify-item"><i class="dot amber"></i><div><b>有 1 笔余额不足</b><span>用户调用成功但本地余额不足，请关注。</span></div></div>
+            <div class="dropdown-head"><b>系统通知</b><span id="notifyHeadSub">暂无通知</span></div>
+            <div id="notifyList" style="max-height:340px;overflow:auto;"><div class="notify-item"><div><b>暂无通知</b><span>主站发布的分站管理员通知会显示在这里。</span></div></div></div>
+            <div style="padding:8px 12px;border-top:1px solid var(--border);text-align:right;"><button type="button" class="link-btn" id="adminNoticeAllBtn">查看全部通知</button></div>
           </div>
         </div>
         <div class="pop-anchor">
@@ -524,6 +523,23 @@
       <div class="modal-foot">
         <button id="modalCancel" class="btn btn-ghost">取消</button>
         <button id="modalOk" class="btn btn-primary">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin System Notice Modal -->
+  <div id="adminNoticeModal" class="modal hidden" onclick="if(event.target===this)closeAdminNotices()">
+    <div class="modal-card" style="max-width:640px;width:calc(100% - 32px);">
+      <div class="modal-head">
+        <div>
+          <h3>系统通知</h3>
+          <div id="adminNoticeModalSub" style="font-size:11px;color:var(--text-2);margin-top:2px;"></div>
+        </div>
+        <button type="button" class="icon-btn" onclick="closeAdminNotices()"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="adminNoticeList" class="modal-body" style="max-height:60vh;overflow:auto;gap:12px;"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-primary" onclick="closeAdminNotices()">我知道了</button>
       </div>
     </div>
   </div>

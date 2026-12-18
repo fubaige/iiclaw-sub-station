@@ -240,6 +240,7 @@
   }
   function logout() {
     stopRechargePolling();
+    stopAdminNoticePolling();
     state.token = '';
     state.user = '';
     localStorage.removeItem('sub_admin_token');
@@ -256,6 +257,7 @@
     $('#topAvatarText').textContent = initial(name);
     const page = initialPage && PAGE_META[initialPage] ? initialPage : 'dashboard';
     openPage(page, { force: true });
+    initAdminNotices();
   }
 
   // ── Navigation / tabs ─────────────────────────────────────
@@ -1528,10 +1530,7 @@
       $$('.dropdown.open').forEach(d => d.classList.remove('open'));
     });
     $$('#notifyDropdown, #avatarDropdown, #datePopover').forEach(el => el.addEventListener('click', e => e.stopPropagation()));
-    $('#notifyDropdown').addEventListener('click', () => {
-      const badge = $('#bellBtn .dot-badge');
-      if (badge) badge.style.display = 'none';
-    });
+    $('#bellBtn').addEventListener('click', () => { fetchAdminNotices(); });
     $$('#avatarDropdown [data-goto]').forEach(btn => btn.addEventListener('click', () => {
       $('#avatarDropdown').classList.remove('open');
       openPage(btn.dataset.goto);
@@ -1680,6 +1679,146 @@
   }
 
   // ── Boot ──────────────────────────────────────────────────
+// ── Admin system notices (master → sub admin only) ────────
+  const ADMIN_NOTICE_SEEN_KEY = 'sub_admin_notice_seen_ids_v1';
+  let _adminNotices = [];
+  let _adminNoticeLoading = false;
+  let _adminNoticeTimer = null;
+  let _adminNoticeBound = false;
+
+  function _adminNoticeSeenIds() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(ADMIN_NOTICE_SEEN_KEY) || '[]');
+      return new Set(Array.isArray(arr) ? arr.map(String) : []);
+    } catch (_) { return new Set(); }
+  }
+  function _markAdminNoticesSeen() {
+    try {
+      const seen = _adminNoticeSeenIds();
+      _adminNotices.forEach(n => { if (n && n.id) seen.add(String(n.id)); });
+      localStorage.setItem(ADMIN_NOTICE_SEEN_KEY, JSON.stringify(Array.from(seen).slice(-200)));
+    } catch (_) {}
+  }
+  function refreshAdminNoticeBadge() {
+    const badge = $('#bellBadge');
+    if (!badge) return;
+    const seen = _adminNoticeSeenIds();
+    const unread = _adminNotices.filter(n => n && n.id && !seen.has(String(n.id))).length;
+    if (unread > 0) {
+      badge.textContent = unread > 99 ? '99+' : String(unread);
+      badge.style.display = '';
+    } else {
+      badge.textContent = '0';
+      badge.style.display = 'none';
+    }
+    const btn = $('#bellBtn');
+    if (btn) btn.title = unread > 0 ? `系统通知（${unread} 条未读）` : '系统通知';
+  }
+  function renderAdminNoticeDropdown() {
+    const list = $('#notifyList');
+    const sub = $('#notifyHeadSub');
+    if (!list) return;
+    const seen = _adminNoticeSeenIds();
+    const unread = _adminNotices.filter(n => !seen.has(String(n.id))).length;
+    if (sub) sub.textContent = _adminNotices.length ? `${unread > 0 ? unread + ' 条未读 · ' : ''}共 ${_adminNotices.length} 条` : '暂无通知';
+    if (!_adminNotices.length) {
+      list.innerHTML = '<div class="notify-item"><div><b>暂无通知</b><span>主站发布的分站管理员通知会显示在这里。</span></div></div>';
+      return;
+    }
+    list.innerHTML = _adminNotices.slice(0, 8).map(n => {
+      const isNew = !seen.has(String(n.id));
+      const time = Number(n.createdAt || 0) > 0 ? fullTime(n.createdAt) : '';
+      return `<div class="notify-item" style="cursor:pointer;" data-notice-id="${esc(n.id)}">
+        <i class="dot ${isNew ? 'brand' : 'green'}"></i>
+        <div style="min-width:0;">
+          <b>${esc(n.title || '系统通知')}${isNew ? ' <span style="font-size:10px;color:var(--brand);">NEW</span>' : ''}</b>
+          <span style="display:block;white-space:pre-wrap;word-break:break-word;">${esc(n.content || '')}</span>
+          ${time ? `<span style="display:block;margin-top:3px;font-size:10px;color:var(--text-3);">${esc(time)}</span>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+    $$('#notifyList [data-notice-id]').forEach(el => el.addEventListener('click', () => openAdminNoticesModal()));
+  }
+  function _isAdminNoticeModalOpen() {
+    const m = $('#adminNoticeModal');
+    return !!(m && !m.classList.contains('hidden'));
+  }
+  function openAdminNoticesModal(auto) {
+    const modal = $('#adminNoticeModal');
+    const listEl = $('#adminNoticeList');
+    const subEl = $('#adminNoticeModalSub');
+    if (!modal || !listEl) return;
+    const seen = _adminNoticeSeenIds();
+    const unseen = _adminNotices.filter(n => n && n.id && !seen.has(String(n.id))).length;
+    if (subEl) subEl.textContent = auto && unseen > 0 ? `有 ${unseen} 条新的系统通知` : `共 ${_adminNotices.length} 条通知`;
+    if (!_adminNotices.length) {
+      listEl.innerHTML = '<div style="text-align:center;color:var(--text-3);padding:24px 0;">暂无系统通知</div>';
+    } else {
+      listEl.innerHTML = _adminNotices.map(n => {
+        const isNew = !seen.has(String(n.id));
+        const time = Number(n.createdAt || 0) > 0 ? fullTime(n.createdAt) : '';
+        return `<div style="border:1px solid ${isNew ? 'var(--brand)' : 'var(--border)'};background:${isNew ? 'var(--brand-soft)' : 'var(--bg)'};border-radius:10px;padding:12px 14px;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+            <b style="font-size:13px;">${esc(n.title || '系统通知')}</b>
+            ${isNew ? '<span style="font-size:10px;font-weight:700;color:#fff;background:var(--brand);border-radius:999px;padding:2px 7px;">新</span>' : ''}
+            <span style="margin-left:auto;font-size:11px;color:var(--text-3);white-space:nowrap;">${esc(time)}</span>
+          </div>
+          <div style="font-size:12.5px;line-height:1.7;color:var(--text-2);white-space:pre-wrap;word-break:break-word;">${esc(n.content || '')}</div>
+        </div>`;
+      }).join('');
+    }
+    modal.classList.remove('hidden');
+  }
+  function closeAdminNotices() {
+    _markAdminNoticesSeen();
+    refreshAdminNoticeBadge();
+    renderAdminNoticeDropdown();
+    const modal = $('#adminNoticeModal');
+    if (modal) modal.classList.add('hidden');
+  }
+  async function fetchAdminNotices() {
+    if (_adminNoticeLoading || !state.token) return;
+    _adminNoticeLoading = true;
+    try {
+      const out = await api('/admin/notifications');
+      const list = (out && Array.isArray(out.notifications)) ? out.notifications : [];
+      _adminNotices = list;
+      refreshAdminNoticeBadge();
+      renderAdminNoticeDropdown();
+      if (list.length) {
+        const seen = _adminNoticeSeenIds();
+        const hasNew = list.some(n => n && n.id && !seen.has(String(n.id)));
+        if (hasNew && !_isAdminNoticeModalOpen()) openAdminNoticesModal(true);
+      }
+    } catch (_) {
+      // keep previous cached UI state
+    } finally {
+      _adminNoticeLoading = false;
+    }
+  }
+  function stopAdminNoticePolling() {
+    if (_adminNoticeTimer) {
+      clearInterval(_adminNoticeTimer);
+      _adminNoticeTimer = null;
+    }
+  }
+  function initAdminNotices() {
+    if (!_adminNoticeBound) {
+      _adminNoticeBound = true;
+      const btn = $('#adminNoticeAllBtn');
+      if (btn) btn.addEventListener('click', () => openAdminNoticesModal(false));
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && state.token) fetchAdminNotices();
+      });
+    }
+    if (state.token) fetchAdminNotices();
+    if (!_adminNoticeTimer) {
+      _adminNoticeTimer = setInterval(() => {
+        if (state.token && document.visibilityState !== 'hidden') fetchAdminNotices();
+      }, 15000);
+    }
+  }
+
   bind();
   loadAdminBrand();
   applyTheme();
