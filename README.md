@@ -1,4 +1,4 @@
-# iiclaw-sub-station · 分站独立版
+# iiclaw-sub-station · 全能中转站-分站独立版
 
 [![Node](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](./Dockerfile)
