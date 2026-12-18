@@ -1,0 +1,28 @@
+{
+  "name": "iiclaw-sub-station",
+  "version": "1.0.0",
+  "private": false,
+  "description": "Independent sub-station gateway: local users/billing + /v1 proxy to the master",
+  "main": "server.js",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fubaige/iiclaw-sub-station.git"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.7.6",
+    "nodemailer": "^8.0.10",
+    "sqlite": "^5.1.1",
+    "sqlite3": "5.1.7",
+    "svg-captcha": "^1.4.0"
+  }
+}

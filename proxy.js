@@ -1,0 +1,214 @@
+/**
+ * Sub-station /v1 proxy.
+ *
+ * Local user API key is validated against the local SQLite database, then the
+ * request is forwarded to the master with the station key. The final cost is
+ * settled locally by sync.js after the master reports usage.
+ */
+'use strict';
+
+const express = require('express');
+const http = require('http');
+const https = require('https');
+const crypto = require('crypto');
+const { URL } = require('url');
+const db = require('./db');
+const masterClient = require('./master-client');
+
+const MAX_JSON_BYTES = Number(process.env.STATION_PROXY_JSON_MAX || 100 * 1024 * 1024);
+
+function env(name, fallback = '') {
+    const v = process.env[name];
+    return (v === undefined || v === null || String(v).trim() === '') ? fallback : String(v).trim();
+}
+
+function readBody(req, limit) {
+    return new Promise((resolve, reject) => {
+        const chunks = [];
+        let size = 0;
+        req.on('data', c => {
+            size += c.length;
+            if (size > limit) {
+                reject(new Error('请求体过大'));
+                req.destroy();
+                return;
+            }
+            chunks.push(c);
+        });
+        req.on('end', () => resolve(Buffer.concat(chunks)));
+        req.on('error', reject);
+    });
+}
+
+function bearer(req) {
+    const auth = String(req.headers.authorization || '');
+    return auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : '';
+}
+
+module.exports = function createStationProxy() {
+    const router = express.Router();
+
+    router.use(async (req, res, next) => {
+        let masterBase = '', stationId = '', stationKey = '';
+        try {
+            const cfg = await masterClient.resolveActiveConfig();
+            masterBase = cfg.baseUrl || '';
+            stationId = cfg.stationId || '';
+            stationKey = cfg.apiKey || '';
+        } catch (e) {
+            console.error('[proxy] 读取主站配置失败:', e.message);
+        }
+        if (!masterBase || !stationId || !stationKey) {
+            return res.status(503).json({
+                error: { message: '分站尚未配置主站地址/主站 API 密钥', type: 'station_not_configured' },
+            });
+        }
+
+        let userRecord;
+        try {
+            const userKey = bearer(req);
+            if (!userKey) return res.status(401).json({ error: { message: '无效的 Token', type: 'auth_error' } });
+            userRecord = await db.getUserRecord(userKey);
+            if (!userRecord) return res.status(401).json({ error: { message: '无效的 Token', type: 'auth_error' } });
+            if (Number(userRecord.disabled || 0) === 1) {
+                return res.status(403).json({ error: { message: '账户已被禁用，无法调用 API', type: 'account_disabled' } });
+            }
+            if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') {
+                const balance = Number(userRecord.balance || 0);
+                if (balance <= 0) {
+                    return res.status(403).json({
+                        error: { message: `余额不足，当前余额 ¥${balance.toFixed(4)}，请先充值`, type: 'billing_error', balance },
+                    });
+                }
+                if (userRecord.quota !== null && userRecord.quota !== undefined
+                    && Number(userRecord.used || 0) >= Number(userRecord.quota)) {
+                    return res.status(403).json({ error: { message: '该 API 密钥专属配额已耗尽', type: 'quota_exceeded' } });
+                }
+            }
+        } catch (e) {
+            console.error('[proxy] 本地鉴权失败:', e.message);
+            return res.status(500).json({ error: { message: '本地鉴权失败', type: 'server_error' } });
+        }
+
+        const requestId = 'req_' + crypto.randomBytes(10).toString('hex');
+        const isJson = /application\/json/i.test(String(req.headers['content-type'] || ''));
+        const isWrite = req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS';
+
+        let bodyBuf = null;
+        let model = '';
+        let taskParams = '';
+        if (isWrite && isJson) {
+            try {
+                bodyBuf = await readBody(req, MAX_JSON_BYTES);
+                const parsed = JSON.parse(bodyBuf.toString('utf8') || '{}');
+                model = String(parsed.model || '');
+                const params = {
+                    prompt: parsed.prompt || '',
+                    messages: parsed.messages || undefined,
+                    n: parsed.n,
+                    size: parsed.size,
+                    ratio: parsed.ratio,
+                    duration: parsed.duration,
+                };
+                taskParams = JSON.stringify(params).slice(0, 20000);
+            } catch (e) {
+                return res.status(400).json({ error: { message: '请求体不是合法 JSON', type: 'param_error' } });
+            }
+        }
+
+        // 主站模型管理页禁用的模型：分站本地同步禁用并直接拦截
+        if (model) {
+            try {
+                const raw = await db.loadConfigFromDB('station_models_disabled', '[]');
+                const list = JSON.parse(raw);
+                if (Array.isArray(list) && list.map(String).includes(String(model))) {
+                    return res.status(403).json({
+                        error: { message: '该模型当前不可用，请稍后再试或切换其他模型。', type: 'model_disabled', model },
+                    });
+                }
+            } catch (_) {}
+        }
+
+        let logId = 0;
+        if (isWrite) {
+            try {
+                const r = await db.run(
+                    `INSERT INTO api_logs (userId, model, tokens, cost, status, createdAt, task_id, task_params,
+                         station_id, station_request_id, station_user_ref, updated_at, station_billing_done)
+                     VALUES (?, ?, '-', 0, 'running', ?, '', ?, ?, ?, ?, ?, 0)`,
+                    [userRecord.userId, model || 'pending', Date.now(), taskParams || '',
+                     stationId, requestId, String(userRecord.userId), Date.now()]
+                );
+                logId = r && (r.lastID || r.id) || 0;
+            } catch (e) {
+                console.warn('[proxy] 写本地占位日志失败:', e.message);
+            }
+        }
+
+        let target;
+        try {
+            target = new URL(req.originalUrl, masterBase.endsWith('/') ? masterBase : masterBase + '/');
+        } catch (e) {
+            return res.status(500).json({ error: { message: '主站地址配置不合法', type: 'station_config_error' } });
+        }
+
+        const client = target.protocol === 'https:' ? https : http;
+        const headers = Object.assign({}, req.headers);
+        delete headers.host;
+        delete headers.connection;
+        delete headers['content-length'];
+        delete headers.authorization;
+        headers.authorization = `Bearer ${stationKey}`;
+        headers['x-station-id'] = stationId;
+        headers['x-station-request-id'] = requestId;
+        headers['x-station-user-ref'] = crypto.createHash('sha256').update(String(userRecord.userId)).digest('hex').slice(0, 32);
+        headers['accept-encoding'] = 'identity';
+        if (bodyBuf) headers['content-length'] = String(bodyBuf.length);
+
+        const options = {
+            protocol: target.protocol,
+            hostname: target.hostname,
+            port: target.port || (target.protocol === 'https:' ? 443 : 80),
+            path: target.pathname + target.search,
+            method: req.method,
+            headers,
+        };
+
+        const proxyReq = client.request(options, proxyRes => {
+            const status = Number(proxyRes.statusCode || 502);
+            if (status >= 400 && logId) {
+                db.run(
+                    `UPDATE api_logs SET status = 'failed', error_msg = ?, updated_at = ? WHERE id = ?`,
+                    [`主站返回 HTTP ${status}`, Date.now(), logId]
+                ).catch(() => {});
+            }
+            const outHeaders = Object.assign({}, proxyRes.headers);
+            delete outHeaders.connection;
+            delete outHeaders['keep-alive'];
+            res.writeHead(status, outHeaders);
+            proxyRes.pipe(res);
+        });
+
+        proxyReq.setTimeout(15 * 60 * 1000, () => proxyReq.destroy(new Error('master timeout')));
+        proxyReq.on('error', err => {
+            console.error('[proxy] 转发失败:', err.message);
+            if (logId) {
+                db.run(
+                    `UPDATE api_logs SET status = 'failed', error_msg = ?, updated_at = ? WHERE id = ?`,
+                    [`主站请求失败: ${err.message}`, Date.now(), logId]
+                ).catch(() => {});
+            }
+            if (!res.headersSent) {
+                res.status(502).json({ error: { message: '主站请求失败，请稍后再试', type: 'station_upstream_error' } });
+            } else {
+                res.end();
+            }
+        });
+
+        if (bodyBuf) proxyReq.end(bodyBuf);
+        else if (isWrite) req.pipe(proxyReq);
+        else proxyReq.end();
+    });
+
+    return router;
+};

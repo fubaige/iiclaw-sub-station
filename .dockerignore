@@ -1,0 +1,14 @@
+node_modules
+data
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+*.log
+*.tar.gz
+*.sha256
+backups
+backup
+temp
+.DS_Store

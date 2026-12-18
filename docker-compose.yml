@@ -1,0 +1,17 @@
+services:
+  sub-station:
+    build: .
+    image: iiclaw-sub-station:latest
+    container_name: iiclaw-sub-station
+    restart: unless-stopped
+    ports:
+      # 宿主机端口可通过 HOST_PORT 覆盖；容器内固定监听 3552
+      - "${HOST_PORT:-3552}:3552"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      NODE_PORT: 3552
+      DB_FILE: /app/data/gateway.db
+    volumes:
+      - ./data:/app/data

@@ -1,0 +1,3190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="page_title"></title>
+    <script>
+        // 2026-12-14：防止主题闪烁 —— 用户控制台默认浅色，可切换深色
+        (function () {
+            try {
+                var t = localStorage.getItem('user_theme');
+                document.documentElement.setAttribute('data-theme', (t === 'light' || t === 'dark') ? t : 'light');
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+    <link href="output.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        .glass-nav { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+
+        /* ─────────────────────────────────────────────
+           USER CONSOLE LAYOUT (2026-07-13 新增 · 与管理后台视觉一致)
+           ───────────────────────────────────────────── */
+        .uc-shell { display: flex; min-height: 100vh; }
+        .uc-sidebar {
+            width: 256px;
+            background: #fff;
+            border-right: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow: hidden;
+            transition: width .22s ease;
+        }
+        .uc-sidebar.collapsed { width: 72px; }
+        .uc-sidebar-brand {
+            height: 64px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 20px;
+            border-bottom: 1px solid #e2e8f0;
+            flex-shrink: 0;
+        }
+        .uc-brand-mark {
+            width: 32px; height: 32px;
+            border-radius: 9px;
+            background: linear-gradient(135deg,#6366f1 0%,#8b5cf6 100%);
+            display:flex; align-items:center; justify-content:center;
+            color:#fff;
+            box-shadow: 0 6px 18px -8px rgba(99,102,241,.8);
+            flex-shrink:0;
+        }
+        .uc-brand-mark svg { width:18px; height:18px; }
+        .uc-brand-text { font-weight: 700; font-size: 15px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; color:#0f172a; }
+        .uc-brand-text small { display:block; font-size:11px; font-weight:500; color:#64748b; }
+        .uc-sidebar.collapsed .uc-brand-text { display:none; }
+
+        .uc-nav { padding: 16px 12px; flex:1; overflow-y:auto; }
+        .uc-nav-section {
+            font-size:11px; font-weight:600; text-transform:uppercase;
+            letter-spacing:.08em; color:#94a3b8;
+            padding: 0 12px; margin: 16px 0 8px;
+            white-space:nowrap; overflow:hidden;
+        }
+        .uc-sidebar.collapsed .uc-nav-section { opacity:0; height:0; margin:0; pointer-events:none; }
+
+        .uc-nav-item {
+            display: flex; align-items:center; gap:12px;
+            padding: 9px 12px;
+            border-radius: 10px;
+            color:#475569;
+            font-weight:500; font-size:13.5px;
+            margin-bottom:2px;
+            cursor:pointer;
+            border:none; background:transparent; width:100%;
+            text-align:left;
+            transition: all .15s ease;
+            white-space:nowrap;
+            position:relative;
+        }
+        .uc-nav-item:hover { background:#f1f5f9; color:#0f172a; }
+        .uc-nav-item.active {
+            background: linear-gradient(95deg, rgba(99,102,241,.18) 0%, rgba(139,92,246,.12) 100%);
+            color:#0f172a;
+        }
+        .uc-nav-item.active::before {
+            content:''; position:absolute; left:12px;
+            width:3px; height:18px; border-radius:4px;
+            background: linear-gradient(135deg,#6366f1 0%,#8b5cf6 100%);
+        }
+        .uc-nav-item .uc-nav-icon { width:18px; height:18px; flex-shrink:0; opacity:.8; }
+        .uc-nav-item.active .uc-nav-icon { opacity:1; color:#6366f1; }
+        .uc-nav-item .uc-nav-label { overflow:hidden; }
+        .uc-sidebar.collapsed .uc-nav-label { display:none; }
+        .uc-nav-badge {
+            margin-left:auto; background:#6366f1; color:#fff;
+            font-size:10px; padding:2px 6px; border-radius:10px; font-weight:600;
+        }
+        .uc-sidebar.collapsed .uc-nav-badge { display:none; }
+
+        .uc-sidebar-foot {
+            padding:12px;
+            border-top:1px solid #e2e8f0;
+            flex-shrink:0;
+        }
+
+        .uc-main { flex:1; min-width:0; display:flex; flex-direction:column; }
+        .uc-appbar {
+            height:64px;
+            background: rgba(255,255,255,.85);
+            backdrop-filter: saturate(180%) blur(20px);
+            border-bottom: 1px solid #e2e8f0;
+            display:flex; align-items:center; padding: 0 28px; gap:16px;
+            position:sticky; top:0; z-index:30;
+        }
+        .uc-toggle-btn {
+            width:36px; height:36px; border-radius:10px;
+            background:transparent; border:none;
+            color:#475569; cursor:pointer;
+            display:flex; align-items:center; justify-content:center;
+        }
+        .uc-toggle-btn:hover { background:#f1f5f9; color:#0f172a; }
+
+        .uc-breadcrumb { display:flex; align-items:center; gap:8px; font-size:13.5px; color:#475569; }
+        .uc-breadcrumb strong { color:#0f172a; font-weight:600; }
+
+        .uc-user-menu { margin-left:auto; position:relative; }
+        .uc-avatar-btn {
+            display:flex; align-items:center; gap:8px;
+            padding: 4px 12px 4px 4px; border-radius: 999px;
+            background:transparent; border:1px solid transparent;
+            cursor:pointer; color:#0f172a; font-size:13px; font-weight:500;
+        }
+        .uc-avatar-btn:hover { background:#f1f5f9; border-color:#e2e8f0; }
+        .uc-avatar {
+            width:28px; height:28px; border-radius:50%;
+            background: linear-gradient(135deg,#8b5cf6 0%,#6366f1 100%);
+            color:#fff; font-weight:600; font-size:12px;
+            display:flex; align-items:center; justify-content:center;
+        }
+        .uc-pop {
+            position:absolute; top:calc(100% + 8px); right:0;
+            width:240px;
+            background:#fff; border:1px solid #e2e8f0;
+            border-radius:14px; box-shadow: 0 20px 40px -16px rgba(0,0,0,.18);
+            padding:6px; z-index:50;
+            opacity:0; transform: scale(.96) translateY(-6px);
+            pointer-events:none;
+            transition: all .15s ease;
+            transform-origin: top right;
+        }
+        .uc-user-menu.open .uc-pop { opacity:1; transform: scale(1) translateY(0); pointer-events:auto; }
+
+        .uc-pop-header { padding:10px 12px; }
+        .uc-pop-header .name { font-weight:600; font-size:13.5px; }
+        .uc-pop-header .role { font-size:11.5px; color:#64748b; margin-top:2px; }
+        .uc-pop-item {
+            display:flex; align-items:center; gap:10px;
+            width:100%; padding:8px 10px;
+            border:none; background:transparent;
+            color:#0f172a; font-size:13px;
+            border-radius:6px; cursor:pointer; text-align:left;
+        }
+        .uc-pop-item:hover { background:#f1f5f9; }
+        .uc-pop-item.danger { color:#ef4444; }
+        .uc-pop-divider { height:1px; background:#e2e8f0; margin:6px 0; }
+
+        .uc-page { padding:28px; max-width:1600px; width:100%; margin:0 auto; }
+        .uc-page-head {
+            display:flex; align-items:flex-end; justify-content:space-between;
+            margin-bottom:24px; gap:16px; flex-wrap:wrap;
+        }
+        .uc-page-title { font-size:24px; font-weight:700; letter-spacing:-.02em; margin:0; color:#0f172a; }
+        .uc-page-sub { color:#475569; font-size:13.5px; margin-top:4px; }
+
+        .uc-card {
+            background:#fff;
+            border:1px solid #e2e8f0;
+            border-radius:20px;
+            overflow:hidden;
+        }
+        .uc-card-head {
+            padding:18px 22px;
+            display:flex; align-items:center; justify-content:space-between;
+            gap:16px;
+            border-bottom:1px solid #e2e8f0;
+        }
+        .uc-card-title { font-size:15px; font-weight:600; margin:0; color:#0f172a; }
+        .uc-card-sub { font-size:12.5px; color:#64748b; margin-top:2px; }
+        .uc-card-body { padding:22px; }
+
+        /* 模型价格卡片网格 */
+        .model-pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 14px;
+        }
+        .model-price-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 16px;
+            background: #fff;
+            transition: box-shadow .15s, border-color .15s;
+        }
+        .model-price-card:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+            border-color: #818cf8;
+        }
+        .model-price-card-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 8px;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+        }
+        .model-price-card-desc {
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 10px;
+            min-height: 18px;
+        }
+        .model-price-card-price {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .model-price-card-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+        }
+        .model-price-card-label { color: #94a3b8; }
+        .model-price-card-val { font-weight: 600; color: #0f172a; font-family: monospace; }
+        .model-price-card-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+        .model-price-card-badge.token { background: #ede9fe; color: #7c3aed; }
+        .model-price-card-badge.fixed { background: #f1f5f9; color: #64748b; }
+        .model-price-card-badge.request { background: #fef3c7; color: #d97706; }
+        .model-price-card-badge.second { background: #d1fae5; color: #059669; }
+        .model-price-card-badge.default { background: #f1f5f9; color: #64748b; }
+
+        /* ═══════════════════════════════════════════════════════════
+           模型与价格页 · 设计系统（2026-11-02 重构）
+           分类：文本对话 / 图片 / 视频 / 音频 / 其他
+           顶部：搜索框 + 分类标签页
+           ═══════════════════════════════════════════════════════════ */
+        .mp-toolbar {
+            position: sticky; top: 0; z-index: 20;
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+            padding: 16px 22px;
+            background: rgba(255,255,255,.88);
+            backdrop-filter: saturate(180%) blur(12px);
+            -webkit-backdrop-filter: saturate(180%) blur(12px);
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .mp-search {
+            position: relative; flex: 1 1 320px; min-width: 220px; max-width: 460px;
+        }
+        .mp-search input {
+            width: 100%; height: 40px;
+            padding: 0 36px 0 38px;
+            border: 1px solid #cbd5e1; border-radius: 10px;
+            background: #f8fafc; color: #0f172a;
+            font-size: 13.5px; font-family: inherit;
+            transition: border-color .15s, box-shadow .15s, background .15s;
+        }
+        .mp-search input::placeholder { color: #94a3b8; }
+        .mp-search input:hover { background: #fff; border-color: #94a3b8; }
+        .mp-search input:focus {
+            outline: none; background: #fff; border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99,102,241,.14);
+        }
+        .mp-search-icon {
+            position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+            pointer-events: none; color: #94a3b8;
+        }
+        .mp-search-clear {
+            position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+            width: 22px; height: 22px; border: none; border-radius: 6px;
+            background: transparent; color: #94a3b8; cursor: pointer;
+            display: none; align-items: center; justify-content: center;
+            transition: background .15s, color .15s;
+        }
+        .mp-search-clear:hover { background: #e2e8f0; color: #475569; }
+        .mp-search.has-value .mp-search-clear { display: flex; }
+
+        .mp-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+        .mp-tab {
+            display: inline-flex; align-items: center; gap: 6px;
+            height: 32px; padding: 0 12px;
+            border: 1px solid #e2e8f0; border-radius: 999px;
+            background: #fff; color: #475569;
+            font-size: 12.5px; font-weight: 500; font-family: inherit;
+            cursor: pointer; white-space: nowrap;
+            transition: all .15s ease;
+        }
+        .mp-tab:hover { border-color: #cbd5e1; background: #f8fafc; color: #0f172a; }
+        .mp-tab:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
+        .mp-tab.is-active {
+            background: #0f172a; border-color: #0f172a; color: #fff;
+            box-shadow: 0 1px 3px rgba(15,23,42,.24);
+        }
+        .mp-tab-count {
+            font-size: 11px; font-variant-numeric: tabular-nums;
+            padding: 1px 6px; border-radius: 999px;
+            background: #f1f5f9; color: #64748b;
+        }
+        .mp-tab.is-active .mp-tab-count { background: rgba(255,255,255,.18); color: #fff; }
+        .mp-toolbar-meta {
+            margin-left: auto; font-size: 12.5px; color: #64748b;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .mp-body { padding: 22px; }
+
+        .mp-section { margin-bottom: 30px; }
+        .mp-section:last-child { margin-bottom: 0; }
+        .mp-section-head {
+            display: flex; align-items: center; gap: 10px;
+            margin-bottom: 14px; padding-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .mp-section-icon {
+            width: 28px; height: 28px; border-radius: 8px;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 14px; flex-shrink: 0;
+        }
+        .mp-section-title {
+            font-size: 15px; font-weight: 650; margin: 0; color: #0f172a;
+            letter-spacing: -.01em;
+        }
+        .mp-section-count {
+            font-size: 12px; color: #64748b; font-variant-numeric: tabular-nums;
+            background: #f1f5f9; padding: 1px 8px; border-radius: 999px;
+        }
+        .mp-section-hint { margin-left: auto; font-size: 12px; color: #94a3b8; }
+
+        .mp-grid {
+            display: grid; gap: 12px;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        }
+        .mp-card {
+            position: relative;
+            display: flex; flex-direction: column; gap: 10px;
+            padding: 16px;
+            border: 1px solid #e2e8f0; border-radius: 14px;
+            background: #fff;
+            transition: box-shadow .18s ease, border-color .18s ease, transform .18s ease;
+        }
+        .mp-card:hover {
+            border-color: #c7d2fe;
+            box-shadow: 0 6px 20px -6px rgba(15,23,42,.14);
+            transform: translateY(-2px);
+        }
+        .mp-card-head { display: flex; align-items: flex-start; gap: 8px; }
+        .mp-card-name {
+            font-size: 13.5px; font-weight: 600; color: #0f172a;
+            font-family: 'JetBrains Mono','Fira Code',ui-monospace,monospace;
+            word-break: break-all; line-height: 1.4; flex: 1;
+        }
+        .mp-card-desc {
+            font-size: 12px; color: #64748b; line-height: 1.55;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow: hidden; min-height: 37px;
+        }
+        .mp-card-foot {
+            margin-top: auto; padding-top: 10px;
+            border-top: 1px dashed #e2e8f0;
+        }
+        .mp-price {
+            display: flex; flex-direction: column; gap: 6px;
+        }
+        .mp-price-row {
+            display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+            font-size: 12px;
+        }
+        .mp-price-key { color: #94a3b8; flex-shrink: 0; }
+        .mp-price-val {
+            font-weight: 600; color: #0f172a;
+            font-family: 'JetBrains Mono','Fira Code',ui-monospace,monospace;
+            font-variant-numeric: tabular-nums; text-align: right;
+        }
+        .mp-price-val.accent { color: #d97706; }
+        .mp-price-val.muted { color: #64748b; font-weight: 500; font-family: inherit; }
+        .mp-price-sub {
+            font-size: 11px; color: #94a3b8; font-variant-numeric: tabular-nums;
+        }
+        .mp-badge {
+            display: inline-flex; align-items: center;
+            padding: 2px 8px; border-radius: 999px;
+            font-size: 10.5px; font-weight: 600; letter-spacing: .01em;
+            white-space: nowrap; flex-shrink: 0;
+        }
+        .mp-badge.token { background: #ede9fe; color: #6d28d9; }
+        .mp-badge.fixed { background: #f1f5f9; color: #475569; }
+        .mp-badge.request { background: #fef3c7; color: #b45309; }
+        .mp-badge.second { background: #d1fae5; color: #047857; }
+        .mp-badge.minute { background: #dbeafe; color: #1d4ed8; }
+        .mp-badge.hour { background: #e0f2fe; color: #0369a1; }
+        .mp-badge.default { background: #f1f5f9; color: #64748b; }
+        .mp-badge.doubao { background: #ffedd5; color: #c2410c; }
+
+        .mp-empty {
+            text-align: center; padding: 56px 20px; color: #94a3b8;
+        }
+        .mp-empty-title { font-size: 14px; color: #475569; margin-bottom: 4px; font-weight: 500; }
+        .mp-sr-only {
+            position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+            overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+        }
+        .mp-search input:focus-visible,
+        .mp-tab:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
+
+        @media (max-width: 640px) {
+            .mp-toolbar { padding: 12px 14px; gap: 10px; }
+            .mp-toolbar-meta { margin-left: 0; width: 100%; }
+            .mp-body { padding: 14px; }
+            .mp-grid { grid-template-columns: 1fr; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .mp-card, .mp-tab, .mp-search input { transition: none; }
+            .mp-card:hover { transform: none; }
+        }
+
+        .uc-toolbar {
+            padding:14px 22px;
+            display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+            border-bottom:1px solid #e2e8f0;
+            background: rgba(241,245,249,.4);
+        }
+
+        .uc-stat-grid {
+            display:grid; gap:16px;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            margin-bottom:24px;
+        }
+        .uc-stat {
+            background:#fff; border:1px solid #e2e8f0;
+            border-radius:20px; padding:20px;
+            position:relative; overflow:hidden;
+            transition: all .15s ease;
+        }
+        .uc-stat:hover { transform: translateY(-2px); box-shadow: 0 4px 12px -2px rgba(15,23,42,.08); }
+        .uc-stat::before {
+            content:''; position:absolute; top:0; left:0;
+            width:100%; height:3px;
+            background: var(--accent, linear-gradient(135deg,#6366f1 0%,#8b5cf6 100%));
+            opacity:.8;
+        }
+        .uc-stat-head {
+            display:flex; align-items:center; justify-content:space-between;
+            margin-bottom:14px;
+        }
+        .uc-stat-label { font-size:12.5px; font-weight:500; color:#475569; }
+        .uc-stat-icon {
+            width:32px; height:32px; border-radius:10px;
+            display:flex; align-items:center; justify-content:center;
+            background: var(--accent-bg, rgba(99,102,241,.12));
+            color: var(--accent-color, #6366f1);
+        }
+        .uc-stat-icon svg { width:16px; height:16px; }
+        .uc-stat-value {
+            font-size:26px; font-weight:700; letter-spacing:-.02em; margin:0;
+            font-feature-settings: "tnum";
+            color: var(--accent-color, #0f172a);
+        }
+        .uc-stat-meta { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12px; color:#64748b; }
+
+        /* table */
+        .uc-table-wrap { overflow-x:auto; }
+        .uc-table { width:100%; border-collapse: separate; border-spacing:0; font-size:13.5px; }
+        .uc-table thead th {
+            text-align:left;
+            font-size:11.5px; font-weight:600;
+            text-transform:uppercase; letter-spacing:.05em;
+            color:#64748b;
+            padding:12px 18px;
+            background: #f8fafc;
+            border-bottom:1px solid #e2e8f0;
+        }
+        .uc-table tbody td {
+            padding:14px 18px;
+            border-bottom:1px solid rgba(226,232,240,.6);
+            color:#0f172a;
+            vertical-align: middle;
+        }
+        .uc-table tbody tr:hover { background: rgba(241,245,249,.5); }
+        .uc-table tbody tr:last-child td { border-bottom:0; }
+
+        /* API Key 行 — 移动端专用的操作区 + 卡片化 */
+        .uc-key-quota-mobile { display: none; }
+        .uc-key-actions {
+            display: inline-flex;
+            align-items: stretch;
+            gap: 8px;
+        }
+        .uc-key-actions .uc-key-btn,
+        .uc-key-actions .uc-key-amount {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all .15s ease;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+        .uc-key-btn-copy { background: rgba(59,130,246,.08); color: #2563eb; }
+        .uc-key-btn-copy:hover { background: rgba(59,130,246,.16); }
+        .uc-key-btn-del { background: rgba(239,68,68,.08); color: #ef4444; }
+        .uc-key-btn-del:hover { background: rgba(239,68,68,.16); }
+        .uc-key-amount {
+            background: rgba(99,102,241,.08);
+            color: #4f46e5;
+            font-variant-numeric: tabular-nums;
+            cursor: default;
+        }
+        .uc-key-amount-text { font-size: 11.5px; }
+
+        /* 桌面态：原"额度"列仍然显示额度，操作区里那个重复的额度 chip 隐藏 */
+        @media (min-width: 901px) {
+            .uc-key-amount { display: none !important; }
+        }
+
+        /* Pagination */
+        .uc-pager {
+            padding:14px 22px;
+            display:flex; align-items:center; justify-content:space-between;
+            gap:16px; font-size:12.5px; color:#475569;
+            border-top:1px solid #e2e8f0;
+        }
+
+        /* Inputs (与未登录表单视觉一致) */
+        .uc-input, .uc-select {
+            width:100%; padding:10px 12px;
+            background:#f8fafc;
+            border:1px solid #e2e8f0;
+            border-radius:10px;
+            color:#0f172a; font-size:13.5px;
+            font-family: inherit;
+            transition: all .15s ease;
+        }
+        .uc-input:hover, .uc-select:hover { border-color:#cbd5e1; }
+        .uc-input:focus, .uc-select:focus {
+            outline:none; border-color:#6366f1;
+            box-shadow: 0 0 0 3px rgba(99,102,241,.15);
+        }
+        .uc-input.mono { font-family: ui-monospace, "JetBrains Mono", monospace; font-size:12.5px; }
+
+        .uc-btn {
+            display:inline-flex; align-items:center; justify-content:center; gap:6px;
+            padding:8px 14px;
+            border-radius:10px; font-size:13px; font-weight:500;
+            border:1px solid transparent;
+            cursor:pointer; user-select:none;
+            white-space:nowrap;
+            transition: all .15s ease;
+            font-family: inherit; text-decoration:none;
+        }
+        .uc-btn svg { width:15px; height:15px; }
+        .uc-btn-primary {
+            background: linear-gradient(135deg,#6366f1 0%,#8b5cf6 100%);
+            color:#fff;
+            box-shadow: 0 6px 16px -6px rgba(99,102,241,.6);
+        }
+        .uc-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 20px -6px rgba(99,102,241,.7); }
+        .uc-btn-secondary { background:#fff; color:#0f172a; border-color:#e2e8f0; }
+        .uc-btn-secondary:hover { background:#f1f5f9; border-color:#cbd5e1; }
+        .uc-btn-ghost { background:transparent; color:#475569; }
+        .uc-btn-ghost:hover { background:#f1f5f9; color:#0f172a; }
+        .uc-btn-sm { padding:6px 10px; font-size:12px; }
+        .uc-btn:disabled { opacity:.5; cursor:not-allowed; pointer-events:none; }
+
+        /* Empty state */
+        .uc-empty { text-align:center; padding:56px 24px; color:#64748b; }
+        .uc-empty-icon {
+            width:64px; height:64px; margin: 0 auto 14px;
+            background:#f1f5f9; border-radius:50%;
+            display:flex; align-items:center; justify-content:center; color:#64748b;
+        }
+
+        .uc-skeleton {
+            background: linear-gradient(90deg,#f8fafc 25%,#e2e8f0 50%,#f8fafc 75%);
+            background-size:200% 100%;
+            animation: shine 1.4s ease-in-out infinite;
+            border-radius:10px;
+        }
+        @keyframes shine { from { background-position:200% 0; } to { background-position:-200% 0; } }
+
+        .uc-spinner {
+            width:16px; height:16px;
+            border:2px solid rgba(99,102,241,.2); border-top-color:#6366f1;
+            border-radius:50%;
+            animation: spin .72s linear infinite; display:inline-block;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .uc-cell-mono { font-family: ui-monospace, "JetBrains Mono", monospace; font-size:12.5px; }
+
+        /* ─────────────────────────────────────────────
+           MODAL LAYER（与超级管理员后台对齐）
+           - z-index 体系：
+               .uc-appbar            z-30  (sticky 顶栏)
+               .uc-table thead sticky z-10  (表头吸顶，永远低于弹窗)
+               toastContainer        z-100 (与弹窗同层，但 pointer-events:none 不挡操作)
+               .uc-modal             z-110 (媒体预览/充值/修改密码/创建密钥等)
+                 → 确保任何弹窗都画在顶栏和表格表头之上
+           - 用 .show 切换可见，与 admin.js 一致
+           ───────────────────────────────────────────── */
+        .uc-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 110;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgb(0 0 0 / .55);
+            backdrop-filter: blur(8px);
+            animation: ucModalIn .18s ease-out;
+        }
+        .uc-modal.show { display: flex; }
+        @keyframes ucModalIn {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+        }
+        .uc-modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            border-radius: 999px;
+            background: rgb(255 255 255 / .12);
+            border: none;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background .15s ease;
+        }
+        .uc-modal-close:hover { background: rgb(255 255 255 / .22); }
+        .uc-modal-download {
+            position: absolute;
+            top: 20px;
+            right: 72px;
+            height: 40px;
+            padding: 0 16px;
+            border-radius: 999px;
+            background: rgb(255 255 255 / .12);
+            color: white;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            transition: background .15s ease;
+        }
+        .uc-modal-download:hover { background: rgb(255 255 255 / .22); }
+        .uc-modal-body {
+            max-width: 92vw;
+            max-height: 88vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        /* 把调用日志 / 价格 等所有表格的 sticky thead 锁定在 10，永远低于弹窗 */
+        .uc-table thead { z-index: 10; }
+        /* toast 也提到 z-100（与之前 z-[100] 等价） */
+        #toastContainer { z-index: 100; }
+
+        /* 最近调用 / 最近账单 行样式（紧凑列表） */
+        .uc-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 8px;
+            border-bottom: 1px solid #f1f5f9;
+            transition: background .15s ease;
+        }
+        .uc-row:last-child { border-bottom: 0; }
+        .uc-row:hover { background: #f8fafc; }
+        .uc-row-main { flex: 1; min-width: 0; }
+        .uc-row-line1 {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #1e293b;
+            font-weight: 500;
+        }
+        .uc-row-model {
+            font-family: ui-monospace, "JetBrains Mono", monospace;
+            font-size: 12.5px;
+            color: #2563eb;
+        }
+        .uc-row-desc {
+            color: #334155;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .uc-row-line2 {
+            font-size: 11.5px;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+        .uc-row-cost, .uc-row-amount {
+            font-family: ui-monospace, "JetBrains Mono", monospace;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .uc-row-amount.uc-amount-in  { color: #059669; }
+        .uc-row-amount.uc-amount-out { color: #dc2626; }
+
+        /* 紧凑徽章（与管理员后台 pill-success/danger/info 对齐） */
+        .uc-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.5;
+            white-space: nowrap;
+        }
+        .uc-badge-success { background: #d1fae5; color: #047857; }
+        .uc-badge-info    { background: #dbeafe; color: #1d4ed8; }
+        .uc-badge-danger  { background: #fee2e2; color: #b91c1c; }
+        .uc-badge-neutral { background: #f1f5f9; color: #475569; }
+        .uc-badge-green   { background: #d1fae5; color: #047857; }
+        .uc-badge-blue    { background: #dbeafe; color: #1d4ed8; }
+
+        /* 特价图片模型页面 */
+        .uc-info-grid { display: flex; flex-direction: column; gap: 10px; }
+        .uc-info-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #f8fafc; border-radius: 8px; }
+        .uc-info-label { font-size: 13px; color: #64748b; }
+        .uc-info-value { font-size: 13px; font-weight: 500; color: #0f172a; }
+        .uc-tabs { display: flex; gap: 4px; background: #f1f5f9; padding: 4px; border-radius: 10px; }
+        .uc-tab { flex: 1; padding: 8px 16px; border: none; background: transparent; color: #64748b; font-size: 13px; font-weight: 500; cursor: pointer; border-radius: 8px; transition: all .15s; }
+        .uc-tab:hover { color: #0f172a; }
+        .uc-tab.active { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+        .uc-code-block { background: #1e293b; border-radius: 10px; padding: 16px 20px; overflow-x: auto; }
+        .uc-code-block pre { margin: 0; font-family: 'SF Mono', Consolas, monospace; font-size: 12px; line-height: 1.6; color: #e2e8f0; white-space: pre-wrap; word-break: break-all; }
+        .uc-code-inline { background: #334155; padding: 2px 6px; border-radius: 4px; font-size: 11px; color: #a5f3fc; }
+        .uc-size-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .uc-size-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; }
+        .uc-size-ratio { font-size: 14px; font-weight: 600; color: #0f172a; }
+        .uc-size-dim { font-size: 11px; color: #64748b; font-family: 'SF Mono', Consolas, monospace; }
+
+        /* 余额预警表单 */
+        .uc-form-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .uc-form-row:last-child { border-bottom: none; }
+        .uc-label {
+            display: inline-block;
+            min-width: 100px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+        }
+        .uc-checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: #475569;
+            cursor: pointer;
+        }
+        .uc-checkbox-label input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #6366f1;
+            cursor: pointer;
+        }
+
+        /* 余额预警页面布局 */
+        .uc-page-grid {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+        @media (max-width: 960px) {
+            .uc-page-grid { grid-template-columns: 1fr; }
+        }
+        .uc-page-head-ops {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .uc-settings-group {
+            padding: 14px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .uc-settings-group:last-of-type { border-bottom: none; }
+        .uc-settings-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 8px;
+            display: block;
+        }
+        .uc-settings-field { display: flex; flex-direction: column; gap: 4px; }
+        .uc-settings-hint {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+        .uc-settings-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #f1f5f9;
+        }
+        .uc-input-group {
+            display: flex;
+            align-items: center;
+            max-width: 200px;
+        }
+        .uc-input-suffix {
+            padding: 0 12px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: none;
+            border-radius: 0 10px 10px 0;
+            font-size: 13px;
+            color: #64748b;
+            white-space: nowrap;
+        }
+        /* 开关样式 */
+        .uc-settings-toggles { flex-direction: column; gap: 10px; }
+        .uc-toggle-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+        .uc-toggle-input { display: none; }
+        .uc-toggle-track {
+            width: 40px;
+            height: 22px;
+            background: #cbd5e1;
+            border-radius: 11px;
+            position: relative;
+            flex-shrink: 0;
+            transition: background .2s;
+        }
+        .uc-toggle-input:checked ~ .uc-toggle-track { background: #6366f1; }
+        .uc-toggle-thumb {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: #fff;
+            border-radius: 50%;
+            top: 3px;
+            left: 3px;
+            transition: transform .2s;
+            box-shadow: 0 1px 3px rgba(0,0,0,.2);
+        }
+        .uc-toggle-input:checked ~ .uc-toggle-track .uc-toggle-thumb { transform: translateX(18px); }
+        .uc-toggle-content { display: flex; flex-direction: column; gap: 2px; }
+        .uc-toggle-title { font-size: 13px; font-weight: 600; color: #0f172a; }
+        .uc-toggle-desc { font-size: 12px; color: #94a3b8; }
+        /* 状态卡片 */
+        .uc-status-column { display: flex; flex-direction: column; gap: 16px; }
+        .uc-status-card .uc-card-head { border-bottom: none; padding-bottom: 0; }
+        .uc-status-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .uc-status-item { display: flex; flex-direction: column; gap: 4px; }
+        .uc-status-item-label { font-size: 11.5px; color: #94a3b8; font-weight: 500; }
+        .uc-status-item-value { font-size: 15px; font-weight: 600; color: #0f172a; }
+        .uc-status-balance { color: #6366f1; font-size: 18px; }
+        .uc-status-time { font-size: 12px; color: #64748b; font-weight: 400; }
+        .uc-status-badge-row { padding-top: 12px; border-top: 1px solid #f1f5f9; }
+        .uc-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .uc-status-badge.status-active { background: #d1fae5; color: #047857; }
+        .uc-status-badge.status-triggered { background: #fee2e2; color: #b91c1c; }
+        .uc-status-badge.status-off { background: #f1f5f9; color: #64748b; }
+        .uc-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+        .uc-status-badge.status-active .uc-status-dot { animation: pulse-dot 2s infinite; }
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* Responsive */
+        @media (min-width: 901px) {
+            .uc-sidebar { display: flex !important; }
+        }
+
+        /* Hide landingView and show only when needed */
+        #mainLandingView.hidden { display:none; }
+        #dashboardView.hidden { display:none; }
+
+        /* ═════════════════════════════════════════════════════════
+           MOBILE-FIRST 适配 (≤ 900px)
+           - 侧栏变抽屉（带遮罩、滑动动画）
+           - 顶部 appbar 紧凑化、隐藏面包屑文字
+           - 顶部导航栏紧凑化（语言下拉/按钮）
+           - 主区边距收紧、卡片头部 wrap
+           - 余额卡片在移动端改成纵向布局
+           - 弹窗移动端全屏化
+           - 底部 Tab Bar：移动端常驻，提供主要功能入口
+           ═════════════════════════════════════════════════════════ */
+        :root {
+            --mobile-tabbar-h: 64px;
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        /* ===== LANDING PAGE (深色主题基础样式) ===== */
+        #mainLandingView { background: #020617; color: #fff; min-height: 100vh; overflow-x: hidden; }
+        .landing-topnav { position: sticky; top: 0; z-index: 50; background: rgba(2,6,23,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .landing-topnav-inner { max-width: 1280px; margin: 0 auto; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+        .landing-logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; color: #fff; }
+        .landing-logo-mark { width: 32px; height: 32px; background: #4f46e5; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; }
+        .landing-logo-mark svg { width: 18px; height: 18px; }
+        .landing-topnav-actions { display: flex; align-items: center; gap: 14px; }
+        .landing-link { color: #94a3b8; font-size: 14px; font-weight: 500; text-decoration: none; transition: color .2s; }
+        .landing-link:hover { color: #e2e8f0; }
+        .landing-lang-select { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10); color: #cbd5e1; border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; outline: none; }
+        .landing-btn-primary { background: #4f46e5; color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; transition: background .2s; }
+        .landing-btn-primary:hover { background: #6366f1; }
+        .gradient-text { background: linear-gradient(120deg, #ffffff 0%, #cbd5e1 50%, #94a3b8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; display: inline-block; }
+        .tk-key { color: #a78bfa; }
+        .tk-flag { color: #34d399; }
+        .tk-str { color: #fbbf24; }
+        .hide-mobile { display: inline; }
+
+        .landing-glow-1 { position: absolute; top: 25%; left: 25%; width: 24rem; height: 24rem; background: rgba(99,102,241,0.20); border-radius: 9999px; filter: blur(80px); pointer-events: none; }
+        .landing-glow-2 { position: absolute; bottom: 33%; right: 25%; width: 20rem; height: 20rem; background: rgba(139,92,246,0.15); border-radius: 9999px; filter: blur(80px); pointer-events: none; }
+        .landing-glow-3 { position: absolute; top: 50%; right: 33%; width: 16rem; height: 16rem; background: rgba(59,130,246,0.10); border-radius: 9999px; filter: blur(80px); pointer-events: none; }
+        .landing-hero { position: relative; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 120px 24px 64px; }
+        .landing-hero h1 { font-size: 72px; font-weight: 800; text-align: center; line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 24px; }
+        .landing-hero .sub-h1 { display: block; font-size: 40px; font-weight: 700; color: #64748b; margin-top: 12px; }
+        .landing-hero p { font-size: 18px; color: #94a3b8; text-align: center; max-width: 720px; margin: 0 auto 48px; line-height: 1.6; }
+        .landing-section { padding: 96px 24px; }
+        .landing-section .container { max-width: 1152px; margin: 0 auto; }
+        .landing-section h2 { font-size: 40px; font-weight: 800; text-align: center; color: #fff; margin: 0 0 16px; letter-spacing: -0.01em; }
+        .landing-section .sub-h2 { font-size: 18px; color: #94a3b8; text-align: center; max-width: 720px; margin: 0 auto 56px; line-height: 1.6; }
+        .feature-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+        .feature-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 28px; transition: all .25s ease; }
+        .feature-card:hover { background: rgba(255,255,255,0.07); transform: translateY(-4px); }
+        .feature-card .icon-wrap { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; margin-bottom: 22px; }
+        .feature-card h3 { color: #fff; font-size: 18px; font-weight: 600; margin: 0 0 10px; }
+        .feature-card p { color: #94a3b8; font-size: 14px; line-height: 1.6; margin: 0; text-align: left; max-width: none; }
+        .steps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+        .step-card { text-align: center; }
+        .step-card .step-num { width: 64px; height: 64px; background: rgba(99,102,241,0.18); border-radius: 18px; display: flex; align-items: center; justify-content: center; margin: 0 auto 22px; font-size: 24px; font-weight: 700; color: #818cf8; }
+        .step-card h3 { color: #fff; font-size: 19px; font-weight: 600; margin: 0 0 10px; }
+        .step-card p { color: #94a3b8; font-size: 14px; line-height: 1.6; }
+        .model-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 48px; }
+        .pricing-table { overflow: hidden; border-radius: 18px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.02); }
+        .pricing-table table { width: 100%; font-size: 14px; border-collapse: collapse; }
+        .pricing-table thead tr { border-bottom: 1px solid rgba(255,255,255,0.10); }
+        .pricing-table th { padding: 16px 20px; text-align: left; color: #94a3b8; font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+        .pricing-table th.text-right { text-align: right; }
+        .pricing-table th.text-center { text-align: center; }
+        .pricing-table tbody tr { border-bottom: 1px solid rgba(255,255,255,0.05); transition: background .15s; }
+        .pricing-table tbody tr:hover { background: rgba(255,255,255,0.04); }
+        .pricing-table tbody tr:last-child { border-bottom: none; }
+        .pricing-table td { padding: 14px 20px; color: #cbd5e1; }
+        .cta-section { padding: 96px 24px; max-width: 800px; margin: 0 auto; text-align: center; }
+        .cta-section h2 { font-size: 56px; font-weight: 800; color: #fff; line-height: 1.1; margin: 0 0 20px; letter-spacing: -0.02em; }
+        .cta-section p { font-size: 18px; color: #94a3b8; margin: 0 0 36px; }
+        .cta-section .cta-btn { background: #4f46e5; color: #fff; padding: 18px 40px; border-radius: 14px; font-size: 18px; font-weight: 600; transition: all .2s; box-shadow: 0 8px 32px rgba(79,70,229,0.30); border: none; cursor: pointer; }
+        .cta-section .cta-btn:hover { background: #6366f1; box-shadow: 0 8px 32px rgba(99,102,241,0.45); transform: translateY(-1px); }
+        .landing-footer { padding: 48px 24px; border-top: 1px solid rgba(255,255,255,0.06); max-width: 1152px; margin: 0 auto; }
+        .code-card { width: 100%; max-width: 672px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.10); border-radius: 18px; padding: 22px; margin: 0 auto; }
+        .code-card .dots { display: flex; gap: 6px; margin-bottom: 14px; align-items: center; flex-wrap: nowrap; }
+        .code-card .dots span { width: 12px; height: 12px; border-radius: 50%; }
+        .code-card pre { font-size: 13px; color: #cbd5e1; overflow-x: auto; margin: 0; font-family: 'JetBrains Mono', Menlo, Consolas, monospace; line-height: 1.7; }
+        .status-dot { display: inline-flex; align-items: center; gap: 4px; color: #34d399; font-size: 11px; }
+        .status-dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #34d399; display: inline-block; }
+        .badge-pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10); border-radius: 9999px; padding: 6px 16px; font-size: 13px; color: #94a3b8; margin-bottom: 40px; backdrop-filter: blur(8px); }
+        .badge-pill .ping { position: relative; display: inline-flex; height: 8px; width: 8px; }
+        .badge-pill .ping-dot { position: absolute; inset: 0; border-radius: 50%; background: #34d399; opacity: 0.75; animation: ping 1.6s cubic-bezier(0,0,.2,1) infinite; }
+        .badge-pill .ping-core { position: relative; display: inline-block; height: 8px; width: 8px; border-radius: 50%; background: #10b981; }
+        @keyframes ping { 75%, 100% { transform: scale(2.2); opacity: 0; } }
+        .cta-row { display: flex; gap: 16px; margin-bottom: 64px; flex-wrap: wrap; justify-content: center; }
+        .cta-primary { background: #4f46e5; color: #fff; padding: 16px 32px; border-radius: 14px; font-size: 16px; font-weight: 600; border: none; cursor: pointer; box-shadow: 0 4px 24px rgba(79,70,229,0.25); transition: all .2s; }
+        .cta-primary:hover { background: #6366f1; box-shadow: 0 6px 28px rgba(99,102,241,0.4); transform: translateY(-1px); }
+        .cta-secondary { background: rgba(255,255,255,0.05); color: #fff; padding: 16px 32px; border-radius: 14px; font-size: 16px; font-weight: 500; border: 1px solid rgba(255,255,255,0.10); cursor: pointer; transition: all .2s; }
+        .cta-secondary:hover { background: rgba(255,255,255,0.10); }
+
+        /* ===== LANDING PAGE (移动端 ≤ 900px) ===== */
+        @media (max-width: 900px) {
+            .hide-mobile { display: none !important; }
+            .landing-topnav-inner { padding: 12px 16px; }
+            .landing-logo { font-size: 15px; }
+            .landing-btn-primary { padding: 6px 12px; font-size: 12px; }
+            .landing-hero { padding: 48px 16px 56px; min-height: 0; }
+            .landing-hero h1 { font-size: 36px; line-height: 1.15; }
+            .landing-hero .sub-h1 { font-size: 22px; }
+            .landing-hero p { font-size: 14px; margin-bottom: 32px; padding: 0 8px; }
+            .cta-row { flex-direction: column; gap: 12px; margin-bottom: 40px; }
+            .cta-primary, .cta-secondary { width: 100%; padding: 14px 20px; font-size: 15px; }
+            .code-card { padding: 16px; border-radius: 14px; }
+            .code-card pre { font-size: 11px; }
+            .landing-section { padding: 48px 16px; }
+            .landing-section h2 { font-size: 24px; }
+            .landing-section .sub-h2 { font-size: 14px; margin-bottom: 32px; }
+            .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+            .feature-card { padding: 18px; border-radius: 16px; }
+            .feature-card .icon-wrap { width: 44px; height: 44px; margin-bottom: 14px; border-radius: 12px; }
+            .feature-card .icon-wrap svg { width: 22px; height: 22px; }
+            .feature-card h3 { font-size: 15px; }
+            .feature-card p { font-size: 12px; }
+            .steps-grid { grid-template-columns: 1fr; gap: 24px; }
+            .step-card .step-num { width: 56px; height: 56px; font-size: 20px; }
+            .step-card h3 { font-size: 16px; }
+            .model-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 32px; }
+            .model-grid span { font-size: 11px !important; padding: 8px 10px !important; }
+            .pricing-table table { font-size: 12px; }
+            .pricing-table th, .pricing-table td { padding: 12px 14px; }
+            .pricing-table thead { display: none; }
+            .pricing-table tbody tr { display: flex !important; flex-direction: column !important; padding: 12px 16px !important; border-bottom: 1px solid rgba(255,255,255,0.08) !important; gap: 4px !important; }
+            .pricing-table tbody td { display: flex !important; justify-content: space-between !important; padding: 2px 0 !important; border: none !important; font-size: 12px !important; }
+            .pricing-table tbody td[data-label]::before { content: attr(data-label); color: #64748b; font-size: 11px; flex-shrink: 0; min-width: 70px; }
+            .pricing-table tbody td:first-child { color: #818cf8 !important; font-weight: 600; }
+            .cta-section { padding: 48px 16px; }
+            .cta-section h2 { font-size: 28px; }
+            .cta-section p { font-size: 14px; margin-bottom: 28px; }
+            .cta-section .cta-btn { padding: 14px 28px; font-size: 15px; }
+            .landing-footer { padding: 32px 16px; flex-direction: column; text-align: center; }
+            .badge-pill { font-size: 11px; padding: 5px 12px; margin-bottom: 28px; }
+            .landing-footer-inner { flex-direction: column; gap: 16px; }
+
+            /* user console — 顶栏 */
+            .uc-appbar {
+                height: 56px !important;
+                padding: 0 14px !important;
+                gap: 8px !important;
+            }
+            .uc-breadcrumb { display: none !important; }
+            .uc-avatar-btn { padding: 4px 8px 4px 4px !important; font-size: 12px !important; }
+            .uc-avatar-btn span:not(.uc-avatar) { display: none !important; }
+            .uc-avatar-btn svg { display: none !important; }
+            .uc-pop {
+                position: fixed !important;
+                top: 60px !important;
+                right: 12px !important;
+                left: 12px !important;
+                width: auto !important;
+                max-width: none !important;
+            }
+
+            /* sidebar 抽屉化 */
+            .uc-sidebar {
+                position: fixed !important;
+                left: 0; top: 0;
+                height: 100dvh !important;
+                width: 280px !important;
+                z-index: 90;
+                transform: translateX(-100%);
+                transition: transform .26s var(--ease, cubic-bezier(.4,0,.2,1));
+                box-shadow: 0 10px 40px -10px rgba(15,23,42,.3);
+                border-right: 1px solid #e2e8f0;
+            }
+            .uc-sidebar.mobile-open { display: flex !important; transform: translateX(0); }
+            .uc-sidebar.collapsed { width: 280px !important; }
+            .uc-sidebar.collapsed .uc-brand-text,
+            .uc-sidebar.collapsed .uc-nav-label,
+            .uc-sidebar.collapsed .uc-nav-badge,
+            .uc-sidebar.collapsed .uc-nav-section {
+                display: revert !important;
+                opacity: 1 !important;
+                height: auto !important;
+                margin: revert !important;
+                pointer-events: auto !important;
+            }
+
+            /* 抽屉遮罩 */
+            .uc-drawer-mask {
+                position: fixed; inset: 0;
+                background: rgba(15,23,42,.45);
+                backdrop-filter: blur(2px);
+                z-index: 85;
+                opacity: 0; pointer-events: none;
+                transition: opacity .2s ease;
+            }
+            .uc-drawer-mask.show { opacity: 1; pointer-events: auto; }
+
+            /* 页面 padding */
+            .uc-page { padding: 12px 12px !important; }
+            .uc-page-head { margin-bottom: 12px !important; gap: 8px !important; }
+            .uc-page-title { font-size: 18px !important; }
+            .uc-page-sub { font-size: 12px !important; }
+            .uc-card { border-radius: 12px !important; }
+            .uc-card-head { padding: 12px !important; flex-wrap: wrap !important; gap: 8px !important; }
+            .uc-card-body { padding: 12px !important; }
+
+            /* 余额卡片：纵向布局 */
+            .uc-card .uc-card-body.flex.items-center.justify-between {
+                flex-direction: column !important;
+                align-items: stretch !important;
+                gap: 14px !important;
+            }
+            .uc-card .uc-card-body > .relative.z-10.flex.flex-col.items-end {
+                align-items: stretch !important;
+                text-align: left !important;
+            }
+            .uc-card .uc-card-body button.bg-emerald-500 { width: 100% !important; justify-content: center !important; padding: 12px !important; font-size: 14px !important; }
+            .uc-card .uc-card-body p.text-4xl { font-size: 30px !important; }
+            .uc-card .uc-card-body .absolute.top-0.right-0 { display: none !important; }
+
+            /* stat grid 移动端：2 列 */
+            .uc-stat-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 8px !important;
+                margin-bottom: 12px !important;
+            }
+            .uc-stat { padding: 12px !important; border-radius: 12px !important; }
+            .uc-stat-value { font-size: 16px !important; }
+            .uc-stat-head { margin-bottom: 6px !important; }
+            .uc-stat-label { font-size: 11px !important; }
+            .uc-stat-icon { width: 26px; height: 26px; }
+            .uc-stat-icon svg { width: 13px; height: 13px; }
+
+            /* uc-table-wrap 横向滚动保留 */
+            .uc-table-wrap { -webkit-overflow-scrolling: touch; }
+
+            /* toolbar 紧凑 */
+            .uc-toolbar { padding: 10px 12px !important; gap: 8px !important; }
+            .uc-toolbar input.w-80,
+            .uc-toolbar input[style*="width:320px"] { width: 100% !important; }
+
+            /* 成本核算日期筛选 */
+            .uc-page-head .uc-page-head-ops,
+            .uc-page-head > div[style*="display:flex"] { flex-wrap: wrap !important; gap: 8px !important; width: 100% !important; }
+            .uc-page-head input[type="date"] { width: calc(50% - 18px) !important; min-width: 0 !important; }
+
+            /* 设置页：单列 */
+            .uc-page-grid { grid-template-columns: 1fr !important; }
+            .uc-settings-toggles { gap: 10px !important; }
+            .uc-status-grid { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+
+            /* 表格移动端：横向滚动 + 紧凑单元格 */
+            .uc-table { font-size: 12px !important; }
+            .uc-table thead th,
+            .uc-table tbody td { padding: 10px 12px !important; }
+
+            /* pager 紧凑 */
+            .uc-pager { padding: 10px 12px !important; flex-wrap: wrap !important; gap: 8px !important; }
+
+            /* 移动端卡片化表格（用于 API Key 等小表格）*/
+            .uc-mobile-cards { display: block !important; }
+            .uc-mobile-cards thead { display: none !important; }
+            .uc-mobile-cards tbody tr {
+                display: block !important;
+                background: #fff;
+                border: 1px solid #e2e8f0;
+                border-radius: 12px;
+                padding: 12px;
+                margin-bottom: 10px;
+            }
+            .uc-mobile-cards tbody td {
+                display: flex !important;
+                justify-content: space-between;
+                align-items: center;
+                padding: 6px 0 !important;
+                border-bottom: 1px dashed #f1f5f9;
+                text-align: left !important;
+                gap: 12px;
+            }
+            .uc-mobile-cards tbody td:last-child { border-bottom: none; padding-bottom: 0 !important; }
+            .uc-mobile-cards tbody td[data-label]::before {
+                content: attr(data-label);
+                font-size: 11px;
+                color: #64748b;
+                font-weight: 500;
+                flex-shrink: 0;
+                min-width: 70px;
+            }
+
+            /* 普通表格卡片化 */
+            .uc-table-mobile-cards thead { display: none !important; }
+            .uc-table-mobile-cards tbody tr {
+                display: block !important;
+                background: #fff;
+                border-radius: 12px;
+                padding: 12px;
+                margin-bottom: 10px;
+            }
+            .uc-table-mobile-cards tbody td {
+                display: flex !important;
+                justify-content: space-between;
+                align-items: center;
+                padding: 6px 0 !important;
+                border-bottom: 1px dashed #f1f5f9;
+                gap: 12px;
+            }
+            .uc-table-mobile-cards tbody td:last-child { border-bottom: none; padding-bottom: 0 !important; }
+            .uc-table-mobile-cards tbody td[data-label]::before {
+                content: attr(data-label);
+                font-size: 11px;
+                color: #64748b;
+                font-weight: 500;
+                flex-shrink: 0;
+                min-width: 70px;
+            }
+
+            /* ─────────────────────────────────────────────
+               API Key 移动端专属布局
+               - API Key 完整显示（占满整行，无截断）
+               - 隐藏原"额度"列；将其显示在 key 下方的小字 + 进度条
+               - 操作区变成 3 列一行：复制 / 额度(中式) / 删除
+               ───────────────────────────────────────────── */
+            .uc-table-mobile-cards .uc-key-cell {
+                display: block !important;
+                border-bottom: 1px dashed #f1f5f9;
+                padding-bottom: 10px !important;
+                margin-bottom: 4px;
+            }
+            .uc-table-mobile-cards .uc-key-cell::before { display: none; }
+            .uc-table-mobile-cards .uc-key-cell .uc-key-value {
+                display: block;
+                font-family: ui-monospace, "JetBrains Mono", monospace;
+                font-size: 12px;
+                line-height: 1.5;
+                word-break: break-all;
+                color: #0f172a;
+                background: #fff;
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+                padding: 8px 10px;
+            }
+            .uc-table-mobile-cards .uc-key-cell .uc-key-quota-mobile {
+                display: block;
+                margin-top: 8px;
+            }
+
+            /* 移动端隐藏中间那列额度（信息已搬到 key 下方） */
+            .uc-table-mobile-cards .uc-key-quota-cell { display: none !important; }
+
+            /* 操作列：变成 3 列一行 */
+            .uc-table-mobile-cards .uc-key-actions-cell {
+                display: block !important;
+                border-bottom: none !important;
+                padding: 4px 0 0 !important;
+            }
+            .uc-table-mobile-cards .uc-key-actions-cell::before { display: none; }
+            .uc-table-mobile-cards .uc-key-actions {
+                display: grid !important;
+                grid-template-columns: 1fr 1fr 1fr;
+                gap: 6px;
+                align-items: stretch;
+            }
+            .uc-table-mobile-cards .uc-key-actions .uc-key-btn,
+            .uc-table-mobile-cards .uc-key-actions .uc-key-amount {
+                padding: 8px 4px;
+                font-size: 12px;
+                border-radius: 8px;
+                justify-content: center;
+                width: 100%;
+                min-width: 0;
+            }
+            .uc-table-mobile-cards .uc-key-actions .uc-key-amount-text {
+                font-size: 11px;
+                line-height: 1.2;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            /* 弹窗移动端全屏 */
+            .uc-modal { padding: 0 !important; }
+            .uc-modal > div,
+            .uc-modal .uc-modal-body { width: 100vw !important; height: 100dvh !important; max-width: 100vw !important; max-height: 100dvh !important; }
+            .uc-modal-close { top: 12px; right: 12px; width: 36px; height: 36px; }
+            .uc-modal-download { top: 12px; right: 56px; height: 36px; padding: 0 12px; font-size: 12px; }
+
+            /* 标准 modal */
+            .fixed.inset-0.bg-slate-900\/40 > div.bg-white {
+                width: 100vw !important;
+                max-width: 100vw !important;
+                height: 100dvh !important;
+                max-height: 100dvh !important;
+                border-radius: 0 !important;
+                padding: 20px !important;
+                overflow-y: auto !important;
+            }
+            .fixed.inset-0.bg-slate-900\/40 > div.bg-white h2,
+            .fixed.inset-0.bg-slate-900\/40 > div.bg-white h3 { font-size: 18px !important; }
+
+            /* 底部 Tab Bar */
+            .uc-tabbar {
+                position: fixed;
+                left: 0; right: 0; bottom: 0;
+                height: calc(var(--mobile-tabbar-h) + var(--safe-bottom));
+                padding-bottom: var(--safe-bottom);
+                background: rgba(255,255,255,.96);
+                backdrop-filter: saturate(180%) blur(20px);
+                border-top: 1px solid #e2e8f0;
+                display: flex;
+                align-items: stretch;
+                z-index: 70;
+                box-shadow: 0 -4px 20px -8px rgba(15,23,42,.08);
+            }
+            .uc-tabbar-item {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 2px;
+                background: transparent;
+                border: none;
+                color: #64748b;
+                font-size: 11px;
+                font-weight: 500;
+                cursor: pointer;
+                padding: 6px 2px;
+                min-height: 44px;
+                transition: color .15s ease;
+                -webkit-tap-highlight-color: transparent;
+            }
+            .uc-tabbar-item:active { opacity: .6; }
+            .uc-tabbar-item svg { width: 22px; height: 22px; }
+            .uc-tabbar-item.active { color: #6366f1; }
+            .uc-tabbar-item .uc-tabbar-badge {
+                position: absolute;
+                margin-top: -22px;
+                margin-left: 18px;
+                background: #ef4444;
+                color: #fff;
+                font-size: 9px;
+                padding: 1px 5px;
+                border-radius: 8px;
+                font-weight: 700;
+                line-height: 1.4;
+            }
+
+            /* 主内容预留底部 Tab Bar 高度 */
+            .uc-main { padding-bottom: calc(var(--mobile-tabbar-h) + var(--safe-bottom) + 8px) !important; }
+            #mainLandingView { padding-bottom: calc(40px + var(--safe-bottom)) !important; }
+        }
+
+        /* 中屏：900-1100 */
+        @media (min-width: 901px) and (max-width: 1100px) {
+            .uc-tabbar { display: none !important; }
+            .uc-drawer-mask { display: none !important; }
+            .uc-sidebar { display: flex !important; }
+        }
+
+        /* 桌面：完全隐藏移动端元素 */
+        @media (min-width: 901px) {
+            .uc-tabbar { display: none !important; }
+            .uc-drawer-mask { display: none !important; }
+            .uc-sidebar { transform: none !important; position: sticky !important; }
+        }
+
+        /* iOS 安全区：底部 Tab Bar 适配 */
+        @supports (padding-bottom: env(safe-area-inset-bottom)) {
+            .uc-tabbar { padding-bottom: env(safe-area-inset-bottom); }
+        }
+
+        /* 减少动画偏好 */
+        @media (prefers-reduced-motion: reduce) {
+            .uc-sidebar, .uc-tabbar-item, .uc-drawer-mask {
+                transition: none !important;
+            }
+        }
+    </style>
+    <link href="dark-tech.css?v=20261213a" rel="stylesheet">
+    <link href="console-theme.css?v=20261214a" rel="stylesheet">
+</head>
+<body class="font-sans relative min-h-screen antialiased">
+
+    <div id="toastContainer" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ═══════════ MODALS ═══════════ -->
+    <div id="passwordModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 transition-opacity">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-96 relative transform transition-all">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-slate-800" data-i18n="pwd_title">修改密码</h3>
+                <button onclick="closePasswordModal()" class="text-slate-400 hover:text-slate-600 focus:outline-none text-2xl leading-none transition-colors">&times;</button>
+            </div>
+            <form onsubmit="handlePasswordChange(event)" class="space-y-5">
+                <div>
+                    <label class="block text-sm mb-1.5 text-slate-600 font-medium" data-i18n="pwd_old">原密码</label>
+                    <input type="password" id="oldPwd" required class="w-full border border-slate-200 px-4 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 bg-slate-50 focus:bg-white transition-all">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1.5 text-slate-600 font-medium" data-i18n="pwd_new">新密码</label>
+                    <input type="password" id="newPwd" required minlength="6" class="w-full border border-slate-200 px-4 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 bg-slate-50 focus:bg-white transition-all">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white py-2.5 rounded-lg text-sm hover:bg-blue-700 transition-all mt-6 font-medium shadow-sm hover:shadow-md" data-i18n="pwd_submit">确认修改</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="authModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 transition-opacity">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md relative transform transition-all mx-4">
+            <button onclick="closeAuthModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 focus:outline-none text-2xl leading-none transition-colors">&times;</button>
+            <h2 id="authTitle" class="text-2xl font-bold mb-8 text-center text-slate-800">用户登录</h2>
+            <form id="authForm" onsubmit="handleAuth(event)">
+                <div class="mb-5">
+                    <label class="block text-sm font-medium mb-1.5 text-slate-700">邮箱账号</label>
+                    <input type="email" id="email" required class="w-full border border-slate-200 px-4 py-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all bg-slate-50 focus:bg-white" placeholder="user@example.com">
+                </div>
+                <div id="registerGroup" class="hidden space-y-5 mb-5">
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-700">图形验证码</label>
+                        <div class="flex gap-3">
+                            <input type="text" id="captchaCode" class="w-full border border-slate-200 px-4 py-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all bg-slate-50 focus:bg-white">
+                            <div id="captchaImgContainer" onclick="refreshCaptcha()" class="cursor-pointer bg-white rounded-lg border border-slate-200 flex items-center justify-center min-w-[110px] overflow-hidden shadow-sm hover:shadow transition-shadow" title="Refresh"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-700">邮箱验证码</label>
+                        <div class="flex gap-3">
+                            <input type="text" id="verifyCode" class="w-full border border-slate-200 px-4 py-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all bg-slate-50 focus:bg-white">
+                            <button type="button" id="sendCodeBtn" onclick="sendCode()" class="bg-white border border-slate-200 px-4 py-2.5 rounded-lg text-sm whitespace-nowrap hover:bg-slate-50 font-medium text-slate-700 transition-colors shadow-sm">获取验证码</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-8">
+                    <label class="block text-sm font-medium mb-1.5 text-slate-700">密码</label>
+                    <input type="password" id="password" required class="w-full border border-slate-200 px-4 py-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all bg-slate-50 focus:bg-white" placeholder="••••••••">
+                </div>
+                <button type="submit" id="submitBtn" class="w-full bg-blue-600 text-white py-2.5 rounded-lg hover:bg-blue-700 transition-all font-medium shadow-sm hover:shadow-md">登录</button>
+            </form>
+            <div class="mt-6 text-center text-sm">
+                <a href="#" id="toggleAuthMode" class="text-blue-600 hover:text-blue-800 font-medium transition-colors" onclick="toggleMode()">没有账号？点击注册</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="alertModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[60] transition-opacity">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-[420px] relative transform transition-all">
+            <button onclick="closeAlertModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+            <h3 class="text-xl font-bold text-slate-800 mb-1 flex items-center gap-2">
+                <svg class="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                余额预警提醒
+            </h3>
+            <p class="text-sm text-slate-500 mb-6">余额低于阈值时自动发送邮件通知</p>
+
+            <div id="alertStatusInfo" class="hidden mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800"></div>
+
+            <form id="alertForm" onsubmit="event.preventDefault(); submitAlertSettings();">
+                <div class="mb-4">
+                    <label class="block text-sm mb-1.5 text-slate-600 font-medium">通知邮箱</label>
+                    <input type="email" id="alertEmail" required placeholder="用于接收预警通知的邮箱" class="w-full border border-slate-200 px-4 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 bg-slate-50 focus:bg-white transition-all">
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm mb-1.5 text-slate-600 font-medium">最低余额阈值 (元)</label>
+                    <input type="number" id="alertThreshold" required min="0.01" step="0.01" placeholder="例如: 10.00" class="w-full border border-slate-200 px-4 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 bg-slate-50 focus:bg-white transition-all">
+                    <p class="text-xs text-slate-400 mt-1.5">余额低于此金额时发送预警邮件</p>
+                </div>
+
+                <div id="alertFormActions" class="flex gap-3">
+                    <button type="submit" id="alertSubmitBtn" class="flex-1 bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition-all font-medium shadow-sm flex items-center justify-center gap-2 text-base">
+                        保存设置
+                    </button>
+                    <button type="button" id="alertDeleteBtn" onclick="deleteAlertSettings()" class="hidden px-4 py-3 rounded-lg text-sm border border-red-200 text-red-500 hover:bg-red-50 transition-all font-medium">
+                        删除
+                    </button>
+                </div>
+            </form>
+
+            <div id="alertTip" class="mt-4 text-xs text-slate-400 text-center">
+                每天最多发送 1 次预警邮件，总计最多 3 次
+            </div>
+        </div>
+    </div>
+
+    <div id="rechargeModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[60] transition-opacity">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-96 relative transform transition-all">
+            <button onclick="closeRechargeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+            <div id="rechargeInputStep">
+                <h3 class="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                    <svg class="w-6 h-6 text-emerald-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                    账户充值
+                </h3>
+                <label class="block text-sm mb-1.5 text-slate-600 font-medium">充值金额 (元)</label>
+                <input type="number" id="rechargeAmount" min="0.01" step="0.01" value="10.00" class="w-full border border-slate-200 px-4 py-2.5 rounded-lg text-lg font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/50 mb-6 bg-slate-50 focus:bg-white">
+                <button onclick="submitRecharge()" id="getQrBtn" class="w-full bg-emerald-500 text-white py-2.5 rounded-lg text-sm hover:bg-emerald-600 transition-all font-medium shadow-sm">获取微信支付二维码</button>
+                <div id="rechargeWxpayDisabledTip" class="hidden p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800 leading-relaxed">
+                    <span class="font-medium">在线充值暂时关闭</span><br>
+                    充值请加微信号<span data-recharge-wechat-id class="font-mono font-bold text-amber-900 break-all"></span>，备注「充值」，付款后由管理员手动到账。
+                </div>
+            </div>
+            <div id="rechargeQrStep" class="hidden text-center flex flex-col items-center">
+                <h3 class="text-lg font-bold text-slate-800 mb-2">微信扫码支付</h3>
+                <p class="text-sm text-slate-500 mb-5">订单金额: <span id="displayPayAmount" class="font-bold text-emerald-600 text-lg">0.00</span> 元</p>
+                <div class="p-3 bg-white border border-slate-200 rounded-xl shadow-sm mb-4 inline-block">
+                    <div id="qrcode" class="w-[180px] h-[180px]"></div>
+                </div>
+                <p id="rechargeStatusText" class="text-blue-600 text-sm font-medium animate-pulse flex items-center gap-1.5">
+                    <svg class="animate-spin w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    等待支付结果...
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div id="createKeyModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[60] transition-opacity">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-96 relative transform transition-all">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-slate-800">创建 API 密钥</h3>
+                <button onclick="closeCreateKeyModal()" class="text-slate-400 hover:text-slate-600 focus:outline-none text-2xl leading-none transition-colors">&times;</button>
+            </div>
+            <form onsubmit="submitCreateKey(event)">
+                <div class="mb-6">
+                    <label class="block text-sm mb-1.5 text-slate-600 font-medium">分配额度 (元)</label>
+                    <input type="number" id="newKeyQuota" min="0" step="0.01" class="w-full border border-slate-200 px-4 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 bg-slate-50 focus:bg-white transition-all" placeholder="留空表示不设上限">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white py-2.5 rounded-lg text-sm hover:bg-blue-700 transition-all font-medium shadow-sm">确认创建</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 媒体预览弹窗（与超级管理员后台对齐：class="uc-modal"，z-index 高于 uc-appbar/表格 thead） -->
+    <div id="userPreviewModal" class="uc-modal">
+        <button onclick="closeUserPreview()" class="uc-modal-close">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+        <a id="userPreviewDownloadBtn" href="#" download target="_blank" class="uc-modal-download">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            下载
+        </a>
+        <!-- URL 信息横幅（2026-07-25 新增）：类型徽章 + 完整 URL + 复制按钮 -->
+        <div id="userPreviewUrlBanner" style="position:absolute;top:24px;left:24px;right:180px;display:none;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(15,23,42,0.7);color:white;font-size:12px;backdrop-filter:blur(8px);z-index:10;">
+            <span id="userPreviewUrlBadge"></span>
+            <span id="userPreviewUrlText" style="font-family:'JetBrains Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+            <button id="userPreviewUrlCopyBtn" type="button" style="background:transparent;border:1px solid rgba(255,255,255,0.25);color:white;padding:3px 10px;border-radius:6px;font-size:11px;cursor:pointer;">📋 复制</button>
+        </div>
+        <div id="userPreviewContainer" class="uc-modal-body"></div>
+    </div>
+
+    <!-- ═══════════ PROMPT MODAL (显示完整提示词，2026-08-20 新增) ═══════════ -->
+    <div id="userPromptModal" class="uc-modal" style="display:none;align-items:center;justify-content:center;background:rgba(15,23,42,0.55);z-index:60;">
+        <div class="uc-modal-card" style="max-width:760px;width:calc(100% - 32px);max-height:90vh;display:flex;flex-direction:column;background:#fff;border-radius:16px;overflow:hidden;">
+            <div class="uc-modal-head" style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #e2e8f0;">
+                <div>
+                    <h3 id="userPromptModalTitle" style="margin:0;font-size:16px;font-weight:600;color:#0f172a;">完整提示词</h3>
+                    <p id="userPromptModalSub" style="margin:4px 0 0;font-size:12px;color:#64748b;"></p>
+                </div>
+                <button onclick="closeUserPromptModal()" class="uc-modal-close" style="background:transparent;border:0;color:#64748b;cursor:pointer;">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="uc-modal-body" style="flex:1;overflow:auto;padding:16px 20px;">
+                <div id="userPromptModalContent" style="font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-all;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;max-height:60vh;overflow:auto;color:#0f172a;"></div>
+            </div>
+            <div class="uc-modal-foot" style="display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid #e2e8f0;">
+                <button onclick="closeUserPromptModal()" class="uc-btn uc-btn-ghost uc-btn-sm">关闭</button>
+                <button onclick="copyUserPromptContent()" class="uc-btn uc-btn-secondary uc-btn-sm" style="display:inline-flex;align-items:center;gap:4px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                    复制
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════ LANDING VIEW (未登录态) ═══════════ -->
+    <div id="mainLandingView">
+
+        <!-- 吸顶导航 -->
+        <nav id="topNav" class="lp-nav">
+            <div class="lp-nav-inner">
+                <a class="lp-logo" href="#" aria-label="返回首页">
+                    <span class="lp-logo-mark">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    </span>
+                    <span data-brand="hero"></span>
+                </a>
+
+                <div class="lp-nav-links" id="lpNavLinks">
+                    <div class="lp-nav-item">
+                        <button class="lp-nav-link" type="button" aria-haspopup="true" aria-expanded="false">
+                            产品
+                            <svg class="lp-caret" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
+                        </button>
+                        <div class="lp-mega" role="menu" aria-label="产品功能">
+                            <div class="lp-mega-grid">
+                                <a class="lp-mega-item" href="#features" role="menuitem">
+                                    <span class="lp-mega-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></span>
+                                    <span><strong>统一模型网关</strong><span>一个 Key 调用 30+ 主流大模型</span></span>
+                                </a>
+                                <a class="lp-mega-item" href="#features" role="menuitem">
+                                    <span class="lp-mega-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg></span>
+                                    <span><strong>智能路由与容灾</strong><span>按成本、速度、质量自动切换</span></span>
+                                </a>
+                                <a class="lp-mega-item" href="#stats" role="menuitem">
+                                    <span class="lp-mega-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg></span>
+                                    <span><strong>可观测与用量分析</strong><span>Token、成本、错误率实时可见</span></span>
+                                </a>
+                                <a class="lp-mega-item" href="#faq" role="menuitem">
+                                    <span class="lp-mega-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></span>
+                                    <span><strong>企业级安全</strong><span>密钥隔离、审计日志、99.99% SLA</span></span>
+                                </a>
+                            </div>
+                            <a class="lp-mega-card" href="docs/index.html" target="_blank" rel="noopener">
+                                <span class="lp-mega-kicker">NEW RELEASE</span>
+                                <strong>Seedance 2.5 视频生成</strong>
+                                <p>480P / 720P / 1080P 多分辨率计费，支持参考图与首尾帧。</p>
+                                <span class="lp-mega-arrow">阅读接入文档 →</span>
+                            </a>
+                        </div>
+                    </div>
+                    <a class="lp-nav-link" href="#features">解决方案</a>
+                    <a class="lp-nav-link" href="#testimonials">客户案例</a>
+                    <a class="lp-nav-link" href="docs/index.html" target="_blank" rel="noopener">文档</a>
+                </div>
+
+                <div class="lp-nav-actions">
+                    <select id="langSelect" onchange="changeLanguage(this.value)" class="lp-lang-select" aria-label="切换语言">
+                        <option value="zh">简体中文</option>
+                        <option value="en">English</option>
+                    </select>
+                    <button id="navLoginBtn" onclick="openAuthModal()" class="lp-btn lp-btn-ghost">登录</button>
+                    <button onclick="openAuthModal()" class="lp-btn lp-btn-white">免费试用</button>
+                    <button class="lp-mobile-toggle" type="button" aria-label="打开菜单" aria-expanded="false" onclick="lpToggleMobileNav(this)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Hero -->
+        <section class="lp-hero">
+            <div class="lp-hero-inner">
+                <a class="lp-badge" href="#features">
+                    <span class="lp-badge-new">新</span>
+                    已支持 Seedance 2.5 与 GPT-6.3 Astra
+                    <span class="lp-badge-arrow">→</span>
+                </a>
+
+                <h1>一个 API Key<br><span class="lp-grad">接入所有主流大模型</span></h1>
+                <p class="lp-hero-sub">豆包、DeepSeek、通义千问、Gemini、GPT 等模型统一接入。兼容 OpenAI 协议，智能路由、自动容灾、成本透明，开箱即用。</p>
+
+                <div class="lp-hero-actions">
+                    <button onclick="openAuthModal()" class="lp-btn lp-btn-white">免费开始 →</button>
+                    <button onclick="document.getElementById('productShot').scrollIntoView({behavior:'smooth',block:'center'})" class="lp-btn lp-btn-outline lp-btn-play">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                        观看演示
+                    </button>
+                </div>
+
+                <div class="lp-social-proof">
+                    <div class="lp-avatars" aria-hidden="true">
+                        <span class="lp-avatar">林</span>
+                        <span class="lp-avatar">周</span>
+                        <span class="lp-avatar">陈</span>
+                        <span class="lp-avatar">+9</span>
+                    </div>
+                    <span class="lp-stars" aria-label="4.9 分">★★★★★</span>
+                    <span><strong>4.9 / 5</strong> · 2,800+ 开发团队正在使用</span>
+                </div>
+
+                <!-- 产品截图窗口 -->
+                <div class="lp-shot-wrap">
+                    <div class="lp-float left" aria-hidden="true">
+                        <div class="lp-float-k"><i></i> ROUTE HEALTH</div>
+                        <strong>99.95%</strong>
+                        <p>过去 24 小时可用性</p>
+                        <div class="lp-mini-line">
+                            <i style="height:36%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:68%"></i><i style="height:58%"></i><i style="height:82%"></i><i style="height:74%"></i><i style="height:96%"></i>
+                        </div>
+                    </div>
+                    <div class="lp-float right" aria-hidden="true">
+                        <div class="lp-float-k"><i></i> COST SAVED</div>
+                        <strong>-38.6%</strong>
+                        <p>智能路由带来的月度成本下降</p>
+                        <div class="lp-mini-line">
+                            <i style="height:94%"></i><i style="height:76%"></i><i style="height:82%"></i><i style="height:58%"></i><i style="height:62%"></i><i style="height:44%"></i><i style="height:36%"></i><i style="height:28%"></i>
+                        </div>
+                    </div>
+
+                    <div class="lp-shot" id="productShot">
+                        <div class="lp-shot-bar">
+                            <span class="lp-dot"></span><span class="lp-dot"></span><span class="lp-dot"></span>
+                            <span class="lp-shot-url"><span class="lp-live-dot"></span> console.jiuye.ai / overview</span>
+                        </div>
+                        <div class="lp-shot-body">
+                            <aside class="lp-shot-side">
+                                <div class="lp-shot-side-title">WORKSPACE</div>
+                                <div class="lp-shot-nav on">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                                    概览
+                                </div>
+                                <div class="lp-shot-nav">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                                    API 密钥
+                                </div>
+                                <div class="lp-shot-nav">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/></svg>
+                                    模型与价格
+                                </div>
+                                <div class="lp-shot-nav">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                                    用量分析
+                                </div>
+                                <div class="lp-shot-nav">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                                    调用日志
+                                </div>
+                                <div class="lp-shot-side-foot">环境 · Production<br>区域 · 华东 / 新加坡</div>
+                            </aside>
+                            <div class="lp-shot-main">
+                                <div class="lp-shot-head">
+                                    <div>
+                                        <h4>模型调用概览</h4>
+                                        <p>最近 7 天 · 全部项目</p>
+                                    </div>
+                                    <span class="lp-mini-pill"><span class="lp-live-dot"></span> 实时</span>
+                                </div>
+                                <div class="lp-shot-kpis">
+                                    <div class="lp-kpi"><span>总调用</span><strong>128,420<em>+18.2%</em></strong></div>
+                                    <div class="lp-kpi"><span>Token 消耗</span><strong>4.82M</strong></div>
+                                    <div class="lp-kpi"><span>平均延迟</span><strong>842ms</strong></div>
+                                </div>
+                                <div class="lp-chart">
+                                    <div class="lp-chart-grid"></div>
+                                    <div class="lp-bars" aria-hidden="true">
+                                        <i style="height:38%"></i><i style="height:54%"></i><i style="height:46%"></i><i style="height:66%"></i><i style="height:58%"></i><i style="height:76%"></i><i style="height:62%"></i><i style="height:88%"></i><i style="height:72%"></i><i style="height:94%"></i><i style="height:78%"></i><i style="height:84%"></i><i style="height:64%"></i><i style="height:90%"></i><i style="height:74%"></i><i style="height:96%"></i><i style="height:82%"></i><i style="height:100%"></i><i style="height:78%"></i><i style="height:92%"></i><i style="height:86%"></i>
+                                    </div>
+                                    <div class="lp-chart-x"><span>周一</span><span>周二</span><span>周三</span><span>周四</span><span>周五</span><span>周六</span><span>周日</span></div>
+                                </div>
+                                <div class="lp-shot-model-panel">
+                                    <div class="lp-shot-model-head">
+                                        <strong>已启用模型</strong>
+                                        <span>管理员实时同步</span>
+                                    </div>
+                                    <div class="model-grid lp-shot-models" id="landingModelGrid"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 便当格功能区 -->
+        <section class="lp-section" id="features">
+            <div class="lp-container">
+                <div class="lp-section-head">
+                    <span class="lp-eyebrow">BUILT FOR PRODUCTION</span>
+                    <h2>从原型到生产，一套基础设施全部搞定</h2>
+                    <p>接入、路由、容灾、监控与协作，围绕真实生产场景设计，让 AI 能力稳定落到业务里。</p>
+                </div>
+
+                <div class="lp-bento">
+                    <!-- 大格：AI 纪要 -->
+                    <article class="lp-bento-card lp-bento-big">
+                        <span class="lp-bento-kicker"><i></i> AI WORKSPACE</span>
+                        <h3>AI 纪要，自动生成</h3>
+                        <p>上传会议录音或文档，模型自动整理摘要、待办与风险项，并同步到团队知识库。</p>
+                        <div class="lp-chat" aria-hidden="true">
+                            <div class="lp-bubble user">
+                                <span class="lp-bubble-av">林</span>
+                                <span>把今天的产品评审整理成纪要和待办，重点标出上线风险。</span>
+                            </div>
+                            <div class="lp-bubble">
+                                <span class="lp-bubble-av">AI</span>
+                                <span><strong>已生成 3 项待办：</strong>① 完成灰度名单确认（负责人：周雨桐）② 补充 4K 分辨率价目表（负责人：陈子豪）③ 上线前完成 200 次压测。</span>
+                            </div>
+                            <div class="lp-bubble">
+                                <span class="lp-bubble-av">AI</span>
+                                <span class="lp-typing" aria-label="正在输入"><i></i><i></i><i></i></span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- 竖格：实时协作 -->
+                    <article class="lp-bento-card lp-bento-tall">
+                        <span class="lp-bento-kicker"><i></i> REALTIME</span>
+                        <h3>多人实时协作</h3>
+                        <p>光标、批注与版本实时同步，团队在同一份文档上并肩写作。</p>
+                        <div class="lp-doc" aria-hidden="true">
+                            <div class="lp-doc-line w1"></div>
+                            <div class="lp-doc-line w2"></div>
+                            <div class="lp-doc-line accent"></div>
+                            <div class="lp-doc-line w3"></div>
+                            <div class="lp-doc-line w2"></div>
+                            <div class="lp-doc-line w1"></div>
+                            <span class="lp-cursor c1">周雨桐</span>
+                            <span class="lp-cursor c2">林明远</span>
+                        </div>
+                    </article>
+
+                    <!-- 小格：迷你柱状图 -->
+                    <article class="lp-bento-card lp-bento-sm">
+                        <span class="lp-bento-kicker"><i></i> USAGE</span>
+                        <h3>调用量趋势</h3>
+                        <div class="lp-mini-chart" aria-hidden="true">
+                            <i style="height:32%"></i><i style="height:48%"></i><i style="height:40%"></i><i style="height:62%"></i><i style="height:54%"></i><i style="height:78%"></i><i style="height:70%"></i><i style="height:92%"></i><i style="height:84%"></i>
+                        </div>
+                        <div class="lp-mini-meta"><strong>128.4K</strong><span>↑ 38.6% 本周</span></div>
+                    </article>
+
+                    <!-- 小格：集成图标墙 -->
+                    <article class="lp-bento-card lp-bento-sm">
+                        <span class="lp-bento-kicker"><i></i> INTEGRATIONS</span>
+                        <h3>40+ 上游集成</h3>
+                        <div class="lp-integrations" aria-hidden="true">
+                            <span>DS</span><span>DB</span><span>QW</span><span>GM</span><span>GPT</span>
+                            <span>KL</span><span>MJ</span><span>SN</span><span>MM</span><span class="more">+30</span>
+                        </div>
+                    </article>
+
+                    <!-- 小格：企业安全 -->
+                    <article class="lp-bento-card lp-bento-sm lp-bento-sec">
+                        <span class="lp-sec-shield">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                        </span>
+                        <h3>企业级安全</h3>
+                        <p>密钥加密存储、租户隔离、完整审计日志。</p>
+                        <div class="lp-sec-tags"><span>SOC 2</span><span>99.99% SLA</span><span>审计日志</span></div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- 数据亮点 -->
+        <section class="lp-section inner" id="stats">
+            <div class="lp-container">
+                <div class="lp-stats">
+                    <div class="lp-stat"><strong id="landingStatModels">30+</strong><span>主流大模型</span><small>文本 / 图像 / 视频 / 音频</small></div>
+                    <div class="lp-stat"><strong>99.95%</strong><span>服务可用性</span><small>多上游自动容灾切换</small></div>
+                    <div class="lp-stat"><strong>2,800+</strong><span>开发团队</span><small>覆盖 12 个行业场景</small></div>
+                    <div class="lp-stat"><strong>40%</strong><span>平均成本下降</span><small>按质量与价格智能路由</small></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 用户评价 -->
+        <section class="lp-section" id="testimonials">
+            <div class="lp-container">
+                <div class="lp-section-head">
+                    <span class="lp-eyebrow">CUSTOMER STORIES</span>
+                    <h2>被真实业务验证的稳定性</h2>
+                    <p>从独立开发者到规模化团队，他们用同一套 API 支撑起自己的 AI 产品。</p>
+                </div>
+                <div class="lp-quotes">
+                    <article class="lp-quote">
+                        <div class="lp-stars" aria-label="5 星">★★★★★</div>
+                        <blockquote>“接入只花了 20 分钟。原本要维护 5 个平台的 Key 和计费逻辑，现在一个网关全部收口，月底对账也终于清楚了。”</blockquote>
+                        <div class="lp-quote-author">
+                            <span class="lp-quote-avatar">李</span>
+                            <div><strong>李明远</strong><span>极客未来 · CTO</span></div>
+                        </div>
+                    </article>
+                    <article class="lp-quote">
+                        <div class="lp-stars" aria-label="5 星">★★★★★</div>
+                        <blockquote>“大促期间上游抖动很频繁，自动切换帮我们扛住了峰值。用量看板能精确到每个模型，运营和研发终于说同一种语言。”</blockquote>
+                        <div class="lp-quote-author">
+                            <span class="lp-quote-avatar">周</span>
+                            <div><strong>周雨桐</strong><span>某电商平台 · 技术负责人</span></div>
+                        </div>
+                    </article>
+                    <article class="lp-quote">
+                        <div class="lp-stars" aria-label="5 星">★★★★★</div>
+                        <blockquote>“以前最怕模型突然涨价或下线，现在后台可以随时切换通道。对小团队来说，这种确定性比便宜几毛钱更重要。”</blockquote>
+                        <div class="lp-quote-author">
+                            <span class="lp-quote-avatar">陈</span>
+                            <div><strong>陈子豪</strong><span>独立开发者 · AI 工具作者</span></div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- FAQ -->
+        <section class="lp-section" id="faq">
+            <div class="lp-container">
+                <div class="lp-section-head">
+                    <span class="lp-eyebrow">FAQ</span>
+                    <h2>开始之前，你可能想知道</h2>
+                    <p>没有找到答案？可以在文档中查看完整说明，或登录后提交工单。</p>
+                </div>
+                <div class="lp-faq">
+                    <div class="lp-faq-item open">
+                        <button class="lp-faq-q" type="button" aria-expanded="true">
+                            一个 API Key 真的可以调用所有模型吗？
+                            <span class="lp-faq-icon">+</span>
+                        </button>
+                        <div class="lp-faq-a"><p>可以。平台统一封装了 OpenAI 兼容协议，你只需要替换 Base URL 和 API Key，即可在文本、图片、视频、音频等模型之间切换，无需为每个上游单独接入。</p></div>
+                    </div>
+                    <div class="lp-faq-item">
+                        <button class="lp-faq-q" type="button" aria-expanded="false">
+                            上游模型故障时会影响我的业务吗？
+                            <span class="lp-faq-icon">+</span>
+                        </button>
+                        <div class="lp-faq-a"><p>平台会实时探测上游健康度，在超时、限流或异常时按预设策略自动切换到备用通道，并保留完整调用日志，方便定位问题。</p></div>
+                    </div>
+                    <div class="lp-faq-item">
+                        <button class="lp-faq-q" type="button" aria-expanded="false">
+                            计费方式是怎样的？会不会有隐藏费用？
+                            <span class="lp-faq-icon">+</span>
+                        </button>
+                        <div class="lp-faq-a"><p>按实际调用量计费，每个模型的单价在控制台「模型与价格」页透明展示。充值余额实时可用于所有模型，没有额外平台服务费或隐藏扣费。</p></div>
+                    </div>
+                    <div class="lp-faq-item">
+                        <button class="lp-faq-q" type="button" aria-expanded="false">
+                            支持私有化部署或企业采购吗？
+                            <span class="lp-faq-icon">+</span>
+                        </button>
+                        <div class="lp-faq-a"><p>支持。企业版提供专属通道、私有化部署、审计日志与 99.99% SLA，可通过对公合同与发票结算。请通过页面底部联系方式与我们沟通。</p></div>
+                    </div>
+                    <div class="lp-faq-item">
+                        <button class="lp-faq-q" type="button" aria-expanded="false">
+                            从其他平台迁移需要改很多代码吗？
+                            <span class="lp-faq-icon">+</span>
+                        </button>
+                        <div class="lp-faq-a"><p>通常只需要修改 Base URL 和 API Key。请求体、响应格式与 OpenAI 保持一致，现有 SDK 和框架基本可以零改造迁移。</p></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 行动横幅 -->
+        <div class="lp-cta-wrap">
+            <div class="lp-cta">
+                <div class="lp-cta-inner">
+                    <div>
+                        <h2>准备好把 AI 接入生产了吗？</h2>
+                        <p>注册即送试用额度，5 分钟完成第一次调用。无需信用卡，随时可以升级。</p>
+                    </div>
+                    <form class="lp-cta-form" onsubmit="event.preventDefault(); openAuthModal();">
+                        <input type="email" placeholder="输入工作邮箱" aria-label="工作邮箱" required>
+                        <button type="submit">免费开始 →</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- 页脚 -->
+        <footer class="landing-footer lp-footer">
+            <div class="lp-footer-inner">
+                <div class="lp-footer-top">
+                    <div class="lp-footer-brand">
+                        <a class="lp-logo" href="#">
+                            <span class="lp-logo-mark">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                            </span>
+                            <span data-brand="footer"></span>
+                        </a>
+                        <p>统一的大模型 API 接入、智能路由与用量分析平台，让 AI 能力稳定进入生产环境。</p>
+                        <div class="lp-socials">
+                            <a class="lp-social" href="docs/index.html" target="_blank" rel="noopener" aria-label="GitHub">
+                                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49 0-.24-.01-.87-.01-1.71-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.35 9.35 0 0112 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.6.69.49A10.02 10.02 0 0022 12.25C22 6.58 17.52 2 12 2z"/></svg>
+                            </a>
+                            <a class="lp-social" href="#" onclick="openAuthModal();return false;" aria-label="X">
+                                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.3l-4.9-6.4L6 22H2.9l7.3-8.3L2 2h6.4l4.4 5.9L18.9 2zm-1.1 18h1.7L8.3 3.9H6.5L17.8 20z"/></svg>
+                            </a>
+                            <a class="lp-social" href="#" onclick="openAuthModal();return false;" aria-label="微信">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 10.5h.01M13 10.5h.01M4 10.5C4 7.46 6.69 5 10 5s6 2.46 6 5.5S13.31 16 10 16c-.62 0-1.22-.08-1.78-.22L5 17l.9-2.4A5.68 5.68 0 014 10.5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M13 14.5c0-2.49 2.24-4.5 5-4.5s5 2.01 5 4.5-2.24 4.5-5 4.5c-.48 0-.94-.06-1.38-.16L14 20l.72-1.92A4.6 4.6 0 0113 14.5z"/></svg>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="lp-footer-col">
+                        <h4>产品</h4>
+                        <a href="#features">统一模型网关</a>
+                        <a href="#features">智能路由</a>
+                        <a href="#features">实时协作</a>
+                    </div>
+                    <div class="lp-footer-col">
+                        <h4>开发者</h4>
+                        <a href="docs/index.html" target="_blank" rel="noopener">API 文档</a>
+                        <a href="docs/index.html" target="_blank" rel="noopener">快速开始</a>
+                        <a href="docs/index.html" target="_blank" rel="noopener">模型列表</a>
+                        <a href="docs/index.html" target="_blank" rel="noopener">状态页</a>
+                    </div>
+                    <div class="lp-footer-col">
+                        <h4>公司</h4>
+                        <a href="#testimonials">客户案例</a>
+                        <a href="#" onclick="openAuthModal();return false;">关于我们</a>
+                        <a href="#" onclick="openAuthModal();return false;">加入我们</a>
+                        <a href="#" onclick="openAuthModal();return false;">联系方式</a>
+                    </div>
+                    <div class="lp-footer-col">
+                        <h4>支持</h4>
+                        <a href="#faq">常见问题</a>
+                        <a href="docs/index.html" target="_blank" rel="noopener">帮助中心</a>
+                        <a href="#" onclick="openAuthModal();return false;">服务状态</a>
+                        <a href="#" onclick="openAuthModal();return false;">提交工单</a>
+                    </div>
+                </div>
+                <div class="lp-footer-bottom">
+                    <div class="lp-footer-legal">
+                        <span>© 2026 <span data-brand="footer"></span> · 保留所有权利</span>
+                        <a id="footerIcp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">京ICP备2026000000号-1</a>
+                        <a href="#">隐私政策</a>
+                        <a href="#">服务条款</a>
+                    </div>
+                    <select class="lp-footer-lang" onchange="changeLanguage(this.value)" aria-label="语言">
+                        <option value="zh">简体中文</option>
+                        <option value="en">English</option>
+                    </select>
+                </div>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- ═══════════ USER CONSOLE (已登录态) — 左栏 + 多页签 SPA ═══════════ -->
+    <div id="dashboardView" class="hidden uc-shell">
+
+        <!-- LEFT SIDEBAR -->
+        <aside class="uc-sidebar" id="ucSidebar">
+            <div class="uc-sidebar-brand">
+                <div class="uc-brand-mark">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                </div>
+                <div class="uc-brand-text">
+                    <span data-brand="sidebar"></span>
+                    <small>User Console</small>
+                </div>
+            </div>
+
+            <nav class="uc-nav">
+                <button class="uc-nav-item active" data-page="dashboard" onclick="ucSwitchPage('dashboard')">
+                    <svg class="uc-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    <span class="uc-nav-label">仪表盘</span>
+                </button>
+                <button class="uc-nav-item" data-page="apikeys" onclick="ucSwitchPage('apikeys')">
+                    <svg class="uc-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                    <span class="uc-nav-label">API 密钥</span>
+                </button>
+                <button class="uc-nav-item" data-page="pricing" onclick="ucSwitchPage('pricing')">
+                    <svg class="uc-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/></svg>
+                    <span class="uc-nav-label">模型与价格</span>
+                </button>
+                <button class="uc-nav-item" data-page="model-health" onclick="ucSwitchPage('model-health')">
+                    <svg class="uc-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    <span class="uc-nav-label">模型健康检测</span>
+                </button>
+                <button class="uc-nav-item" data-page="cost" onclick="ucSwitchPage('cost')">
+                    <svg class="uc-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    <span class="uc-nav-label">成本核算</span>
+                    <span class="uc-nav-badge">NEW</span>
+                </button>
+                <button class="uc-nav-item" data-page="balance-alert" onclick="ucSwitchPage('balance-alert')">
+                    <svg class="uc-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                    <span class="uc-nav-label">余额预警提醒</span>
+                </button>
+
+                <div class="uc-nav-section">审计</div>
+                <button class="uc-nav-item" data-page="logs" onclick="ucSwitchPage('logs')">
+                    <svg class="uc-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+                    <span class="uc-nav-label">调用日志</span>
+                </button>
+                <button class="uc-nav-item" data-page="docs" onclick="window.open('docs/index.html','_blank')">
+                    <svg class="uc-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    <span class="uc-nav-label">开发文档</span>
+                </button>
+            </nav>
+
+            <div class="uc-sidebar-foot">
+                <div class="uc-side-user" onclick="ucToggleUserMenu(event)">
+                    <span class="uc-side-avatar" id="ucSideAvatar">·</span>
+                    <div class="uc-side-user-info">
+                        <strong id="ucSideName">…</strong>
+                        <span>个人开发者 · 已登录</span>
+                    </div>
+                    <span class="uc-side-online"></span>
+                </div>
+                <button class="uc-nav-item" onclick="ucToggleSidebar()">
+                    <svg class="uc-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    <span class="uc-nav-label">收起侧栏</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN COLUMN -->
+        <div class="uc-main">
+
+            <!-- TOP APP BAR -->
+            <header class="uc-appbar">
+                <button class="uc-toggle-btn" onclick="ucToggleSidebar()" title="切换侧栏">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h16"/></svg>
+                </button>
+
+                <div class="uc-breadcrumb">
+                    <span>Console</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 18l6-6-6-6"/></svg>
+                    <strong id="ucBcCurrent">仪表盘</strong>
+                </div>
+
+                <button class="uc-search-trigger" type="button" onclick="showToast('全局搜索：输入模型、日志或文档关键词')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <span>搜索模型、日志…</span>
+                    <kbd>⌘K</kbd>
+                </button>
+
+                <div class="uc-appbar-actions">
+                    <button class="uc-topup-btn" type="button" onclick="openRechargeModal()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                        充值
+                    </button>
+                    <button class="uc-icon-btn" type="button" id="ucThemeBtn" title="切换主题" onclick="ucCycleTheme()">
+                        <svg id="ucThemeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    </button>
+                    <button class="uc-icon-btn" type="button" title="通知" onclick="showToast('有 3 条新的系统通知')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                        <span class="uc-notice-dot">3</span>
+                    </button>
+                </div>
+
+                <div class="uc-user-menu" id="ucUserMenu">
+                    <button class="uc-avatar-btn" onclick="ucToggleUserMenu(event)">
+                        <span class="uc-avatar" id="ucAvatar">·</span>
+                        <span id="ucUserName">…</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div class="uc-pop">
+                        <div class="uc-pop-header">
+                            <div class="name" id="ucUserEmail">…</div>
+                            <div class="role" id="ucUserBalance">余额 ￥0.0000</div>
+                        </div>
+                        <div class="uc-pop-divider"></div>
+                        <button class="uc-pop-item" onclick="openRechargeModal(); ucCloseUserMenu();">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                            账户充值
+                        </button>
+                        <button class="uc-pop-item" onclick="openAlertModal(); ucCloseUserMenu();">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                            余额预警提醒
+                        </button>
+                        <button class="uc-pop-item" onclick="openPasswordModal(); ucCloseUserMenu();">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                            修改密码
+                        </button>
+                        <a class="uc-pop-item" href="docs/index.html" target="_blank">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253"/></svg>
+                            开发文档
+                        </a>
+                        <div class="uc-pop-divider"></div>
+                        <button class="uc-pop-item danger" onclick="logout()">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                            退出登录
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- PAGE CONTAINER -->
+            <main class="uc-page">
+
+                <!-- DASHBOARD -->
+                <section id="ucPageDashboard" class="ucPageSection">
+                    <div class="uc-page-head">
+                        <div>
+                            <h1 class="uc-page-title">仪表盘</h1>
+                            <p class="uc-page-sub">欢迎回来，这里是您的账户与调用概览。</p>
+                        </div>
+                        <div class="dt-head-actions">
+                            <button type="button" class="dt-recharge-btn" onclick="openRechargeModal()">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg>
+                                账户充值
+                            </button>
+                            <div class="dt-segment" role="group" aria-label="统计周期">
+                                <button type="button" data-range="today" onclick="ucPickDashboardRange(this,'today')">今日</button>
+                                <button type="button" data-range="week" onclick="ucPickDashboardRange(this,'week')">本周</button>
+                                <button type="button" class="on" data-range="month" onclick="ucPickDashboardRange(this,'month')">本月</button>
+                                <button type="button" data-range="year" onclick="ucPickDashboardRange(this,'year')">全年</button>
+                            </div>
+                            <button type="button" class="dt-date-btn" onclick="showToast('日期范围选择器为演示控件')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>
+                                2026-12-01 ~ 2026-12-13
+                            </button>
+                            <button type="button" class="uc-btn uc-btn-primary uc-btn-sm" onclick="showToast('报表已开始导出，请稍候')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
+                                导出报表
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 统计卡片 -->
+                    <div class="dt-stat-grid">
+                        <article class="dt-stat">
+                            <div class="dt-stat-top">
+                                <span class="dt-stat-icon indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg></span>
+                                <span class="dt-stat-label">账户余额</span>
+                                <button class="dt-stat-more" type="button" aria-label="更多">⋯</button>
+                            </div>
+                            <div class="dt-stat-value"><span id="balanceSymbol">￥</span><span id="balanceDisplay">0.0000</span></div>
+                            <div class="dt-stat-foot"><span class="dt-up">↑ 实时</span><span>可用余额</span></div>
+                            <div class="dt-spark"><i style="height:34%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:65%"></i><i style="height:58%"></i><i style="height:76%"></i><i style="height:70%"></i><i style="height:88%"></i></div>
+                        </article>
+                        <article class="dt-stat">
+                            <div class="dt-stat-top">
+                                <span class="dt-stat-icon pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></span>
+                                <span class="dt-stat-label">调用次数</span>
+                                <button class="dt-stat-more" type="button" aria-label="更多">⋯</button>
+                            </div>
+                            <div class="dt-stat-value"><span id="ucStatCalls">—</span><span class="dt-unit">次</span></div>
+                            <div class="dt-stat-foot"><span class="dt-up">↑ 实时</span><span id="ucStatCallsFoot">本月统计</span></div>
+                            <div class="dt-spark"><i style="height:28%"></i><i style="height:46%"></i><i style="height:40%"></i><i style="height:56%"></i><i style="height:50%"></i><i style="height:68%"></i><i style="height:74%"></i><i style="height:92%"></i></div>
+                        </article>
+                        <article class="dt-stat">
+                            <div class="dt-stat-top">
+                                <span class="dt-stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></span>
+                                <span class="dt-stat-label">调用成功率</span>
+                                <button class="dt-stat-more" type="button" aria-label="更多">⋯</button>
+                            </div>
+                            <div class="dt-stat-value"><span id="ucStatRate">—</span><span class="dt-unit">%</span></div>
+                            <div class="dt-stat-foot"><span class="dt-up">↑ 稳定</span><span id="ucStatRateFoot">本月样本</span></div>
+                            <div class="dt-spark"><i style="height:66%"></i><i style="height:72%"></i><i style="height:70%"></i><i style="height:78%"></i><i style="height:82%"></i><i style="height:80%"></i><i style="height:88%"></i><i style="height:92%"></i></div>
+                        </article>
+                        <article class="dt-stat">
+                            <div class="dt-stat-top">
+                                <span class="dt-stat-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg></span>
+                                <span class="dt-stat-label">API 密钥</span>
+                                <button class="dt-stat-more" type="button" aria-label="更多">⋯</button>
+                            </div>
+                            <div class="dt-stat-value"><span id="ucStatKeys">—</span><span class="dt-unit">个</span></div>
+                            <div class="dt-stat-foot"><span class="dt-up">↑ 已启用</span><span>独立额度管理</span></div>
+                            <div class="dt-spark"><i style="height:40%"></i><i style="height:40%"></i><i style="height:52%"></i><i style="height:52%"></i><i style="height:64%"></i><i style="height:64%"></i><i style="height:76%"></i><i style="height:76%"></i></div>
+                        </article>
+                    </div>
+
+                    <!-- 趋势 + 占比 -->
+                    <div class="dt-grid-main">
+                        <article class="dt-panel">
+                            <div class="dt-panel-head">
+                                <div>
+                                    <h3>调用趋势</h3>
+                                    <p id="ucDashTrendSub">本月 · 按天</p>
+                                </div>
+                                <div class="dt-chart-tools">
+                                    <div class="dt-metric-switch" role="group" aria-label="趋势指标">
+                                        <button type="button" class="on" data-metric="calls" onclick="ucPickDashMetric('calls',this)">调用量</button>
+                                        <button type="button" data-metric="cost" onclick="ucPickDashMetric('cost',this)">金额</button>
+                                    </div>
+                                    <div class="dt-legend">
+                                        <span><i class="line solid"></i>本期</span>
+                                        <span id="ucDashPrevLegend"><i class="line dashed"></i>上期</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="dt-chart">
+                                <div id="ucDashTrendChart" class="dt-chart-dynamic">
+                                    <div class="uc-empty" style="padding:40px 0;text-align:center;color:#8B8D93;font-size:12px;">加载调用趋势…</div>
+                                </div>
+                            </div>
+                        </article>
+                        <article class="dt-panel">
+                            <div class="dt-panel-head">
+                                <div>
+                                    <h3>模型占比</h3>
+                                    <p>按调用次数</p>
+                                </div>
+                                <button class="dt-panel-more" type="button" aria-label="更多">⋯</button>
+                            </div>
+                            <div class="dt-donut-wrap">
+                                <div class="dt-donut" id="ucDashDonut" style="background:conic-gradient(#2C2D31 0 100%);">
+                                    <div class="dt-donut-hole"><strong id="ucDashDonutTotal">—</strong><span>总调用</span></div>
+                                </div>
+                                <div class="dt-donut-legend" id="ucDashDonutLegend">
+                                    <div><i style="background:#3A3B41"></i><span>暂无调用</span><strong>0</strong><em>0%</em></div>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+
+                    <!-- 最近调用 + 动态 / 目标 -->
+                    <div class="dt-grid-main">
+                        <article class="dt-panel">
+                            <div class="dt-panel-head">
+                                <div>
+                                    <h3>最近调用</h3>
+                                    <p>最新 5 条 API 调用</p>
+                                </div>
+                                <button class="uc-btn uc-btn-ghost uc-btn-sm" onclick="ucSwitchPage('logs')">查看全部 →</button>
+                            </div>
+                            <div class="dt-tabs" role="tablist" aria-label="调用筛选">
+                                <button class="on" type="button" onclick="dtPickTab(this)">全部</button>
+                                <button type="button" onclick="dtPickTab(this)">成功</button>
+                                <button type="button" onclick="dtPickTab(this)">失败</button>
+                            </div>
+                            <div class="uc-card-body" id="ucRecentCalls" style="padding: 4px 16px 12px;">
+                                <div class="uc-empty"><div class="uc-skeleton" style="height:16px;width:60%;margin:0 auto 10px;"></div></div>
+                            </div>
+                        </article>
+                        <div class="dt-side-stack">
+                            <article class="dt-panel">
+                                <div class="dt-panel-head">
+                                    <div><h3>实时动态</h3><p>账户与调用事件</p></div>
+                                    <span class="dt-live"><i></i>LIVE</span>
+                                </div>
+                                <div class="dt-timeline">
+                                    <div class="dt-event"><i class="indigo"></i><div><strong>调用成功</strong><span>deepseek-v4-pro · 2.4s 前</span></div></div>
+                                    <div class="dt-event"><i class="green"></i><div><strong>余额充值到账</strong><span>+ ¥199.00 · 18 分钟前</span></div></div>
+                                    <div class="dt-event"><i class="pink"></i><div><strong>新 API Key 创建</strong><span>production-key · 1 小时前</span></div></div>
+                                    <div class="dt-event"><i class="amber"></i><div><strong>用量达到 80%</strong><span>本月额度提醒 · 3 小时前</span></div></div>
+                                </div>
+                            </article>
+                            <article class="dt-panel">
+                                <div class="dt-panel-head">
+                                    <div><h3>月度目标</h3><p>12 月资源使用进度</p></div>
+                                </div>
+                                <div class="dt-goals">
+                                    <div class="dt-goal"><div><span>调用额度</span><strong>72%</strong></div><div class="dt-progress"><i style="width:72%"></i></div></div>
+                                    <div class="dt-goal"><div><span>预算使用</span><strong>58%</strong></div><div class="dt-progress"><i style="width:58%;background:linear-gradient(90deg,#EC4899,#F97316)"></i></div></div>
+                                    <div class="dt-goal"><div><span>成功率目标</span><strong>96%</strong></div><div class="dt-progress"><i style="width:96%;background:linear-gradient(90deg,#22C55E,#10B981)"></i></div></div>
+                                </div>
+                            </article>
+                        </div>
+                    </div>
+
+                    <!-- 最近充值与余额变动 -->
+                    <div class="uc-card mb-6">
+                        <div class="uc-card-head" style="display:flex;align-items:center;justify-content:space-between;">
+                            <div>
+                                <h3 class="uc-card-title">最近充值与余额变动</h3>
+                                <p class="uc-card-sub">在线充值 · 管理员手动调整（仅展示最近 30 天）</p>
+                            </div>
+                            <span class="dt-mono-muted" id="ucBillingSummary"></span>
+                        </div>
+                        <div class="uc-card-body" id="ucRecentBilling" style="padding: 8px 12px;">
+                            <div class="uc-empty"><div class="uc-skeleton" style="height:16px;width:60%;margin:0 auto 10px;"></div></div>
+                        </div>
+                        <div id="ucBillingPager" style="padding: 0 12px 8px;"></div>
+                    </div>
+                </section>
+
+                <!-- API KEYS -->
+                <section id="ucPageApikeys" class="ucPageSection" style="display:none;">
+                    <div class="uc-page-head">
+                        <div>
+                            <h1 class="uc-page-title">API 密钥</h1>
+                            <p class="uc-page-sub">创建与删除 API Key；每条 Key 可独立设置额度上限</p>
+                        </div>
+                        <button onclick="openCreateKeyModal()" class="uc-btn uc-btn-primary">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                            创建新密钥
+                        </button>
+                    </div>
+                    <div class="uc-card">
+                        <div class="uc-card-body">
+                            <div class="overflow-hidden rounded-xl border border-slate-200">
+                                <table class="w-full text-left text-sm border-collapse">
+                                    <thead>
+                                        <tr class="bg-slate-50 border-b border-slate-200">
+                                            <th class="py-3 px-5 text-sm font-medium text-slate-600">API Key</th>
+                                            <th class="py-3 px-5 text-sm font-medium text-slate-600">额度 (已用 / 总计)</th>
+                                            <th class="py-3 px-5 text-sm font-medium text-slate-600 w-40">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="apiKeyList" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PRICING (模型与价格) -->
+                <section id="ucPagePricing" class="ucPageSection" style="display:none;">
+                    <div class="uc-page-head">
+                        <div>
+                            <h1 class="uc-page-title">支持的模型与价格</h1>
+                            <p class="uc-page-sub">完整模型列表与计费单价</p>
+                        </div>
+                    </div>
+                    <div class="uc-card">
+                        <!-- 搜索 + 分类标签栏 -->
+                        <div class="mp-toolbar">
+                            <div class="mp-search" id="mpSearchWrap">
+                                <svg class="mp-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                                <input type="search" id="mpSearchInput" placeholder="搜索模型名称，如 sd-2.0 / gpt / jimeng…" autocomplete="off" aria-label="搜索模型名称">
+                                <button class="mp-search-clear" id="mpSearchClear" type="button" aria-label="清空搜索">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                                </button>
+                            </div>
+                            <div class="mp-tabs" id="mpCategoryTabs" role="tablist" aria-label="模型分类"></div>
+                            <div class="mp-toolbar-meta" id="mpResultCount"></div>
+                        </div>
+                        <div class="mp-body" id="privateModelGrid"></div>
+                    </div>
+                </section>
+
+                <!-- MODEL HEALTH (模型健康检测) -->
+                <section id="ucPageModelHealth" class="ucPageSection" style="display:none;">
+                    <style>
+                        .mh-page-card {
+                            background:#fff; border:1px solid #e2e8f0; border-radius:14px;
+                            padding:16px 20px; margin-bottom:14px;
+                        }
+                        .mh-page-card .mh-top {
+                            display:flex; align-items:center; flex-wrap:wrap; gap:8px 18px;
+                            font-size:13px; color:#475569;
+                        }
+                        .mh-page-card .mh-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; background:#cbd5e1; }
+                        .mh-page-card .mh-dot.ok { background:#10b981; box-shadow:0 0 0 3px rgba(16,185,129,.15); }
+                        .mh-page-card .mh-dot.warn { background:#f59e0b; box-shadow:0 0 0 3px rgba(245,158,11,.15); }
+                        .mh-page-card .mh-dot.bad { background:#ef4444; box-shadow:0 0 0 3px rgba(239,68,68,.15); }
+                        .mh-page-card .mh-name { font-weight:700; color:#0f172a; font-size:14px; word-break:break-all; }
+                        .mh-page-card .mh-desc { font-size:12px; color:#94a3b8; flex-basis:100%; }
+                        .mh-page-card .mh-stats { display:flex; flex-wrap:wrap; gap:6px 16px; margin-left:auto; }
+                        .mh-page-card .mh-stat b { color:#0f172a; font-weight:600; font-variant-numeric:tabular-nums; }
+                        .mh-page-card .mh-stat .mh-excluded { color:#94a3b8; }
+                        .mh-page-card .mh-bars {
+                            display:flex; align-items:flex-end; gap:3px; height:34px; margin-top:10px;
+                        }
+                        .mh-page-card .mh-bar {
+                            flex:1 1 0; min-width:3px; max-width:16px; height:100%;
+                            border-radius:2px; background:#10b981; transition:opacity .15s; cursor:default;
+                        }
+                        .mh-page-card .mh-bar:hover { opacity:.72; }
+                        .mh-page-card .mh-bar.failed { background:#ef4444; }
+                        .mh-page-card .mh-bar.excluded { background:#cbd5e1; height:62%; }
+                        .mh-page-card .mh-legend {
+                            display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:8px;
+                            font-size:12px; color:#64748b;
+                        }
+                        .mh-page-card .mh-legend i {
+                            display:inline-block; width:10px; height:10px; border-radius:2px;
+                            margin-right:5px; vertical-align:-1px;
+                        }
+                        .mh-page-card .mh-legend .l-ok i { background:#10b981; }
+                        .mh-page-card .mh-legend .l-fail i { background:#ef4444; }
+                        .mh-page-card .mh-legend .l-excl i { background:#cbd5e1; }
+                        .mh-page-card .mh-empty { font-size:12.5px; color:#94a3b8; padding:2px 0; }
+                        .mh-page-tip {
+                            position:fixed; z-index:99999; max-width:280px; padding:7px 10px;
+                            background:rgba(15,23,42,.92); color:#f1f5f9; font-size:12px; line-height:1.5;
+                            border-radius:6px; pointer-events:none; display:none; white-space:nowrap;
+                        }
+                        html[data-theme="light"] body.uc-console-active .mh-page-tip {
+                            background:#FFFFFF; color:#0F172A; border:1px solid #E4E9F1;
+                            box-shadow:0 14px 32px -16px rgba(15,23,42,.32);
+                        }
+                    </style>
+                    <div class="uc-page-head">
+                        <div>
+                            <h1 class="uc-page-title">模型健康检测</h1>
+                            <p class="uc-page-sub">各模型最近 100 次调用（统计截止 5 分钟前）的成功率与近况，按成功率由高到低排列，帮助判断模型是否稳定可用；用户侧失败（余额不足 / 内容审核 / 参数错误）不计入健康</p>
+                        </div>
+                        <div class="uc-page-head-ops">
+                            <button onclick="ucLoadModelHealth(true)" class="uc-btn uc-btn-ghost">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                刷新
+                            </button>
+                        </div>
+                    </div>
+                    <div id="ucModelHealthMeta" style="font-size:12px;color:#94a3b8;margin:-10px 0 14px;"></div>
+                    <div id="ucModelHealthList">
+                        <div class="uc-card"><div style="padding:48px;text-align:center;color:#94a3b8;font-size:13px;">模型健康状态加载中…</div></div>
+                    </div>
+                    <div class="mh-page-tip" id="ucMhTip"></div>
+                </section>
+
+                <!-- COST -->
+                <section id="ucPageCost" class="ucPageSection" style="display:none;">
+                    <div class="uc-page-head">
+                        <div>
+                            <h1 class="uc-page-title">成本核算</h1>
+                            <p class="uc-page-sub">明细仅展示最近 30 天，累计消耗按全量历史统计（数据不删除）</p>
+                        </div>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <input id="ucCostStartDate" type="date" class="uc-input" style="width:150px;" title="开始日期" onchange="ucLoadCostSummary()">
+                            <span style="color:#64748b;font-size:12px;">—</span>
+                            <input id="ucCostEndDate" type="date" class="uc-input" style="width:150px;" title="结束日期" onchange="ucLoadCostSummary()">
+                            <button class="uc-btn uc-btn-ghost uc-btn-sm" onclick="ucLoadCostSummary()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                刷新
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 汇总卡 -->
+                    <div class="uc-stat-grid" id="ucCostStatGrid">
+                        <div class="uc-stat">
+                            <div class="uc-skeleton" style="height:32px;width:60%;margin-bottom:14px;"></div>
+                            <div class="uc-skeleton" style="height:16px;width:40%;"></div>
+                        </div>
+                        <div class="uc-stat">
+                            <div class="uc-skeleton" style="height:32px;width:60%;margin-bottom:14px;"></div>
+                            <div class="uc-skeleton" style="height:16px;width:40%;"></div>
+                        </div>
+                        <div class="uc-stat">
+                            <div class="uc-skeleton" style="height:32px;width:60%;margin-bottom:14px;"></div>
+                            <div class="uc-skeleton" style="height:16px;width:40%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- 趋势图 -->
+                    <div class="uc-card mb-6">
+                        <div class="uc-card-head">
+                            <div>
+                                <h3 class="uc-card-title">每日消耗金额趋势</h3>
+                                <p class="uc-card-sub">柱状图展示最近 30 天每日扣费总额</p>
+                            </div>
+                        </div>
+                        <div class="uc-card-body" style="position:relative;height:320px;">
+                            <canvas id="ucCostChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 明细 -->
+                    <div class="uc-card">
+                        <div class="uc-card-head">
+                            <div>
+                                <h3 class="uc-card-title">每日消耗明细</h3>
+                                <p class="uc-card-sub">最近 30 天消耗记录，按日期升序</p>
+                            </div>
+                        </div>
+                        <div class="uc-table-wrap">
+                            <table class="uc-table">
+                                <thead>
+                                    <tr>
+                                        <th>日期</th>
+                                        <th style="text-align:right;">消耗金额（¥）</th>
+                                        <th style="text-align:right;">调用次数</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ucCostTable">
+                                    <tr><td colspan="3" style="padding:32px;text-align:center;"><span class="uc-spinner"></span></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- BALANCE ALERT -->
+                <section id="ucPageBalanceAlert" class="ucPageSection" style="display:none;">
+                    <div class="uc-page-head">
+                        <div>
+                            <h1 class="uc-page-title">余额预警提醒</h1>
+                            <p class="uc-page-sub">余额低于阈值时自动通知，防止意外欠费</p>
+                        </div>
+                        <div class="uc-page-head-ops">
+                            <button onclick="ucLoadBalanceAlert()" class="uc-btn uc-btn-ghost">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                刷新
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="uc-page-grid">
+                        <!-- 左侧：设置表单 -->
+                        <div class="uc-card">
+                            <div class="uc-card-head">
+                                <div>
+                                    <h3 class="uc-card-title">预警设置</h3>
+                                    <p class="uc-card-sub">配置触发阈值与通知渠道</p>
+                                </div>
+                            </div>
+                            <div class="uc-card-body">
+                                <div class="uc-settings-group">
+                                    <label class="uc-settings-label">预警阈值</label>
+                                    <div class="uc-settings-field">
+                                        <div class="uc-input-group">
+                                            <input id="ucBalanceThreshold" type="number" min="0" step="0.01" class="uc-input" placeholder="10.00" style="border-radius:10px 0 0 10px;border-right:none;">
+                                            <span class="uc-input-suffix">元</span>
+                                        </div>
+                                        <p class="uc-settings-hint">余额低于此值时触发提醒，设为 0 则关闭预警</p>
+                                    </div>
+                                </div>
+
+                                <div class="uc-settings-group">
+                                    <label class="uc-settings-label">通知邮箱</label>
+                                    <div class="uc-settings-field">
+                                        <input id="ucAlertEmailAddr" type="email" class="uc-input" placeholder="your@email.com" style="width:100%;">
+                                        <p class="uc-settings-hint">余额预警邮件将发送至此地址</p>
+                                    </div>
+                                </div>
+
+                                <div class="uc-settings-group">
+                                    <label class="uc-settings-label">通知方式</label>
+                                    <div class="uc-settings-field uc-settings-toggles">
+                                        <label class="uc-toggle-item">
+                                            <input id="ucAlertEmail" type="checkbox" checked class="uc-toggle-input">
+                                            <span class="uc-toggle-track">
+                                                <span class="uc-toggle-thumb"></span>
+                                            </span>
+                                            <div class="uc-toggle-content">
+                                                <span class="uc-toggle-title">邮件通知</span>
+                                                <span class="uc-toggle-desc">发送至上方填写的邮箱</span>
+                                            </div>
+                                        </label>
+                                        <label class="uc-toggle-item">
+                                            <input id="ucAlertSite" type="checkbox" checked class="uc-toggle-input">
+                                            <span class="uc-toggle-track">
+                                                <span class="uc-toggle-thumb"></span>
+                                            </span>
+                                            <div class="uc-toggle-content">
+                                                <span class="uc-toggle-title">站内提醒</span>
+                                                <span class="uc-toggle-desc">登录后可在通知中心查看</span>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="uc-settings-actions">
+                                    <button onclick="ucSaveBalanceAlert()" class="uc-btn uc-btn-primary">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                        保存设置
+                                    </button>
+                                    <button onclick="ucLoadBalanceAlert()" class="uc-btn uc-btn-ghost">取消</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 右侧：状态卡片 -->
+                        <div class="uc-status-column">
+                            <div class="uc-card uc-status-card">
+                                <div class="uc-card-head">
+                                    <div>
+                                        <h3 class="uc-card-title">监控状态</h3>
+                                        <p class="uc-card-sub">实时余额与预警状态</p>
+                                    </div>
+                                </div>
+                                <div class="uc-card-body">
+                                    <div id="ucBalanceAlertStatusInner">
+                                        <div class="uc-status-grid">
+                                            <div class="uc-status-item">
+                                                <span class="uc-status-item-label">预警阈值</span>
+                                                <span class="uc-status-item-value" id="ucStatusThreshold">—</span>
+                                            </div>
+                                            <div class="uc-status-item">
+                                                <span class="uc-status-item-label">当前余额</span>
+                                                <span class="uc-status-item-value uc-status-balance" id="ucStatusBalance">—</span>
+                                            </div>
+                                            <div class="uc-status-item">
+                                                <span class="uc-status-item-label">通知邮箱</span>
+                                                <span class="uc-status-item-value" id="ucStatusEmail">—</span>
+                                            </div>
+                                            <div class="uc-status-item">
+                                                <span class="uc-status-item-label">最近触发</span>
+                                                <span class="uc-status-item-value uc-status-time" id="ucStatusTriggered">—</span>
+                                            </div>
+                                        </div>
+                                        <div class="uc-status-badge-row">
+                                            <span class="uc-status-badge" id="ucStatusBadge">
+                                                <span class="uc-status-dot"></span>
+                                                加载中
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 历史记录表格 -->
+                            <div class="uc-card" style="margin-top:16px;">
+                                <div class="uc-card-head">
+                                    <div>
+                                        <h3 class="uc-card-title">预警记录</h3>
+                                        <p class="uc-card-sub">最近 5 条触发历史</p>
+                                    </div>
+                                    <button onclick="ucTestBalanceAlert()" class="uc-btn uc-btn-ghost uc-btn-xs">发送测试</button>
+                                </div>
+                                <div class="uc-table-wrap">
+                                    <table class="uc-table">
+                                        <thead>
+                                            <tr>
+                                                <th>触发时间</th>
+                                                <th>当时余额</th>
+                                                <th>通知渠道</th>
+                                                <th>状态</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="ucBalanceAlertTable">
+                                            <tr><td colspan="4" class="text-center text-slate-400 py-6">暂无记录</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- LOGS -->
+                <section id="ucPageLogs" class="ucPageSection" style="display:none;">
+                    <div class="uc-page-head">
+                        <div>
+                            <h1 class="uc-page-title">调用日志</h1>
+                            <p class="uc-page-sub">仅展示最近 30 天的调用记录，支持按任务 ID 精确查询</p>
+                        </div>
+                        <span class="text-xs text-slate-400" id="logsPagerInfo">每页 50 条</span>
+                    </div>
+                    <div class="uc-card">
+                        <div class="uc-toolbar">
+                            <div class="relative">
+                                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                                <input id="userLogFilterTaskId" type="text" placeholder="按任务 ID 查询订单" class="uc-input pl-9 pr-3 py-2 w-80" style="padding-left:36px;width:320px;" onkeydown="if(event.key==='Enter')loadLogsByTaskId()">
+                            </div>
+                            <select id="userLogFilterModel" class="uc-input" style="width:200px;" onchange="onUserLogModelChange()">
+                                <option value="">所有模型</option>
+                            </select>
+                            <button onclick="loadLogsByTaskId()" class="uc-btn uc-btn-primary uc-btn-sm">查询</button>
+                            <button onclick="clearUserLogTaskId()" class="uc-btn uc-btn-ghost uc-btn-sm">清除</button>
+                            <span id="userLogTaskHint" class="text-xs text-slate-400"></span>
+                        </div>
+                        <div class="uc-table-wrap" style="overflow-x:auto;">
+                            <table class="uc-table" style="min-width:950px;">
+                                <thead class="sticky top-0 bg-slate-50">
+                                    <tr>
+                                        <th>时间</th>
+                                        <th>模型</th>
+                                        <th>Tokens (入/出)</th>
+                                        <th>参数</th>
+                                        <th>时长 (s)</th>
+                                        <th>消耗 (￥)</th>
+                                        <th>增强</th>
+                                        <th>状态</th>
+                                        <th>任务 ID</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="apiLogList"></tbody>
+                            </table>
+                        </div>
+                        <div id="logsPagination" class="uc-pager"></div>
+                    </div>
+                </section>
+
+                <!-- TEXPRESS IMAGE 2.6 -->
+                <section id="ucPageTexpressImage" class="ucPageSection" style="display:none;">
+                    <div class="uc-page-head">
+                        <div>
+                            <h1 class="uc-page-title">特价图片模型2.6</h1>
+                            <p class="uc-page-sub">高性能图像生成模型，支持文生图与图生图</p>
+                        </div>
+                    </div>
+
+                    <!-- 模型介绍卡片 -->
+                    <div class="uc-page-grid" style="grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
+                        <div class="uc-card">
+                            <div class="uc-card-head">
+                                <div>
+                                    <h3 class="uc-card-title">Jiiuye 2.6 Flare 特价</h3>
+                                    <p class="uc-card-sub">gpt-2.6-flare · 通用图像生成 · 2.6 系列</p>
+                                </div>
+                                <span class="uc-badge uc-badge-green">新</span>
+                            </div>
+                            <div class="uc-card-body">
+                                <p class="text-sm text-slate-600 mb-4">2.6 系列通用图像生成，支持多种比例和分辨率，适用于海报、插画、电商图片等场景。</p>
+                                <div class="uc-info-grid">
+                                    <div class="uc-info-item">
+                                        <span class="uc-info-label">支持尺寸</span>
+                                        <span class="uc-info-value">1K / 2K / 4K</span>
+                                    </div>
+                                    <div class="uc-info-item">
+                                        <span class="uc-info-label">支持比例</span>
+                                        <span class="uc-info-value">1:1 / 3:2 / 2:3 / 16:9 / 9:16 / 4:3 / 3:4 / 21:9</span>
+                                    </div>
+                                    <div class="uc-info-item">
+                                        <span class="uc-info-label">质量等级</span>
+                                        <span class="uc-info-value">high / xhigh / max</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="uc-card">
+                            <div class="uc-card-head">
+                                <div>
+                                    <h3 class="uc-card-title">Jiiuye 2.6 Sunburst 特价</h3>
+                                    <p class="uc-card-sub">gpt-2.6-sunburst · 艺术风格图像生成 · 2.6 系列</p>
+                                </div>
+                                <span class="uc-badge uc-badge-blue">新</span>
+                            </div>
+                            <div class="uc-card-body">
+                                <p class="text-sm text-slate-600 mb-4">2.6 系列艺术风格图像生成，擅长光影、质感表现，适合电影级视觉内容创作。</p>
+                                <div class="uc-info-grid">
+                                    <div class="uc-info-item">
+                                        <span class="uc-info-label">支持尺寸</span>
+                                        <span class="uc-info-value">1K / 2K / 4K</span>
+                                    </div>
+                                    <div class="uc-info-item">
+                                        <span class="uc-info-label">支持比例</span>
+                                        <span class="uc-info-value">1:1 / 3:2 / 2:3 / 16:9 / 9:16 / 4:3 / 3:4 / 21:9</span>
+                                    </div>
+                                    <div class="uc-info-item">
+                                        <span class="uc-info-label">质量等级</span>
+                                        <span class="uc-info-value">high / xhigh / max</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- API 调用示例 -->
+                    <div class="uc-card">
+                        <div class="uc-card-head">
+                            <div>
+                                <h3 class="uc-card-title">API 调用示例</h3>
+                                <p class="uc-card-sub">使用 cURL 或 SDK 发送请求</p>
+                            </div>
+                        </div>
+                        <div class="uc-card-body">
+                            <!-- Tab 切换 -->
+                            <div class="uc-tabs" style="margin-bottom:16px;">
+                                <button class="uc-tab active" onclick="switchTexpressTab(this, 'curl')">cURL</button>
+                                <button class="uc-tab" onclick="switchTexpressTab(this, 'python')">Python</button>
+                                <button class="uc-tab" onclick="switchTexpressTab(this, 'javascript')">JavaScript</button>
+                            </div>
+
+                            <!-- cURL 示例 -->
+                            <div id="texpressTabCurl" class="texpress-tab-content">
+                                <div class="uc-code-block">
+<pre># 文生图示例
+curl -X POST https://{{BASE_HOST}}/v1/texpress/image \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-2.6-flare",
+    "prompt": "一个女人站在海边，夕阳西下，电影质感",
+    "n": 1,
+    "quality": "high",
+    "size": "2560x1440",
+    "seed": 12345
+  }'
+
+# 图生图示例
+curl -X POST https://{{BASE_HOST}}/v1/texpress/image/edit \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-2.6-sunburst",
+    "prompt": "添加电影光影效果",
+    "images": [{"image_url": "https://your-image-url.com/image.png"}],
+    "quality": "high",
+    "size": "1440x2560",
+    "input_fidelity": 1,
+    "moderation": "low"
+  }'</pre>
+                                </div>
+                            </div>
+
+                            <!-- Python 示例 -->
+                            <div id="texpressTabPython" class="texpress-tab-content" style="display:none;">
+                                <div class="uc-code-block">
+<pre>import requests
+
+# 文生图示例
+response = requests.post(
+    "https://{{BASE_HOST}}/v1/texpress/image",
+    headers={"Authorization": "Bearer YOUR_API_KEY"},
+    json={
+        "model": "gpt-2.6-flare",
+        "prompt": "一个女人站在海边，夕阳西下，电影质感",
+        "n": 1,
+        "quality": "high",
+        "size": "2560x1440",
+        "seed": 12345  # 可选：0~2147483647，用于复现结果
+    }
+)
+print(response.json())
+
+# 图生图示例
+response = requests.post(
+    "https://{{BASE_HOST}}/v1/texpress/image/edit",
+    headers={"Authorization": "Bearer YOUR_API_KEY"},
+    json={
+        "model": "gpt-2.6-sunburst",
+        "prompt": "添加电影光影效果",
+        "images": [{"image_url": "https://your-image-url.com/image.png"}],
+        "quality": "high",
+        "size": "1440x2560",
+        "input_fidelity": 1,   # 0 或 1，默认 1
+        "moderation": "low"    # 提示词被误拦截时可传 low 放宽审核
+    }
+)</pre>
+                                </div>
+                            </div>
+
+                            <!-- JavaScript 示例 -->
+                            <div id="texpressTabJavascript" class="texpress-tab-content" style="display:none;">
+                                <div class="uc-code-block">
+<pre>// 文生图示例
+const response = await fetch('https://{{BASE_HOST}}/v1/texpress/image', {
+    method: 'POST',
+    headers: {
+        'Authorization': 'Bearer YOUR_API_KEY',
+        'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+        model: 'gpt-2.6-flare',
+        prompt: '一个女人站在海边，夕阳西下，电影质感',
+        n: 1,
+        quality: 'high',
+        size: '2560x1440',
+        seed: 12345  // 可选：0~2147483647，用于复现结果
+    })
+});
+const data = await response.json();
+console.log(data);
+
+// 图生图示例
+const editResponse = await fetch('https://{{BASE_HOST}}/v1/texpress/image/edit', {
+    method: 'POST',
+    headers: {
+        'Authorization': 'Bearer YOUR_API_KEY',
+        'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+        model: 'gpt-2.6-sunburst',
+        prompt: '添加电影光影效果',
+        images: [{image_url: 'https://your-image-url.com/image.png'}],
+        quality: 'high',
+        size: '1440x2560',
+        input_fidelity: 1,   // 0 或 1，默认 1
+        moderation: 'low'    // 提示词被误拦截时可传 low 放宽审核
+    })
+});</pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 参数说明 -->
+                    <div class="uc-card" style="margin-top:16px;">
+                        <div class="uc-card-head">
+                            <div>
+                                <h3 class="uc-card-title">请求参数</h3>
+                                <p class="uc-card-sub">仅展示用户需要/可选传递的参数；其余参数由后端默认传递给上游</p>
+                            </div>
+                        </div>
+                        <div class="uc-card-body">
+                            <div class="overflow-hidden rounded-xl border border-slate-200">
+                                <table class="w-full text-left text-sm border-collapse">
+                                    <thead>
+                                        <tr class="bg-slate-50 border-b border-slate-200">
+                                            <th class="py-3 px-5 text-sm font-medium text-slate-600">参数</th>
+                                            <th class="py-3 px-5 text-sm font-medium text-slate-600">类型</th>
+                                            <th class="py-3 px-5 text-sm font-medium text-slate-600">默认值</th>
+                                            <th class="py-3 px-5 text-sm font-medium text-slate-600">说明</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        <tr>
+                                            <td class="py-3 px-5 font-mono text-xs text-purple-600">model</td>
+                                            <td class="py-3 px-5 text-slate-600">string</td>
+                                            <td class="py-3 px-5 text-slate-400">—</td>
+                                            <td class="py-3 px-5 text-slate-600">模型名称：<code class="uc-code-inline">gpt-2.6-flare</code> / <code class="uc-code-inline">gpt-2.6-sunburst</code></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-3 px-5 font-mono text-xs text-purple-600">prompt</td>
+                                            <td class="py-3 px-5 text-slate-600">string</td>
+                                            <td class="py-3 px-5 text-slate-400">—</td>
+                                            <td class="py-3 px-5 text-slate-600">图像描述文本</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-3 px-5 font-mono text-xs text-purple-600">n</td>
+                                            <td class="py-3 px-5 text-slate-600">integer</td>
+                                            <td class="py-3 px-5 text-slate-400">1</td>
+                                            <td class="py-3 px-5 text-slate-600">生成图片数量（1-10）</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-3 px-5 font-mono text-xs text-purple-600">quality</td>
+                                            <td class="py-3 px-5 text-slate-600">string</td>
+                                            <td class="py-3 px-5 text-slate-400">high</td>
+                                            <td class="py-3 px-5 text-slate-600">质量等级：<code class="uc-code-inline">high</code> / <code class="uc-code-inline">xhigh</code> / <code class="uc-code-inline">max</code></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-3 px-5 font-mono text-xs text-purple-600">size</td>
+                                            <td class="py-3 px-5 text-slate-600">string</td>
+                                            <td class="py-3 px-5 text-slate-400">1440x2560</td>
+                                            <td class="py-3 px-5 text-slate-600">图片尺寸，如 <code class="uc-code-inline">2560x1440</code>（16:9 2K）、<code class="uc-code-inline">1440x2560</code>（9:16 1K）</td>
+                                        </tr>
+
+                                        <tr>
+                                            <td class="py-3 px-5 font-mono text-xs text-purple-600">transparent</td>
+                                            <td class="py-3 px-5 text-slate-600">boolean</td>
+                                            <td class="py-3 px-5 text-slate-400">false</td>
+                                            <td class="py-3 px-5 text-slate-600">是否生成透明背景图片。仅 <code class="uc-code-inline">PNG</code> 支持，输出格式固定为 <code class="uc-code-inline">png</code>；<code class="uc-code-inline">true</code> 时后端会自动追加抠图提示词以分离主体与背景</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-3 px-5 font-mono text-xs text-purple-600">seed</td>
+                                            <td class="py-3 px-5 text-slate-600">integer</td>
+                                            <td class="py-3 px-5 text-slate-400">随机</td>
+                                            <td class="py-3 px-5 text-slate-600">随机种子，取值 <code class="uc-code-inline">0 ~ 2147483647</code>。传入相同种子可复现相近结果；不传或超出范围则由上游随机</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-3 px-5 font-mono text-xs text-purple-600">moderation</td>
+                                            <td class="py-3 px-5 text-slate-600">string</td>
+                                            <td class="py-3 px-5 text-slate-400">low</td>
+                                            <td class="py-3 px-5 text-slate-600">内容审核等级：<code class="uc-code-inline">low</code> / <code class="uc-code-inline">auto</code> / <code class="uc-code-inline">high</code>。若提示词被误判拦截，可传 <code class="uc-code-inline">low</code> 放宽审核</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-3 px-5 font-mono text-xs text-purple-600">output_format</td>
+                                            <td class="py-3 px-5 text-slate-600">string</td>
+                                            <td class="py-3 px-5 text-slate-400">png</td>
+                                            <td class="py-3 px-5 text-slate-600">输出图片格式。<code class="uc-code-inline">transparent=true</code> 时后端会强制改为 <code class="uc-code-inline">png</code></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-3 px-5 font-mono text-xs text-purple-600">input_fidelity</td>
+                                            <td class="py-3 px-5 text-slate-600">integer</td>
+                                            <td class="py-3 px-5 text-slate-400">1</td>
+                                            <td class="py-3 px-5 text-slate-600"><strong>图生图专用</strong>：输入保真度，<code class="uc-code-inline">1</code> 更高保真（更贴近原图）。文生图场景该参数不生效</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-3 px-5 font-mono text-xs text-purple-600">images</td>
+                                            <td class="py-3 px-5 text-slate-600">array</td>
+                                            <td class="py-3 px-5 text-slate-400">—</td>
+                                            <td class="py-3 px-5 text-slate-600"><strong>图生图专用</strong>：参考图片URL数组，格式 <code class="uc-code-inline">[{"image_url": "..."}]</code>，也兼容纯字符串数组 <code class="uc-code-inline">["https://..."]</code>，最多 16 张</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 支持的尺寸表 -->
+                    <div class="uc-card" style="margin-top:16px;">
+                        <div class="uc-card-head">
+                            <div>
+                                <h3 class="uc-card-title">支持的尺寸</h3>
+                                <p class="uc-card-sub">1K / 2K / 4K 多种分辨率，覆盖主流比例</p>
+                            </div>
+                        </div>
+                        <div class="uc-card-body">
+                            <div class="uc-tabs" style="margin-bottom:16px;">
+                                <button class="uc-tab active" onclick="switchSizeTab(this, '1k')">1K 分辨率</button>
+                                <button class="uc-tab" onclick="switchSizeTab(this, '2k')">2K 分辨率</button>
+                                <button class="uc-tab" onclick="switchSizeTab(this, '4k')">4K 分辨率</button>
+                            </div>
+
+                            <div id="sizeTab1k" class="size-tab-content">
+                                <div class="uc-size-grid">
+                                    <div class="uc-size-item"><span class="uc-size-ratio">1:1</span><span class="uc-size-dim">1024x1024</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">3:2</span><span class="uc-size-dim">1536x1024</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">2:3</span><span class="uc-size-dim">1024x1536</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">16:9</span><span class="uc-size-dim">1280x720</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">9:16</span><span class="uc-size-dim">720x1280</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">4:3</span><span class="uc-size-dim">1024x768</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">3:4</span><span class="uc-size-dim">768x1024</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">21:9</span><span class="uc-size-dim">1920x816</span></div>
+                                </div>
+                            </div>
+                            <div id="sizeTab2k" class="size-tab-content" style="display:none;">
+                                <div class="uc-size-grid">
+                                    <div class="uc-size-item"><span class="uc-size-ratio">1:1</span><span class="uc-size-dim">2048x2048</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">3:2</span><span class="uc-size-dim">2160x1440</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">2:3</span><span class="uc-size-dim">1440x2160</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">16:9</span><span class="uc-size-dim">2560x1440</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">9:16</span><span class="uc-size-dim">1440x2560</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">4:3</span><span class="uc-size-dim">2048x1536</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">3:4</span><span class="uc-size-dim">1536x2048</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">21:9</span><span class="uc-size-dim">3120x1344</span></div>
+                                </div>
+                            </div>
+                            <div id="sizeTab4k" class="size-tab-content" style="display:none;">
+                                <div class="uc-size-grid">
+                                    <div class="uc-size-item"><span class="uc-size-ratio">1:1</span><span class="uc-size-dim">2880x2880</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">3:2</span><span class="uc-size-dim">3456x2304</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">2:3</span><span class="uc-size-dim">2304x3456</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">16:9</span><span class="uc-size-dim">3840x2160</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">9:16</span><span class="uc-size-dim">2160x3840</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">4:3</span><span class="uc-size-dim">3200x2400</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">3:4</span><span class="uc-size-dim">2400x3200</span></div>
+                                    <div class="uc-size-item"><span class="uc-size-ratio">21:9</span><span class="uc-size-dim">3840x1648</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 响应示例 -->
+                    <div class="uc-card" style="margin-top:16px;">
+                        <div class="uc-card-head">
+                            <div>
+                                <h3 class="uc-card-title">响应示例</h3>
+                                <p class="uc-card-sub">API 返回格式说明</p>
+                            </div>
+                        </div>
+                        <div class="uc-card-body">
+                            <div class="uc-tabs" style="margin-bottom:16px;">
+                                <button class="uc-tab active" onclick="switchRespTab(this, 'pending')">pending（异步）</button>
+                                <button class="uc-tab" onclick="switchRespTab(this, 'success')">success（同步）</button>
+                            </div>
+
+                            <div id="respTabPending" class="resp-tab-content">
+                                <div class="uc-code-block">
+<pre>{
+  "id": "tx_xxxxxxxxxx",
+  "object": "chat.completion",
+  "created": 1699999999,
+  "model": "gpt-2.6-flare",
+  "task_id": "FlxRGVPicv",
+  "status": "pending",
+  "poll_url": "/v1/texpress/image/FlxRGVPicv"
+}</pre>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-3">⚡ 异步模式：使用返回的 <code class="uc-code-inline">poll_url</code> 轮询获取结果</p>
+                            </div>
+                            <div id="respTabSuccess" class="resp-tab-content" style="display:none;">
+                                <div class="uc-code-block">
+<pre>{
+  "id": "tx_xxxxxxxxxx",
+  "object": "chat.completion",
+  "created": 1699999999,
+  "model": "gpt-2.6-flare",
+  "task_id": "FlxRGVPicv",
+  "status": "succeeded",
+  "finalCost": 0.2,
+  "result_url": "https://your-cdn.com/generated-image.png"
+}</pre>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-3">⚡ 同步模式：直接返回生成的图片 URL。<code class="uc-code-inline">finalCost</code> 为本次任务实际扣费金额，任务完成时才返回（pending/running 时为 0）</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- 移动端：侧栏抽屉遮罩 -->
+    <div class="uc-drawer-mask" id="ucDrawerMask" onclick="ucCloseMobileSidebar()"></div>
+
+    <!-- 移动端：底部 Tab Bar -->
+    <nav class="uc-tabbar" id="ucTabbar" aria-label="主导航">
+        <button class="uc-tabbar-item active" data-tab="dashboard" onclick="ucTabSwitch('dashboard')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            <span>首页</span>
+        </button>
+        <button class="uc-tabbar-item" data-tab="apikeys" onclick="ucTabSwitch('apikeys')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+            <span>密钥</span>
+        </button>
+        <button class="uc-tabbar-item" data-tab="pricing" onclick="ucTabSwitch('pricing')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/></svg>
+            <span>价格</span>
+        </button>
+        <button class="uc-tabbar-item" data-tab="cost" onclick="ucTabSwitch('cost')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            <span>消耗</span>
+        </button>
+        <button class="uc-tabbar-item" data-tab="more" onclick="ucOpenMobileSidebar()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <span>更多</span>
+        </button>
+    </nav>
+
+    <script src="app.js?v=20261128a"></script>
+    <script src="theme.js?v=20261214a"></script>
+    <script src="landing-ui.js?v=20261213a"></script>
+
+<script>
+/* 站点域名统一取自 .env（BASE_URL）：静态文件不硬编码域名，{{BASE_HOST}} 在运行时替换为当前访问域名 */
+(function(){try{var h=location.host;var w=document.createTreeWalker(document.documentElement,NodeFilter.SHOW_TEXT,null,false);var n;while((n=w.nextNode())){if(n.nodeValue&&n.nodeValue.indexOf('{{BASE_HOST}}')!==-1){n.nodeValue=n.nodeValue.split('{{BASE_HOST}}').join(h);}}}catch(e){}})();
+</script>
+</body>
+</html>

@@ -1,0 +1,334 @@
+/**
+ * Local user auth + console routes for the sub-station.
+ *
+ * This file is independent from the master console. It only talks to the
+ * local SQLite database and the local mail / wechat helpers.
+ */
+'use strict';
+
+const express = require('express');
+const crypto = require('crypto');
+const router = express.Router();
+const svgCaptcha = require('svg-captcha');
+
+const {
+    verifyUserPassword, saveVerificationCode, registerNewUser, getUserProfile,
+    generateNewApiKey, updateUserPassword, deleteApiKey,
+    createOrder, getOrder, completeOrder, loadConfigFromDB,
+    saveBalanceAlert, getBalanceAlertByUserId, deleteBalanceAlert,
+    getUserById, getUserBillingPaginated, getUserLogsPaginated, getUserDashboardStats,
+    getUserCostSummary, getUserLogPrompt,
+    getBalanceAlertByUserId: getAlert,
+} = require('./db');
+
+const { sendEmail, isMailConfigured } = require('./mailer');
+const { createToken } = require('./lib/user-session');
+const { nativePay, decryptWeChatNotify } = require('./wechatpay');
+const orderReconciler = require('./order-reconciler');
+
+const captchaStore = new Map();
+const ALLOW_REGISTER_WITHOUT_CODE = String(process.env.ALLOW_REGISTER_WITHOUT_CODE || '').toLowerCase() === 'true';
+
+router.get('/captcha', (req, res) => {
+    const captcha = svgCaptcha.create({ size: 4, ignoreChars: '0o1i', noise: 2, color: true });
+    const captchaId = crypto.randomUUID();
+    captchaStore.set(captchaId, captcha.text.toLowerCase());
+    setTimeout(() => captchaStore.delete(captchaId), 5 * 60 * 1000);
+    res.json({ captchaId, img: captcha.data });
+});
+
+router.post('/send-code', async (req, res) => {
+    const { email, captchaId, captchaCode } = req.body || {};
+    if (!email) return res.status(400).json({ error: '邮箱不能为空' });
+
+    if (!captchaId || !captchaCode || !captchaStore.has(captchaId)) {
+        return res.status(400).json({ error: '请先获取图形验证码' });
+    }
+    if (captchaStore.get(captchaId) !== String(captchaCode).toLowerCase()) {
+        return res.status(400).json({ error: '图形验证码错误或已过期' });
+    }
+    captchaStore.delete(captchaId);
+
+    if (!(await isMailConfigured())) {
+        return res.status(500).json({ error: '管理员尚未配置 SMTP 邮件通道' });
+    }
+
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    try {
+        await saveVerificationCode(email, code);
+        const fromName = await loadConfigFromDB('smtp_from_name', '');
+        await sendEmail(email, `${fromName} 注册验证码`, `您的注册验证码是：${code}。5 分钟内有效。`, { isHtml: false });
+        res.json({ success: true });
+    } catch (err) {
+        console.error('[send-code] 发信失败', err);
+        res.status(500).json({ error: '验证码发送失败' });
+    }
+});
+
+router.post('/register', async (req, res) => {
+    const { email, password, code } = req.body || {};
+    if (!email || !password) return res.status(400).json({ error: '邮箱和密码不能为空' });
+    if (String(password).length < 6) return res.status(400).json({ error: '密码至少 6 位' });
+    try {
+        if (ALLOW_REGISTER_WITHOUT_CODE) {
+            // Explicit opt-in for private deployments with no SMTP.
+            const { saveVerificationCode } = require('./db');
+            const tmpCode = 'bypass';
+            await saveVerificationCode(email, tmpCode);
+            await registerNewUser(email, password, tmpCode);
+        } else {
+            await registerNewUser(email, password, code);
+        }
+        const profile = await getUserProfile(email);
+        const t = createToken(email, profile ? profile.sessionVersion : 0);
+        res.json({ userId: email, token: t.token, expiresAt: t.expiresAt });
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+router.post('/login', async (req, res) => {
+    const { email, password } = req.body || {};
+    if (!email || !password) return res.status(400).json({ error: '邮箱和密码不能为空' });
+    const ok = await verifyUserPassword(email, password);
+    if (!ok) return res.status(401).json({ error: '账号或密码错误' });
+    const profile = await getUserProfile(email);
+    if (!profile) return res.status(401).json({ error: '账号或密码错误' });
+    if (Number(profile.disabled || 0) === 1) return res.status(403).json({ error: '账户已被禁用，请联系管理员' });
+    const t = createToken(email, profile.sessionVersion || 0);
+    res.json({ userId: email, token: t.token, expiresAt: t.expiresAt });
+});
+
+router.post('/user/password', async (req, res) => {
+    const { userId, oldPassword, newPassword } = req.body || {};
+    if (!userId || !oldPassword || !newPassword) return res.status(400).json({ error: '缺少必要参数' });
+    try {
+        await updateUserPassword(userId, oldPassword, newPassword);
+        const profile = await getUserProfile(userId);
+        const t = createToken(userId, profile ? profile.sessionVersion : 0);
+        res.json({ success: true, token: t.token, expiresAt: t.expiresAt });
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+router.get('/user/info', async (req, res) => {
+    const profile = await getUserProfile(req.query.userId);
+    if (!profile) return res.status(404).json({ error: '用户不存在' });
+    res.json(profile);
+});
+
+router.post('/user/keys', async (req, res) => {
+    const { userId, quota, label } = req.body || {};
+    const parsedQuota = (quota === '' || quota === undefined || quota === null) ? null : parseFloat(quota);
+    try {
+        const apiKey = await generateNewApiKey(userId, isFinite(parsedQuota) ? parsedQuota : null, label || '');
+        res.json({ apiKey });
+    } catch (err) {
+        console.error('[user/keys] 生成失败', err);
+        res.status(500).json({ error: '生成失败' });
+    }
+});
+
+router.delete('/user/keys', async (req, res) => {
+    const { userId, apiKey } = req.body || {};
+    if (!userId || !apiKey) return res.status(400).json({ error: '缺少必要参数' });
+    try {
+        await deleteApiKey(apiKey, userId);
+        res.json({ success: true });
+    } catch (err) {
+        console.error('[user/keys] 删除失败', err);
+        res.status(500).json({ error: '删除失败' });
+    }
+});
+
+router.get('/user/logs', async (req, res) => {
+    const { userId, page = 1, pageSize = 50, model } = req.query;
+    if (!userId) return res.status(400).json({ error: 'Missing userId' });
+    try {
+        const out = await getUserLogsPaginated(userId, page, pageSize, { model: model || undefined });
+        res.json(out);
+    } catch (e) {
+        res.status(500).json({ error: { message: '查询日志失败', details: e.message } });
+    }
+});
+
+router.get('/user/logs/:id/prompt', async (req, res) => {
+    const userId = String(req.query.userId || '').trim();
+    if (!userId) return res.status(400).json({ error: 'Missing userId' });
+    try {
+        const out = await getUserLogPrompt(userId, req.params.id);
+        if (!out) return res.status(404).json({ error: '日志不存在' });
+        res.json(out);
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+router.get('/user/cost-summary', async (req, res) => {
+    const userId = String(req.query.userId || '').trim();
+    if (!userId) return res.status(400).json({ error: 'Missing userId' });
+    try {
+        res.json(await getUserCostSummary(userId, req.query.startDate, req.query.endDate));
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+router.get('/user/dashboard-stats', async (req, res) => {
+    const userId = String(req.query.userId || '').trim();
+    if (!userId) return res.status(400).json({ error: 'Missing userId' });
+    try {
+        res.json(await getUserDashboardStats(userId, req.query.range || 'month'));
+    } catch (e) {
+        res.status(500).json({ error: { message: '查询统计失败', details: e.message } });
+    }
+});
+
+router.get('/user/billing-paginated', async (req, res) => {
+    const { userId, page = 1, pageSize = 10 } = req.query;
+    if (!userId) return res.status(400).json({ error: 'Missing userId' });
+    try {
+        res.json(await getUserBillingPaginated(userId, page, pageSize));
+    } catch (e) {
+        res.status(500).json({ error: { message: '查询账单失败', details: e.message } });
+    }
+});
+
+router.post('/user/pricing-exempt-check', async (req, res) => {
+    const { userId } = req.body || {};
+    const u = await getUserById(userId);
+    res.json({ pricingExempt: !!(u && Number(u.pricingExempt || 0) === 1) });
+});
+
+// ── WeChat Pay (local) ───────────────────────────────────────
+
+router.post('/pay/recharge', async (req, res) => {
+    const wxpayEnabled = String(await loadConfigFromDB('wxpay_enabled', 'false')) === 'true';
+    if (!wxpayEnabled) return res.status(403).json({ error: '微信支付已关闭', code: 'WXPAY_DISABLED' });
+    const { userId, amount } = req.body || {};
+    if (!userId || !amount || Number(amount) < 0.01) return res.status(400).json({ error: '无效的充值参数' });
+    const orderId = `PAY${Date.now()}${Math.floor(Math.random() * 1000)}`;
+    try {
+        await createOrder(orderId, userId, Number(amount));
+        const code_url = await nativePay(orderId, Number(amount));
+        res.json({ orderId, code_url });
+    } catch (err) {
+        console.error('[/api/pay/recharge] 下单失败:', err.message);
+        res.status(500).json({ error: '拉取支付二维码失败', detail: err.message });
+    }
+});
+
+router.get('/pay/status', async (req, res) => {
+    const { orderId } = req.query;
+    if (!orderId) return res.status(400).json({ error: '缺少订单号' });
+    let order = await getOrder(orderId);
+    if (!order) return res.status(404).json({ error: '订单不存在' });
+    if (order.status === 'pending') {
+        await orderReconciler.reconcileOrder(order);
+        order = await getOrder(orderId);
+    }
+    res.json({ status: order.status });
+});
+
+router.post('/pay/notify', async (req, res) => {
+    try {
+        const { resource } = req.body || {};
+        if (!resource) return res.status(400).send('No resource');
+        const decryptedData = await decryptWeChatNotify(resource.ciphertext, resource.nonce, resource.associated_data);
+        if (decryptedData.trade_state === 'SUCCESS') {
+            const orderId = decryptedData.out_trade_no;
+            const transactionId = decryptedData.transaction_id || '';
+            const order = await getOrder(orderId);
+            const paidFen = Number(decryptedData.amount && decryptedData.amount.total);
+            const expectFen = Math.round(Number((order && order.amount) || 0) * 100);
+            if (!order) {
+                console.warn(`[/api/pay/notify] 未知订单 ${orderId}`);
+            } else if (!Number.isFinite(paidFen) || paidFen < expectFen) {
+                console.warn(`[/api/pay/notify] 金额不一致，跳过入账: ${paidFen} < ${expectFen}`);
+            } else {
+                await completeOrder(orderId, {
+                    operator: 'wechat',
+                    transactionId,
+                    channel: 'wechat',
+                    meta: { notifyAt: Date.now(), bankType: decryptedData.bank_type || '', tradeState: decryptedData.trade_state || '' },
+                });
+            }
+        }
+        res.status(200).json({ code: 'SUCCESS', message: '成功' });
+    } catch (err) {
+        console.error('回调处理失败:', err);
+        res.status(500).json({ code: 'FAIL', message: '失败' });
+    }
+});
+
+// ── Balance alerts ──────────────────────────────────────────
+
+router.get('/balance-alert', async (req, res) => {
+    const userId = req.query.userId || req.headers['x-user-id'];
+    if (!userId) return res.status(401).json({ error: '未登录' });
+    try {
+        const alert = await getBalanceAlertByUserId(userId);
+        if (!alert) return res.json({ hasAlert: false });
+        res.json({
+            hasAlert: true,
+            email: alert.email,
+            threshold: alert.threshold,
+            sentCount: alert.sentCount,
+            lastSentDate: alert.lastSentDate,
+        });
+    } catch (err) {
+        res.status(500).json({ error: '获取失败' });
+    }
+});
+
+router.post('/balance-alert', async (req, res) => {
+    const userId = req.body.userId || req.headers['x-user-id'];
+    if (!userId) return res.status(401).json({ error: '未登录' });
+    const { email, threshold } = req.body || {};
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: '请输入有效的邮箱地址' });
+    const n = parseFloat(threshold);
+    if (isNaN(n) || n < 0.01) return res.status(400).json({ error: '最低金额必须大于 0' });
+    try {
+        const result = await saveBalanceAlert(userId, email, n);
+        res.json({ success: true, updated: result.updated });
+    } catch (err) {
+        res.status(500).json({ error: '保存失败' });
+    }
+});
+
+router.delete('/balance-alert', async (req, res) => {
+    const userId = req.body.userId || req.headers['x-user-id'];
+    if (!userId) return res.status(401).json({ error: '未登录' });
+    try {
+        await deleteBalanceAlert(userId);
+        res.json({ success: true });
+    } catch (err) {
+        res.status(500).json({ error: '删除失败' });
+    }
+});
+
+router.post('/balance-alert/test', async (req, res) => {
+    const userId = req.body.userId || req.query.userId || req.headers['x-user-id'];
+    if (!userId) return res.status(401).json({ error: '未登录' });
+    try {
+        if (!(await isMailConfigured())) {
+            return res.json({ success: false, message: '管理员尚未配置 SMTP 邮件通道' });
+        }
+        const alert = await getAlert(userId);
+        if (!alert) return res.json({ success: false, message: '请先保存预警设置' });
+        if (!alert.email) return res.json({ success: false, message: '未配置通知邮箱' });
+        const fromName = await loadConfigFromDB('smtp_from_name', '');
+        const html = `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+            <h2>${fromName} 余额预警测试通知</h2>
+            <p>登录账户：<strong>${userId}</strong></p>
+            <p>当前预警阈值：<strong>¥ ${alert.threshold}</strong></p>
+        </div>`;
+        await sendEmail(alert.email, `${fromName} 余额预警 · 测试通知`, html, { isHtml: true });
+        res.json({ success: true, message: `测试通知已发送至 ${alert.email}` });
+    } catch (err) {
+        res.json({ success: false, message: '发送失败：' + (err.message || '未知错误') });
+    }
+});
+
+module.exports = router;

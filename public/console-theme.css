@@ -1,0 +1,628 @@
+/* ==========================================================================
+   JIUYE · USER CONSOLE LIGHT THEME (2026-12-14)
+   - 默认浅色；右上角主题按钮可切回深色（dark-tech.css 保持原深色层）
+   - 仅作用于已登录控制台：html[data-theme="light"] body.uc-console-active
+   - 落地页（营销首页）保持暗色，不受此文件影响
+   ========================================================================== */
+
+/* 0) 顶栏布局韧性（新增主题按钮后避免换行挤压）——与主题无关 */
+.uc-appbar { flex-wrap: nowrap; }
+.uc-breadcrumb { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+.uc-breadcrumb > span,
+.uc-breadcrumb > strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.uc-appbar-actions { flex: 0 0 auto; }
+.uc-topup-btn { white-space: nowrap; flex: 0 0 auto; }
+.uc-icon-btn { flex: 0 0 auto; }
+.uc-avatar-btn { white-space: nowrap; }
+@media (max-width: 1080px) { .uc-search-trigger { width: 190px !important; } }
+@media (max-width: 900px)  { .uc-search-trigger { display: none !important; } }
+@media (max-width: 640px)  { .uc-breadcrumb { display: none; } }
+
+/* 1) 浅色会话内的设计令牌（覆盖 dark-tech.css 的 --dt-* 硬编码映射）
+   —— 大量控制台规则已使用 var(--dt-*)，此处统一改值即可整体转亮 */
+html[data-theme="light"] body.uc-console-active {
+    color-scheme: light;
+
+    --dt-bg: #F5F7FB;
+    --dt-surface: #FFFFFF;
+    --dt-surface-2: #F8FAFC;
+    --dt-surface-3: #F4F6FA;
+    --dt-border: #E4E9F1;
+    --dt-border-strong: #CBD5E1;
+    --dt-text: #0F172A;
+    --dt-muted: #5B6675;
+    --dt-dim: #94A0B0;
+
+    --dt-indigo: #6366F1;
+    --dt-indigo-soft: rgba(99, 102, 241, .10);
+    --dt-pink: #DB2777;
+    --dt-pink-soft: rgba(236, 72, 153, .10);
+    --dt-green: #16A34A;
+    --dt-green-soft: rgba(34, 197, 94, .12);
+    --dt-yellow: #B45309;
+    --dt-red: #DC2626;
+
+    /* 浅色专用令牌 */
+    --ct-inverse: #111827;
+    --ct-inverse-fg: #FFFFFF;
+    --ct-shadow-card: inset 0 1px 0 #FFFFFF, 0 1px 2px rgba(15, 23, 42, .05);
+    --ct-shadow-pop: 0 18px 40px -16px rgba(15, 23, 42, .22);
+    --ct-shadow-pop-lg: 0 24px 60px -24px rgba(15, 23, 42, .26);
+
+    background-color: #F5F7FB !important;
+    background-image:
+        radial-gradient(ellipse 70% 38% at 50% -10%, rgba(99, 102, 241, .10), transparent 70%),
+        linear-gradient(to right, rgba(15, 23, 42, .035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, .035) 1px, transparent 1px) !important;
+    background-size: auto, 64px 64px, 64px 64px !important;
+    background-attachment: fixed !important;
+    color: var(--dt-text);
+}
+
+/* 滚动条 / 选中色 */
+html[data-theme="light"] body.uc-console-active ::-webkit-scrollbar-thumb { background: #CBD5E1; }
+html[data-theme="light"] body.uc-console-active ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+/* ==========================================================================
+   2) 侧栏
+   ========================================================================== */
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-sidebar {
+    background: rgba(255, 255, 255, .98) !important;
+    border-right: 1px solid var(--dt-border) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-sidebar-brand {
+    border-bottom-color: var(--dt-border) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-brand-text { color: #0F172A !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-brand-text small { color: #94A3B8 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-nav-section { color: #94A3B8 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-nav-item { color: #475569 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-nav-item:hover {
+    background: rgba(15, 23, 42, .045) !important;
+    color: #0F172A !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-nav-item.active {
+    background: linear-gradient(95deg, rgba(99, 102, 241, .12) 0%, rgba(236, 72, 153, .06) 100%) !important;
+    color: #0F172A !important;
+    box-shadow: inset 0 0 0 1px rgba(99, 102, 241, .12);
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-nav-item.active::before {
+    box-shadow: 0 0 8px rgba(99, 102, 241, .55);
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-nav-item.active .uc-nav-icon { color: #4F46E5 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-sidebar-foot { border-top-color: var(--dt-border) !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-side-user {
+    background: #FFFFFF !important;
+    border-color: var(--dt-border) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-side-user:hover {
+    background: #F8FAFC !important;
+    border-color: var(--dt-border-strong) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-side-user-info strong { color: #0F172A !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-side-user-info span { color: #94A3B8 !important; }
+
+/* ==========================================================================
+   3) 顶栏
+   ========================================================================== */
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-appbar {
+    background: rgba(255, 255, 255, .82) !important;
+    border-bottom: 1px solid var(--dt-border) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-toggle-btn { color: #475569 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-toggle-btn:hover {
+    background: rgba(15, 23, 42, .06) !important;
+    color: #0F172A !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-breadcrumb { color: #64748B !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-breadcrumb strong { color: #0F172A !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-search-trigger {
+    background: #FFFFFF !important;
+    border-color: var(--dt-border) !important;
+    color: #94A3B8 !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-search-trigger:hover {
+    border-color: var(--dt-border-strong) !important;
+    color: #475569 !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-search-trigger kbd {
+    background: #F1F4F9 !important;
+    border-color: var(--dt-border) !important;
+    color: #94A3B8 !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-topup-btn {
+    background: rgba(34, 197, 94, .12) !important;
+    border-color: rgba(34, 197, 94, .32) !important;
+    color: #15803D !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-topup-btn:hover {
+    background: rgba(34, 197, 94, .2) !important;
+    border-color: rgba(34, 197, 94, .48) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-icon-btn { color: #475569 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-icon-btn:hover {
+    background: rgba(15, 23, 42, .06) !important;
+    color: #0F172A !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-notice-dot { border-color: #FFFFFF !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-avatar-btn { color: #0F172A !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-avatar-btn:hover {
+    background: rgba(15, 23, 42, .05) !important;
+    border-color: var(--dt-border) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-pop {
+    background: #FFFFFF !important;
+    border: 1px solid var(--dt-border) !important;
+    box-shadow: var(--ct-shadow-pop) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-pop-header .name { color: #0F172A !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-pop-header .role { color: #64748B !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-pop-item { color: #0F172A !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-pop-item:hover { background: #F1F4F9 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-pop-item.danger { color: #DC2626 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-pop-divider { background: var(--dt-border) !important; }
+
+/* ==========================================================================
+   4) 页面 / 卡片 / 表格 / 按钮 / 表单
+   ========================================================================== */
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-page-title { color: #0F172A !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-page-sub { color: #5B6675 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-card {
+    background: #FFFFFF !important;
+    border: 1px solid var(--dt-border) !important;
+    box-shadow: var(--ct-shadow-card) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-card-head { border-bottom: 1px solid var(--dt-border) !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-card-title { color: #0F172A !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-card-sub { color: #64748B !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-card-body { color: #0F172A; }
+
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-table thead th {
+    background: #F4F6FA !important;
+    color: #5B6675 !important;
+    border-bottom: 1px solid var(--dt-border) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-table tbody td {
+    border-bottom: 1px solid #EDF1F6 !important;
+    color: #334155 !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-table tbody tr:hover { background: rgba(15, 23, 42, .03) !important; }
+
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-btn-primary {
+    background: var(--ct-inverse) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 8px 20px -14px rgba(15, 23, 42, .55) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-btn-primary:hover { background: #1F2937 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-btn-secondary {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    border-color: var(--dt-border) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-btn-secondary:hover {
+    background: #F4F6FA !important;
+    border-color: var(--dt-border-strong) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-btn-ghost { color: #5B6675 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-btn-ghost:hover {
+    background: #F1F4F9 !important;
+    color: #0F172A !important;
+}
+
+html[data-theme="light"] body.uc-console-active #dashboardView input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="light"] body.uc-console-active #dashboardView select,
+html[data-theme="light"] body.uc-console-active #dashboardView textarea {
+    background: #FFFFFF !important;
+    border-color: var(--dt-border) !important;
+    color: #0F172A !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView input::placeholder,
+html[data-theme="light"] body.uc-console-active #dashboardView textarea::placeholder { color: #94A3B8 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView input:focus,
+html[data-theme="light"] body.uc-console-active #dashboardView select:focus,
+html[data-theme="light"] body.uc-console-active #dashboardView textarea:focus {
+    border-color: rgba(99, 102, 241, .55) !important;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, .14) !important;
+}
+
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-badge-success { background: rgba(34, 197, 94, .12) !important; color: #15803D !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-badge-danger { background: rgba(239, 68, 68, .12) !important; color: #DC2626 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-badge-info { background: rgba(99, 102, 241, .12) !important; color: #4338CA !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-badge-warning,
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-badge-warn { background: rgba(234, 179, 8, .14) !important; color: #A16207 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-badge-neutral { background: #F1F4F9 !important; color: #5B6675 !important; }
+
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-empty { color: #5B6675 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-empty-icon { background: #F1F4F9 !important; color: #94A3B8 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-skeleton {
+    background: linear-gradient(90deg, #EEF2F8 25%, #E3E9F2 50%, #EEF2F8 75%) !important;
+    background-size: 200% 100% !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-row { border-bottom: 1px solid #EDF1F6 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-row:hover { background: rgba(15, 23, 42, .02) !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-row-model { color: #0F172A !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-row-line2 { color: #94A3B8 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-row-cost { color: #4F46E5 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-pager button {
+    background: #FFFFFF !important;
+    border-color: var(--dt-border) !important;
+    color: #5B6675 !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-pager button.active {
+    background: var(--ct-inverse) !important;
+    color: #FFFFFF !important;
+}
+
+/* ==========================================================================
+   5) 模型与价格
+   ========================================================================== */
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-toolbar {
+    background: #FFFFFF !important;
+    border-bottom: 1px solid var(--dt-border) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-search input {
+    background: #FFFFFF !important;
+    border-color: var(--dt-border) !important;
+    color: #0F172A !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-search input:hover {
+    background: #F8FAFC !important;
+    border-color: var(--dt-border-strong) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-search-icon { color: #94A3B8 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-search-clear { background: #EEF2F8 !important; color: #5B6675 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-tab {
+    background: #FFFFFF !important;
+    border-color: var(--dt-border) !important;
+    color: #5B6675 !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-tab:hover {
+    background: #F4F6FA !important;
+    border-color: var(--dt-border-strong) !important;
+    color: #0F172A !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-tab.is-active {
+    background: var(--ct-inverse) !important;
+    border-color: var(--ct-inverse) !important;
+    color: #FFFFFF !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-tab-count { background: rgba(15, 23, 42, .07) !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-tab.is-active .mp-tab-count { background: rgba(255, 255, 255, .18) !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-card {
+    background: #FFFFFF !important;
+    border-color: var(--dt-border) !important;
+    box-shadow: var(--ct-shadow-card) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-card:hover {
+    border-color: var(--dt-border-strong) !important;
+    box-shadow: 0 16px 34px -26px rgba(15, 23, 42, .5) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-card-desc { color: #5B6675 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-price-key { color: #94A3B8 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-price-val { color: #4F46E5 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-price-val.accent { color: #B45309 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-price-sub { color: #94A3B8 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-badge.token { background: rgba(139, 92, 246, .12) !important; color: #6D28D9 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-badge.fixed { background: #F1F4F9 !important; color: #5B6675 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-badge.request { background: rgba(234, 179, 8, .14) !important; color: #A16207 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-badge.second { background: rgba(34, 197, 94, .12) !important; color: #15803D !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-badge.minute { background: rgba(59, 130, 246, .12) !important; color: #1D4ED8 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-badge.hour { background: rgba(14, 165, 233, .12) !important; color: #0369A1 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-badge.default { background: #F1F4F9 !important; color: #5B6675 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-badge.doubao { background: rgba(249, 115, 22, .12) !important; color: #C2410C !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-empty { color: #5B6675 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-empty-title { color: #334155 !important; }
+
+/* ==========================================================================
+   6) 余额预警 / 设置 / 状态 / 其他控制台组件
+   ========================================================================== */
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-settings-group,
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-settings-actions,
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-status-badge-row { border-color: #EDF1F6 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-settings-label { color: #334155 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-settings-hint { color: #5B6675 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-input-suffix {
+    background: #F4F6FA !important;
+    border-color: var(--dt-border) !important;
+    color: #5B6675 !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-toggle-track { background: #E2E8F0 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-toggle-input:checked ~ .uc-toggle-track { background: #6366F1 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-toggle-thumb {
+    background: #FFFFFF !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .22) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-toggle-title { color: #0F172A !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-toggle-desc { color: #5B6675 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-status-item-label { color: #5B6675 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-status-item-value { color: #0F172A !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-status-balance { color: #4F46E5 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-status-time { color: #5B6675 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-status-badge.status-active { background: rgba(34, 197, 94, .14) !important; color: #15803D !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-status-badge.status-triggered { background: rgba(239, 68, 68, .14) !important; color: #DC2626 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-status-badge.status-off { background: #F1F4F9 !important; color: #5B6675 !important; }
+
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-stat-label,
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-stat-meta,
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-info-label,
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-label,
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-checkbox-label,
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-size-dim,
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-row-desc,
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-toolbar-meta,
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-section-count,
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-section-hint,
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-code-block { color: #5B6675 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-info-value,
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-stat-value,
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-size-ratio,
+html[data-theme="light"] body.uc-console-active #dashboardView .mp-section-title,
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-key-value { color: #0F172A !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-tab { color: #5B6675 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-tab:hover { color: #0F172A !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-tab.active {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    box-shadow: inset 0 0 0 1px var(--dt-border), 0 1px 2px rgba(15, 23, 42, .05) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-table-mobile-cards .uc-key-cell .uc-key-value {
+    background: #F4F6FA !important;
+    border-color: var(--dt-border) !important;
+    color: #0F172A !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-stat {
+    background: #FFFFFF !important;
+    border-color: var(--dt-border) !important;
+    box-shadow: var(--ct-shadow-card) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-stat::before {
+    background: linear-gradient(90deg, transparent, rgba(15, 23, 42, .07), transparent) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-info-item {
+    background: #F8FAFC !important;
+    border: 1px solid var(--dt-border) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-size-item {
+    background: #FFFFFF !important;
+    border-color: var(--dt-border) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-tabs {
+    background: #F4F6FA !important;
+    border: 1px solid var(--dt-border) !important;
+}
+
+/* 模型健康检测 */
+html[data-theme="light"] body.uc-console-active #dashboardView .mh-page-card {
+    background: #FFFFFF !important;
+    border-color: var(--dt-border) !important;
+    box-shadow: var(--ct-shadow-card) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .mh-page-card .mh-dot { background: #CBD5E1 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mh-page-card .mh-bar.excluded { background: #CBD5E1 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .mh-page-card .mh-legend .l-excl i { background: #CBD5E1 !important; }
+
+/* 移动端 TabBar / 抽屉遮罩 */
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-tabbar {
+    background: rgba(255, 255, 255, .97) !important;
+    border-top-color: var(--dt-border) !important;
+}
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-tabbar-item { color: #94A3B8 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-tabbar-item.active { color: #4F46E5 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-drawer-mask { background: rgba(15, 23, 42, .38) !important; }
+
+/* ==========================================================================
+   7) 内联浅色样式的 dark 兜底：还原为浅色语义
+   ========================================================================== */
+html[data-theme="light"] body.uc-console-active #dashboardView [style*="background:#fff"],
+html[data-theme="light"] body.uc-console-active #dashboardView [style*="background: #fff"],
+html[data-theme="light"] body.uc-console-active #dashboardView [style*="background:#ffffff"],
+html[data-theme="light"] body.uc-console-active #dashboardView [style*="background: #ffffff"],
+html[data-theme="light"] body.uc-console-active #dashboardView [style*="background:white"] { background-color: #FFFFFF !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView [style*="background:#f8fafc"],
+html[data-theme="light"] body.uc-console-active #dashboardView [style*="background: #f8fafc"] { background-color: #F8FAFC !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView [style*="background:#f1f5f9"],
+html[data-theme="light"] body.uc-console-active #dashboardView [style*="background: #f1f5f9"] { background-color: #F1F5F9 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView [style*="border-bottom:1px solid #f1f5f9"] { border-color: #EDF1F6 !important; }
+
+/* Tailwind 工具类：恢复浅色默认值（dark-tech.css 里被强制改成深色） */
+html[data-theme="light"] body.uc-console-active #dashboardView .bg-white { background-color: #FFFFFF !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .bg-slate-50 { background-color: #F8FAFC !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .bg-slate-100 { background-color: #F1F5F9 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .bg-gray-50 { background-color: #F9FAFB !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .bg-blue-50 { background-color: #EFF6FF !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .bg-emerald-50 { background-color: #ECFDF5 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .bg-amber-50 { background-color: #FFFBEB !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .text-slate-900 { color: #0F172A !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .text-slate-800 { color: #1E293B !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .text-slate-700 { color: #334155 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .text-gray-900 { color: #111827 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .text-gray-800 { color: #1F2937 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .text-slate-600 { color: #475569 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .text-slate-500 { color: #64748B !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .text-gray-600 { color: #4B5563 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .text-gray-500 { color: #6B7280 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .text-slate-400 { color: #94A3B8 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .border-slate-200,
+html[data-theme="light"] body.uc-console-active #dashboardView .border-slate-100,
+html[data-theme="light"] body.uc-console-active #dashboardView .border-slate-300,
+html[data-theme="light"] body.uc-console-active #dashboardView .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html[data-theme="light"] body.uc-console-active #dashboardView .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #E2E8F0 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .from-slate-50,
+html[data-theme="light"] body.uc-console-active #dashboardView .to-blue-50 { --tw-gradient-from: #F8FAFC !important; --tw-gradient-to: #EFF6FF !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .text-emerald-500,
+html[data-theme="light"] body.uc-console-active #dashboardView .text-emerald-600 { color: #059669 !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .text-blue-600 { color: #2563EB !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .text-red-500,
+html[data-theme="light"] body.uc-console-active #dashboardView .text-rose-500 { color: #EF4444 !important; }
+
+/* ==========================================================================
+   8) 控制台内弹出的模态框 / Toast
+   ========================================================================== */
+html[data-theme="light"] body.uc-console-active #authModal > div,
+html[data-theme="light"] body.uc-console-active #passwordModal > div,
+html[data-theme="light"] body.uc-console-active #alertModal > div,
+html[data-theme="light"] body.uc-console-active #rechargeModal > div,
+html[data-theme="light"] body.uc-console-active #createKeyModal > div {
+    background: #FFFFFF !important;
+    border: 1px solid var(--dt-border) !important;
+    box-shadow: var(--ct-shadow-pop-lg) !important;
+    color: #0F172A;
+}
+html[data-theme="light"] body.uc-console-active #authModal h2,
+html[data-theme="light"] body.uc-console-active #authModal h3,
+html[data-theme="light"] body.uc-console-active #passwordModal h2,
+html[data-theme="light"] body.uc-console-active #passwordModal h3,
+html[data-theme="light"] body.uc-console-active #alertModal h2,
+html[data-theme="light"] body.uc-console-active #alertModal h3,
+html[data-theme="light"] body.uc-console-active #rechargeModal h2,
+html[data-theme="light"] body.uc-console-active #rechargeModal h3,
+html[data-theme="light"] body.uc-console-active #createKeyModal h2,
+html[data-theme="light"] body.uc-console-active #createKeyModal h3 { color: #0F172A !important; }
+/* 标题里带的 Tailwind 文本类不要再把标题压灰 */
+html[data-theme="light"] body.uc-console-active #authModal h2.text-slate-800,
+html[data-theme="light"] body.uc-console-active #authModal h3.text-slate-800,
+html[data-theme="light"] body.uc-console-active #passwordModal h3.text-slate-800,
+html[data-theme="light"] body.uc-console-active #passwordModal h3.text-slate-700,
+html[data-theme="light"] body.uc-console-active #alertModal h3.text-slate-800,
+html[data-theme="light"] body.uc-console-active #createKeyModal h3.text-slate-800 { color: #0F172A !important; }
+html[data-theme="light"] body.uc-console-active #authModal p,
+html[data-theme="light"] body.uc-console-active #passwordModal p,
+html[data-theme="light"] body.uc-console-active #alertModal p,
+html[data-theme="light"] body.uc-console-active #rechargeModal p { color: #5B6675 !important; }
+html[data-theme="light"] body.uc-console-active #authModal .text-slate-800,
+html[data-theme="light"] body.uc-console-active #authModal .text-slate-700,
+html[data-theme="light"] body.uc-console-active #authModal .text-slate-600,
+html[data-theme="light"] body.uc-console-active #authModal .text-slate-500,
+html[data-theme="light"] body.uc-console-active #passwordModal .text-slate-800,
+html[data-theme="light"] body.uc-console-active #passwordModal .text-slate-700,
+html[data-theme="light"] body.uc-console-active #alertModal .text-slate-800,
+html[data-theme="light"] body.uc-console-active #alertModal .text-slate-700,
+html[data-theme="light"] body.uc-console-active #rechargeModal .text-slate-800,
+html[data-theme="light"] body.uc-console-active #rechargeModal .text-slate-700,
+html[data-theme="light"] body.uc-console-active #createKeyModal .text-slate-800,
+html[data-theme="light"] body.uc-console-active #createKeyModal .text-slate-700 { color: #475569 !important; }
+html[data-theme="light"] body.uc-console-active #authModal a { color: #4F46E5 !important; }
+html[data-theme="light"] body.uc-console-active #authModal a:hover { color: #4338CA !important; }
+html[data-theme="light"] body.uc-console-active #authModal button[type="submit"] {
+    background: #6366F1 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 10px 24px -14px rgba(99, 102, 241, .8) !important;
+}
+html[data-theme="light"] body.uc-console-active #authModal button[type="submit"]:hover { background: #4F46E5 !important; }
+html[data-theme="light"] body.uc-console-active #authModal input,
+html[data-theme="light"] body.uc-console-active #passwordModal input,
+html[data-theme="light"] body.uc-console-active #alertModal input,
+html[data-theme="light"] body.uc-console-active #rechargeModal input,
+html[data-theme="light"] body.uc-console-active #createKeyModal input,
+html[data-theme="light"] body.uc-console-active #authModal select,
+html[data-theme="light"] body.uc-console-active #alertModal select,
+html[data-theme="light"] body.uc-console-active #createKeyModal select {
+    background: #FFFFFF !important;
+    border-color: var(--dt-border) !important;
+    color: #0F172A !important;
+}
+html[data-theme="light"] body.uc-console-active #authModal label,
+html[data-theme="light"] body.uc-console-active #passwordModal label,
+html[data-theme="light"] body.uc-console-active #alertModal label,
+html[data-theme="light"] body.uc-console-active #rechargeModal label,
+html[data-theme="light"] body.uc-console-active #createKeyModal label { color: #475569 !important; }
+html[data-theme="light"] body.uc-console-active #authModal .bg-slate-50,
+html[data-theme="light"] body.uc-console-active #authModal .bg-slate-100,
+html[data-theme="light"] body.uc-console-active #createKeyModal .bg-slate-50 { background: #F8FAFC !important; }
+html[data-theme="light"] body.uc-console-active #authModal .border-slate-200,
+html[data-theme="light"] body.uc-console-active #createKeyModal .border-slate-200 { border-color: #E2E8F0 !important; }
+html[data-theme="light"] body.uc-console-active #toastContainer > div {
+    background: #FFFFFF !important;
+    border: 1px solid var(--dt-border) !important;
+    color: #0F172A !important;
+    box-shadow: 0 18px 40px -18px rgba(15, 23, 42, .28) !important;
+}
+
+/* ==========================================================================
+   9) 仪表盘（dt-*）组件
+   ========================================================================== */
+html[data-theme="light"] body.uc-console-active .dt-stat {
+    background: #FFFFFF !important;
+    border-color: var(--dt-border) !important;
+    box-shadow: var(--ct-shadow-card) !important;
+}
+html[data-theme="light"] body.uc-console-active .dt-stat:hover { border-color: var(--dt-border-strong) !important; }
+html[data-theme="light"] body.uc-console-active .dt-stat-icon.indigo { color: #4F46E5; }
+html[data-theme="light"] body.uc-console-active .dt-stat-icon.pink { color: #DB2777; }
+html[data-theme="light"] body.uc-console-active .dt-stat-icon.green { color: #15803D; }
+html[data-theme="light"] body.uc-console-active .dt-stat-icon.amber { color: #B45309; }
+html[data-theme="light"] body.uc-console-active .dt-stat-more:hover { background: rgba(15, 23, 42, .06); color: #0F172A; }
+html[data-theme="light"] body.uc-console-active .dt-stat-value { color: #0F172A; }
+
+html[data-theme="light"] body.uc-console-active .dt-panel {
+    background: #FFFFFF !important;
+    border-color: var(--dt-border) !important;
+    box-shadow: var(--ct-shadow-card) !important;
+}
+html[data-theme="light"] body.uc-console-active .dt-panel-head { border-bottom: 1px solid #EDF1F6; }
+html[data-theme="light"] body.uc-console-active .dt-panel-head h3 { color: #0F172A; }
+html[data-theme="light"] body.uc-console-active .dt-panel-more:hover { background: rgba(15, 23, 42, .06); color: #0F172A; }
+html[data-theme="light"] body.uc-console-active .dt-legend .line.dashed { background: repeating-linear-gradient(90deg, #94A3B8 0 4px, transparent 4px 7px); }
+
+html[data-theme="light"] body.uc-console-active .dt-segment {
+    background: #F4F6FA !important;
+    border-color: var(--dt-border) !important;
+}
+html[data-theme="light"] body.uc-console-active .dt-segment button.on {
+    background: var(--ct-inverse) !important;
+    color: #FFFFFF !important;
+}
+html[data-theme="light"] body.uc-console-active .dt-date-btn {
+    background: #FFFFFF !important;
+    border-color: var(--dt-border) !important;
+    color: #5B6675 !important;
+}
+html[data-theme="light"] body.uc-console-active .dt-date-btn:hover {
+    border-color: var(--dt-border-strong) !important;
+    color: #0F172A !important;
+}
+html[data-theme="light"] body.uc-console-active .dt-metric-switch {
+    background: #F4F6FA !important;
+    border-color: var(--dt-border) !important;
+}
+html[data-theme="light"] body.uc-console-active .dt-metric-switch button.on {
+    background: var(--ct-inverse) !important;
+    color: #FFFFFF !important;
+}
+html[data-theme="light"] body.uc-console-active .dt-tabs button:hover { background: rgba(15, 23, 42, .05); color: #0F172A; }
+html[data-theme="light"] body.uc-console-active .dt-tabs button.on {
+    background: var(--ct-inverse) !important;
+    color: #FFFFFF !important;
+}
+html[data-theme="light"] body.uc-console-active .dt-chart-grid { stroke: #E6ECF4; }
+html[data-theme="light"] body.uc-console-active .dt-chart-prev { stroke: #94A3B8; }
+html[data-theme="light"] body.uc-console-active .dt-chart-line { stroke: #6366F1; }
+html[data-theme="light"] body.uc-console-active .dt-chart-dot { fill: #FFFFFF; stroke: #6366F1; }
+html[data-theme="light"] body.uc-console-active .dt-chart-hover-line { background: rgba(99, 102, 241, .38); }
+html[data-theme="light"] body.uc-console-active .dt-chart-hover-dot {
+    background: #6366F1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, .18), 0 0 12px rgba(99, 102, 241, .55);
+}
+/* 深色主题下的图表元素（dark-tech.css 原值，改为类名派生后在此补齐） */
+html[data-theme="dark"] body.uc-console-active .dt-chart-grid { stroke: #202126; }
+html[data-theme="dark"] body.uc-console-active .dt-chart-prev { stroke: #3A3B41; }
+html[data-theme="dark"] body.uc-console-active .dt-chart-line { stroke: #6366F1; }
+html[data-theme="dark"] body.uc-console-active .dt-chart-dot { fill: #08090A; stroke: #6366F1; }
+html[data-theme="light"] body.uc-console-active .dt-chart-tooltip,
+html[data-theme="light"] body.uc-console-active .dt-chart-tip {
+    background: #FFFFFF !important;
+    border-color: var(--dt-border-strong) !important;
+    box-shadow: 0 12px 26px -14px rgba(15, 23, 42, .28) !important;
+}
+html[data-theme="light"] body.uc-console-active .dt-chart-tooltip strong,
+html[data-theme="light"] body.uc-console-active .dt-chart-tip strong { color: #0F172A; }
+html[data-theme="light"] body.uc-console-active .dt-chart-tooltip span.amount { color: #15803D; }
+html[data-theme="light"] body.uc-console-active .dt-donut::before { background: #FFFFFF; }
+html[data-theme="light"] body.uc-console-active .dt-donut.is-empty { background: #D5DBE5 !important; }
+html[data-theme="dark"] body.uc-console-active .dt-donut.is-empty { background: #2C2D31 !important; }
+html[data-theme="light"] body.uc-console-active .dt-donut-legend strong { color: #334155; }
+html[data-theme="light"] body.uc-console-active .dt-event:not(:last-child)::before { background: #E2E8F0; }
+html[data-theme="light"] body.uc-console-active .dt-event > i { background: #FFFFFF; }
+html[data-theme="light"] body.uc-console-active .dt-event strong { color: #334155; }
+html[data-theme="light"] body.uc-console-active .dt-goal > div:first-child strong { color: #334155; }
+html[data-theme="light"] body.uc-console-active .dt-progress { background: #E6ECF4; }
