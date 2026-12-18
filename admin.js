@@ -542,10 +542,39 @@ router.get('/master/recharge/status', authAdmin, async (req, res) => {
 router.get('/master/recharges', authAdmin, async (req, res) => {
     try {
         const cfg = await masterClient.getConfig();
-        if (!cfg.configured) return res.json({ configured: false, data: [] });
-        const limit = Math.max(1, Math.min(50, Number(req.query.limit) || 20));
-        const data = await masterClient.masterRequest('/station/v1/recharges?limit=' + limit);
-        res.json({ configured: true, data: data.data || [] });
+        const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+        const pageSize = Math.max(1, Math.min(100, parseInt(req.query.pageSize, 10) || 10));
+        if (!cfg.configured) {
+            return res.json({ configured: false, data: [], total: 0, page, pageSize, totalPages: 1 });
+        }
+        // New master supports page/pageSize; older master ignores them and returns
+        // the first N rows, so detect missing meta and paginate locally as fallback.
+        const data = await masterClient.masterRequest(
+            `/station/v1/recharges?page=${page}&pageSize=${pageSize}&limit=${pageSize}&offset=${(page - 1) * pageSize}`
+        );
+        if (data && data.total != null) {
+            const total = Math.max(0, Number(data.total) || 0);
+            return res.json({
+                configured: true,
+                data: Array.isArray(data.data) ? data.data : [],
+                total,
+                page: Number(data.page) || page,
+                pageSize: Number(data.pageSize) || pageSize,
+                totalPages: Math.max(1, Number(data.totalPages) || Math.ceil(total / pageSize)),
+            });
+        }
+        const allRes = await masterClient.masterRequest('/station/v1/recharges?limit=100');
+        const all = Array.isArray(allRes && allRes.data) ? allRes.data : [];
+        const total = all.length;
+        const start = (page - 1) * pageSize;
+        return res.json({
+            configured: true,
+            data: all.slice(start, start + pageSize),
+            total,
+            page,
+            pageSize,
+            totalPages: Math.max(1, Math.ceil(total / pageSize)),
+        });
     } catch (e) {
         sendMasterError(res, e, '查询充值记录失败');
     }

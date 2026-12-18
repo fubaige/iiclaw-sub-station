@@ -47,6 +47,12 @@
     logsPages: 1,
     billingPage: 1,
     billingPages: 1,
+    pricingPage: 1,
+    pricingPages: 1,
+    pricingPageSize: 12,
+    masterRechargePage: 1,
+    masterRechargePages: 1,
+    masterRechargePageSize: 10,
     models: [],
     pricingCategory: 'all',
     configSchema: null,
@@ -838,6 +844,13 @@
     if (!lines.length) return '';
     return `<div class="model-price-detail">${lines.map(x => `<div>${esc(x)}</div>`).join('')}</div>`;
   }
+  function capturePricingEdits() {
+    $$('#pricingGrid input.markup').forEach(el => {
+      const alias = el.dataset.alias;
+      const m = state.models.find(x => String(x.alias || '') === String(alias || ''));
+      if (m) m.fixedCost = Number(el.value || 0);
+    });
+  }
   function renderPricing() {
     const q = $('#pricingSearch').value.trim().toLowerCase();
     const cat = state.pricingCategory || 'all';
@@ -852,8 +865,18 @@
     // 按模型首字母排序（忽略大小写，数字优先）
     list = list.slice().sort((a, b) => String(a.alias || '').localeCompare(String(b.alias || ''), 'en', { sensitivity: 'base', numeric: true }));
 
-    $('#pricingCount').textContent = `共 ${list.length} / ${state.models.length} 个模型`;
-    $('#pricingGrid').innerHTML = list.map(m => `
+    const pageSize = Math.max(1, Number(state.pricingPageSize) || 12);
+    const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+    state.pricingPages = totalPages;
+    if (state.pricingPage > totalPages) state.pricingPage = totalPages;
+    if (state.pricingPage < 1) state.pricingPage = 1;
+    const page = state.pricingPage;
+    const pageList = list.slice((page - 1) * pageSize, page * pageSize);
+
+    $('#pricingCount').textContent = list.length
+      ? `共 ${list.length} / ${state.models.length} 个模型 · 第 ${page} / ${totalPages} 页`
+      : `共 0 / ${state.models.length} 个模型`;
+    $('#pricingGrid').innerHTML = pageList.map(m => `
       <div class="model-card" data-alias="${esc(m.alias)}">
         <div class="model-card-head">
           <div class="model-title">
@@ -887,6 +910,11 @@
         </div>
         ${pricingDetailHtml(m)}
       </div>`).join('') || '<div class="empty-state">暂无模型</div>';
+    renderPager('#pricingPager', page, totalPages, (p) => {
+      capturePricingEdits();
+      state.pricingPage = p;
+      renderPricing();
+    });
   }
   function priceText(m) {
     if (m.pricingType === 'per_token' || m.pricingType === 'token') {
@@ -896,7 +924,8 @@
     return money(m.basePrice, 4);
   }
   async function savePricing() {
-    const items = $$('#pricingGrid input.markup').map(el => ({ alias: el.dataset.alias, fixedCost: Number(el.value || 0) }));
+    capturePricingEdits();
+    const items = state.models.map(m => ({ alias: m.alias, fixedCost: Number(m.fixedCost || 0) }));
     try {
       const out = await api('/admin/model-pricing', { method: 'POST', body: JSON.stringify({ models: items }) });
       toast(`已保存 ${out.updated || items.length} 个模型加价`, 'ok');
@@ -950,18 +979,24 @@
     try {
       const status = await loadMasterStatus();
       if (!status.ok && status.configured) toast('主站对接异常：' + (status.error || '请检查密钥'), 'warn');
-      await loadMasterRechargeRecords();
+      await loadMasterRechargeRecords(1);
     } catch (e) { toast(e.message, 'err'); }
   }
 
-  async function loadMasterRechargeRecords() {
+  async function loadMasterRechargeRecords(page = 1) {
     const tbody = $('#mrRecordsBody');
     if (!tbody) return;
+    const pageSize = Math.max(1, Number(state.masterRechargePageSize) || 10);
+    const p = Math.max(1, parseInt(page, 10) || 1);
+    state.masterRechargePage = p;
     try {
-      const out = await api('/admin/master/recharges?limit=20');
+      const out = await api(`/admin/master/recharges?page=${p}&pageSize=${pageSize}`);
       const rows = (out && out.data) || [];
+      state.masterRechargePage = Number(out.page) || p;
+      state.masterRechargePages = Math.max(1, Number(out.totalPages) || Math.ceil((Number(out.total) || rows.length) / pageSize));
       if (!out.configured) {
         tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center;padding:28px">尚未配置主站 API 密钥，暂无充值记录</td></tr>';
+        renderPager('#mrRecordsPager', 1, 1, loadMasterRechargeRecords);
         return;
       }
       tbody.innerHTML = rows.map(r => {
@@ -975,8 +1010,10 @@
           <td class="muted mono">${r.paid_at ? fullTime(r.paid_at) : '-'}</td>
         </tr>`;
       }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:28px">暂无充值记录</td></tr>';
+      renderPager('#mrRecordsPager', state.masterRechargePage, state.masterRechargePages, loadMasterRechargeRecords);
     } catch (e) {
       tbody.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center;padding:28px">${esc(e.message || '加载失败')}</td></tr>`;
+      renderPager('#mrRecordsPager', 1, 1, loadMasterRechargeRecords);
     }
   }
 
@@ -1085,7 +1122,7 @@
         markMasterRechargePaid();
         toast('充值成功，分站余额已到账', 'ok');
         loadMasterStatus().catch(() => {});
-        loadMasterRechargeRecords();
+        loadMasterRechargeRecords(1);
       } else if (st === 'closed') {
         stopRechargePolling();
         setPayStatus('订单已关闭或过期，请重新生成二维码', 'pill demo');
@@ -1509,7 +1546,7 @@
       if (!q) return;
       if (state.page === 'users') { $('#userSearch').value = q; loadUsers(1); }
       else if (state.page === 'logs') { $('#logSearch').value = q; loadLogs(1); }
-      else if (state.page === 'pricing') { $('#pricingSearch').value = q; renderPricing(); }
+      else if (state.page === 'pricing') { $('#pricingSearch').value = q; state.pricingPage = 1; renderPricing(); }
       else toast(`搜索：${q}`, 'ok');
     });
     document.addEventListener('keydown', (e) => {
@@ -1556,11 +1593,13 @@
     $('#refreshBillingBtn').addEventListener('click', () => loadBilling(1));
     $('#billSearchBtn').addEventListener('click', () => loadBilling(1));
     $('#billSearch').addEventListener('keydown', e => { if (e.key === 'Enter') loadBilling(1); });
-    $('#pricingSearch').addEventListener('input', renderPricing);
+    $('#pricingSearch').addEventListener('input', () => { capturePricingEdits(); state.pricingPage = 1; renderPricing(); });
     $('#pricingTabs').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-cat]');
       if (!btn) return;
+      capturePricingEdits();
       state.pricingCategory = btn.dataset.cat;
+      state.pricingPage = 1;
       $$('#pricingTabs button').forEach(b => b.classList.toggle('active', b === btn));
       renderPricing();
     });
