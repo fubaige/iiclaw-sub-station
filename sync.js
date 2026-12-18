@@ -289,8 +289,11 @@ async function syncDocsNow(opts = {}) {
         let updated = 0;
 
         for (const f of files) {
-            const name = String(f || '').replace(/[^a-zA-Z0-9._-]/g, '');
-            if (!name) continue;
+            const name = String(f || '').trim();
+            // Only allow safe flat filenames: no path separators, no "..", whitelist chars
+            if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$/.test(name) || name.includes('..')) continue;
+            const dest = path.resolve(dir, name);
+            if (!dest.startsWith(path.resolve(dir) + path.sep)) continue;
             const res = await fetch(`${masterBase}/docs/${encodeURIComponent(name)}?t=${Date.now()}`, { signal: AbortSignal.timeout(60000) });
             if (!res.ok) throw new Error(`docs ${name} HTTP ${res.status}`);
             let text = await res.text();
@@ -302,7 +305,6 @@ async function syncDocsNow(opts = {}) {
                 );
                 text = injectDocsSanitizer(text);
             }
-            const dest = path.join(dir, name);
             let old = '';
             try { old = fs.readFileSync(dest, 'utf8'); } catch (_) {}
             if (old !== text) {

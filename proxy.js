@@ -47,6 +47,8 @@ function bearer(req) {
 
 module.exports = function createStationProxy() {
     const router = express.Router();
+    const inFlight = new Map();
+    const MAX_INFLIGHT_PER_USER = Math.max(1, Number(process.env.STATION_MAX_INFLIGHT_PER_USER || '8') || 8);
 
     router.use(async (req, res, next) => {
         let masterBase = '', stationId = '', stationKey = '';
@@ -129,6 +131,28 @@ module.exports = function createStationProxy() {
             } catch (_) {}
         }
 
+        // 每用户并发上限：余额只在用量同步后才扣减，限制并发可显著缩小
+        // “低余额 + 高并发”透支窗口（GET 轮询不计入）。
+        if (isWrite) {
+            const uid = String(userRecord.userId);
+            const current = Number(inFlight.get(uid) || 0);
+            if (current >= MAX_INFLIGHT_PER_USER) {
+                return res.status(429).json({
+                    error: { message: '并发请求过多，请等待当前任务完成后再试', type: 'rate_limited' },
+                });
+            }
+            inFlight.set(uid, current + 1);
+            let released = false;
+            const release = () => {
+                if (released) return;
+                released = true;
+                const left = Number(inFlight.get(uid) || 0) - 1;
+                if (left > 0) inFlight.set(uid, left);
+                else inFlight.delete(uid);
+            };
+            res.on('close', release);
+        }
+
         let logId = 0;
         if (isWrite) {
             try {
@@ -148,16 +172,19 @@ module.exports = function createStationProxy() {
         let target;
         try {
             target = new URL(req.originalUrl, masterBase.endsWith('/') ? masterBase : masterBase + '/');
+            if (!['http:', 'https:'].includes(target.protocol)) throw new Error('bad protocol');
         } catch (e) {
             return res.status(500).json({ error: { message: '主站地址配置不合法', type: 'station_config_error' } });
         }
 
         const client = target.protocol === 'https:' ? https : http;
         const headers = Object.assign({}, req.headers);
-        delete headers.host;
-        delete headers.connection;
-        delete headers['content-length'];
-        delete headers.authorization;
+        for (const h of ['host', 'connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade', 'te', 'trailer', 'content-length', 'authorization']) {
+            delete headers[h];
+        }
+        for (const h of Object.keys(headers)) {
+            if (/^x-(forwarded|station|real-ip)/i.test(h)) delete headers[h];
+        }
         headers.authorization = `Bearer ${stationKey}`;
         headers['x-station-id'] = stationId;
         headers['x-station-request-id'] = requestId;

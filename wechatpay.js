@@ -170,15 +170,35 @@ async function queryTransactionByOutTradeNo(outTradeNo) {
 
 async function decryptWeChatNotify(ciphertext, nonce, associatedData) {
     const cfg = await getWxConfig();
+    if (!cfg.apiV3Key || Buffer.byteLength(String(cfg.apiV3Key), 'utf8') !== 32) {
+        throw new Error('微信支付 APIv3 密钥未配置或长度无效');
+    }
+    if (typeof ciphertext !== 'string' || typeof nonce !== 'string' || Buffer.byteLength(nonce, 'utf8') !== 12) {
+        throw new Error('微信支付回调参数格式无效');
+    }
     const buffer = Buffer.from(ciphertext, 'base64');
+    if (buffer.length < 32) throw new Error('微信支付回调密文过短');
     const authTag = buffer.subarray(buffer.length - 16);
     const data = buffer.subarray(0, buffer.length - 16);
-    const decipher = crypto.createDecipheriv('aes-256-gcm', cfg.apiV3Key, nonce);
+    const decipher = crypto.createDecipheriv('aes-256-gcm', Buffer.from(cfg.apiV3Key, 'utf8'), Buffer.from(nonce, 'utf8'));
     decipher.setAuthTag(authTag);
-    if (associatedData) decipher.setAAD(Buffer.from(associatedData));
+    if (associatedData) decipher.setAAD(Buffer.from(String(associatedData), 'utf8'));
     let decrypted = decipher.update(data, undefined, 'utf8');
     decrypted += decipher.final('utf8');
-    return JSON.parse(decrypted);
+    const parsed = JSON.parse(decrypted);
+    // Defense in depth: AES-GCM already authenticates the payload, but a
+    // ciphertext replayed from a different merchant/application must not be
+    // accepted either.
+    if (parsed && cfg.mchid && parsed.mchid && String(parsed.mchid) !== String(cfg.mchid)) {
+        throw new Error('微信支付回调商户号不匹配');
+    }
+    if (parsed && cfg.appid && parsed.appid && String(parsed.appid) !== String(cfg.appid)) {
+        throw new Error('微信支付回调 AppID 不匹配');
+    }
+    if (parsed && parsed.amount && parsed.amount.currency && String(parsed.amount.currency).toUpperCase() !== 'CNY') {
+        throw new Error('微信支付回调币种不匹配');
+    }
+    return parsed;
 }
 
 module.exports = {

@@ -20,6 +20,7 @@ const { open } = require('sqlite');
 const bcrypt = require('bcryptjs');
 const keyCrypto = require('./lib/key-crypto');
 const { sanitizeModelDescription, sanitizeModelName } = require('./lib/sanitize');
+const { isValidEmail, validatePassword } = require('./lib/validate');
 
 const DATA_DIR = path.join(__dirname, 'data');
 const DB_FILE = process.env.DB_FILE
@@ -51,22 +52,23 @@ async function exec(sql) {
     return db.exec(sql);
 }
 
-/** Run fn inside a transaction. Nested calls reuse the outer transaction. */
-let _txDepth = 0;
-async function tx(fn) {
-    if (_txDepth > 0) return fn();
-    _txDepth++;
-    await db.exec('BEGIN IMMEDIATE');
-    try {
-        const out = await fn();
-        await db.exec('COMMIT');
-        return out;
-    } catch (e) {
-        try { await db.exec('ROLLBACK'); } catch (_) {}
-        throw e;
-    } finally {
-        _txDepth--;
-    }
+/** Run fn inside a serialized transaction. */
+let _txChain = Promise.resolve();
+function tx(fn) {
+    const run = async () => {
+        await db.exec('BEGIN IMMEDIATE');
+        try {
+            const out = await fn();
+            await db.exec('COMMIT');
+            return out;
+        } catch (e) {
+            try { await db.exec('ROLLBACK'); } catch (_) {}
+            throw e;
+        }
+    };
+    const p = _txChain.then(run, run);
+    _txChain = p.then(() => {}, () => {});
+    return p;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -362,8 +364,14 @@ async function saveVerificationCode(email, code) {
 }
 
 async function registerNewUser(email, password, code) {
+    if (!isValidEmail(email)) throw new Error('邮箱格式不正确');
+    const pwCheck = validatePassword(password);
+    if (!pwCheck.ok) throw new Error(pwCheck.error);
     const record = await get('SELECT * FROM verifications WHERE email = ?', [email]);
     if (!record || String(record.code) !== String(code) || now() > Number(record.expiresAt || 0)) {
+        if (record) {
+            try { await run('DELETE FROM verifications WHERE email = ?', [email]); } catch (_) {}
+        }
         throw new Error('验证码无效或已过期');
     }
     const existing = await get('SELECT userId FROM users WHERE userId = ?', [email]);
@@ -413,6 +421,8 @@ async function verifyUserPassword(userId, inputPassword) {
 }
 
 async function updateUserPassword(userId, oldPassword, newPassword) {
+    const pwCheck = validatePassword(newPassword);
+    if (!pwCheck.ok) throw new Error(pwCheck.error);
     const ok = await verifyUserPassword(userId, oldPassword);
     if (!ok) throw new Error('原密码不正确');
     const hash = await bcrypt.hash(String(newPassword), 10);
@@ -532,6 +542,8 @@ async function verifyAdminPassword(username, password) {
 }
 
 async function setAdminPassword(username, newPassword) {
+    const pwCheck = validatePassword(newPassword);
+    if (!pwCheck.ok) throw new Error(pwCheck.error);
     const hash = await bcrypt.hash(String(newPassword), 10);
     await run(
         'UPDATE admin_users SET password = ?, passwordUpdatedAt = ?, mustChangePassword = 0 WHERE username = ?',
@@ -607,6 +619,8 @@ async function setUserDisabled(userId, disabled) {
 }
 
 async function resetUserPassword(userId, newPassword) {
+    const pwCheck = validatePassword(newPassword);
+    if (!pwCheck.ok) throw new Error(pwCheck.error);
     const hash = await bcrypt.hash(String(newPassword), 10);
     await run(
         'UPDATE users SET password = ?, passwordUpdatedAt = ?, sessionVersion = COALESCE(sessionVersion,0)+1 WHERE userId = ?',
@@ -1488,12 +1502,16 @@ async function completeOrder(orderId, opts = {}) {
         const order = await get('SELECT * FROM orders WHERE orderId = ?', [orderId]);
         if (!order) return false;
         if (String(order.status) === 'success') return false;
+        const claimed = await run(
+            `UPDATE orders SET status = 'success' WHERE orderId = ? AND status = 'pending'`,
+            [orderId]
+        );
+        if (!claimed || !(Number(claimed.changes || 0) > 0)) return false;
         const before = await get('SELECT balance FROM users WHERE userId = ?', [order.userId]);
         if (!before) return false;
         const balanceBefore = Number(before.balance || 0);
         const balanceAfter = Number((balanceBefore + Number(order.amount || 0)).toFixed(8));
         await run('UPDATE users SET balance = ? WHERE userId = ?', [balanceAfter, order.userId]);
-        await run(`UPDATE orders SET status = 'success' WHERE orderId = ?`, [orderId]);
         await run(
             `INSERT INTO billing_history (userId, orderId, type, amount, balance_before, balance_after,
                  description, operator, transaction_id, channel, meta, createdAt)

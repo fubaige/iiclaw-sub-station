@@ -271,7 +271,7 @@ function updateDOMTexts() {
         const key = el.getAttribute('data-i18n');
         // 浏览器标签页标题优先使用数据库中的控制台标题 site_title，其次回退品牌名称
         if (key === 'page_title') {
-            el.innerHTML = __siteTitle || __brandName || '';
+            el.textContent = __siteTitle || __brandName || '';
             return;
         }
         if (dict[key]) el.innerHTML = dict[key];
@@ -713,35 +713,35 @@ async function fetchModels() {
                     //   以及固定按次展示价）。后端已按 displayMode 统一计算，前端不再重复拼装。
                     const label = m.displayLabel
                         || (Number(m.displayPrice || 0) > 0 ? `¥${Number(m.displayPrice).toFixed(4)}/次` : '上游计费');
-                    priceCellHtml = label;
+                    priceCellHtml = escapeHtml(label);
                     outPriceHtml  = `<span class="text-slate-400 italic">—</span>`;
                 } else if (isPerRequest) {
                     const label = m.displayLabel || (m.displayPrice > 0 ? `¥${m.displayPrice.toFixed(4)}/次` : '按次计费');
-                    priceCellHtml = label;
+                    priceCellHtml = escapeHtml(label);
                     outPriceHtml  = `<span class="text-slate-400 italic">—</span>`;
                 } else if (isPerSecond) {
                     const label = m.displayLabel || (m.displayPrice > 0 ? `¥${m.displayPrice.toFixed(4)}/秒` : '按实际秒数计费');
-                    priceCellHtml = label;
+                    priceCellHtml = escapeHtml(label);
                     outPriceHtml  = `<span class="text-slate-400 italic">—</span>`;
                 } else if (isPerMinute) {
                     // ★ 2026-11-27：按分钟计费（视频人像/绿幕抠图、转深度视频）—— 基础价 + 加价 = 元/分钟
                     const label = m.displayLabel || (m.displayPrice > 0 ? `¥${m.displayPrice.toFixed(4)}/分钟` : '按分钟计费');
-                    priceCellHtml = label;
+                    priceCellHtml = escapeHtml(label);
                     outPriceHtml  = `<span class="text-slate-400 italic">—</span>`;
                 } else if (isPerHour) {
                     // ★ 2026-11-02：按小时计费（mimo-v2.5-asr）—— 基础价(元/小时) + 加价(元/小时)
                     const label = m.displayLabel || (m.displayPrice > 0 ? `¥${m.displayPrice.toFixed(4)}/小时` : '按小时计费');
-                    priceCellHtml = label;
+                    priceCellHtml = escapeHtml(label);
                     outPriceHtml  = `<span class="text-slate-400 italic">—</span>`;
                 } else if (isPer1kPages) {
                     // 2026-11-14：DeepSeek OCR 按成功页数计费（元/千页）
                     const label = m.displayLabel || (m.displayPrice > 0 ? `¥${m.displayPrice.toFixed(4)}/千页` : '按页计费');
-                    priceCellHtml = label;
+                    priceCellHtml = escapeHtml(label);
                     outPriceHtml  = `<span class="text-slate-400 italic">—</span>`;
                 } else if (isPer10kChars) {
                     // 2026-11-14：DeepSeek TTS 按计费字符计费（元/万字符）
                     const label = m.displayLabel || (m.displayPrice > 0 ? `¥${m.displayPrice.toFixed(4)}/万字符` : '按字符计费');
-                    priceCellHtml = label;
+                    priceCellHtml = escapeHtml(label);
                     outPriceHtml  = `<span class="text-slate-400 italic">—</span>`;
                 } else {
                     priceCellHtml = `${symbol}${(Number(m.displayPrice || 0) * exchangeRate).toFixed(4)}`;
@@ -1006,7 +1006,7 @@ async function fetchModels() {
                     }
                 }
                 const modelLabel = m.alias || m.model || '';
-                return `<span style="display:inline-flex;align-items:center;flex-wrap:wrap;padding:8px 14px;border-radius:10px;border:1px solid ${c.border};background:${c.bg};color:${c.color};font-size:12px;font-weight:500;font-family:'JetBrains Mono','Fira Code',monospace;line-height:1.4;">${modelLabel}${priceTag}</span>`;
+                return `<span style="display:inline-flex;align-items:center;flex-wrap:wrap;padding:8px 14px;border-radius:10px;border:1px solid ${c.border};background:${c.bg};color:${c.color};font-size:12px;font-weight:500;font-family:'JetBrains Mono','Fira Code',monospace;line-height:1.4;">${escapeHtml(modelLabel)}${priceTag}</span>`;
             }).join('');
 
             // 2026-12-13：模型生态区同步渲染（仅管理员启用的模型）
@@ -1591,7 +1591,7 @@ function renderRecentBillingRow(r, symbol) {
                     ${badge}
                     <span class="uc-row-desc">${escapeHtml(desc)}</span>
                 </div>
-                <div class="uc-row-line2">${date}${operator}</div>
+                <div class="uc-row-line2">${escapeHtml(date + operator)}</div>
             </div>
             <div class="uc-row-amount ${isIn ? 'uc-amount-in' : 'uc-amount-out'}">${sign}${symbol}${ucFmtNumber(Math.abs(amt), 6)}</div>
         </div>
@@ -1627,7 +1627,7 @@ function renderApiKeys(keys) {
         tbody.innerHTML += `
             <tr class="hover:bg-blue-50/50 transition-colors">
                 <td data-label="API Key" class="py-4 px-5 font-mono text-sm text-slate-700 bg-slate-50/50 break-all uc-key-cell">
-                    <span class="uc-key-value">${k.apiKey}</span>
+                    <span class="uc-key-value">${escapeHtml(k.apiKey)}</span>
                     <div class="uc-key-quota-mobile">
                         <div class="flex items-center justify-between gap-2 mt-1.5">
                             <span class="font-medium text-slate-600">${quotaText}</span>
@@ -1641,7 +1641,7 @@ function renderApiKeys(keys) {
                 </td>
                 <td data-label="操作" class="py-4 px-5 uc-key-actions-cell">
                     <div class="uc-key-actions">
-                        <button onclick="copyToClipboard('${k.apiKey}')" class="uc-key-btn uc-key-btn-copy" title="复制">
+                        <button data-copy-key="${escapeHtml(k.apiKey)}" class="uc-key-btn uc-key-btn-copy" title="复制">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
                             <span>${t('btn_copy')}</span>
                         </button>
@@ -1649,7 +1649,7 @@ function renderApiKeys(keys) {
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/></svg>
                             <span class="uc-key-amount-text">${quotaText}</span>
                         </span>
-                        <button onclick="removeApiKey('${k.apiKey}')" class="uc-key-btn uc-key-btn-del" title="删除">
+                        <button data-del-key="${escapeHtml(k.apiKey)}" class="uc-key-btn uc-key-btn-del" title="删除">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M1 7h22M9 7V4a2 2 0 012-2h2a2 2 0 012 2v3"/></svg>
                             <span>${t('btn_del')}</span>
                         </button>
@@ -1661,6 +1661,8 @@ function renderApiKeys(keys) {
     // 给 API Key 表格附加移动端卡片样式 class
     const tbl = tbody.closest('table');
     if (tbl) tbl.classList.add('uc-table-mobile-cards');
+    tbody.querySelectorAll('[data-copy-key]').forEach(btn => btn.addEventListener('click', () => copyToClipboard(btn.dataset.copyKey)));
+    tbody.querySelectorAll('[data-del-key]').forEach(btn => btn.addEventListener('click', () => removeApiKey(btn.dataset.delKey)));
 }
 
 function openCreateKeyModal() {
@@ -2530,7 +2532,7 @@ function renderRecentCallRow(log, symbol) {
 
     const cost = Number(log.cost || 0);
     // 使用截断保留6位小数，与API响应中的x_costs.total_cost保持一致
-    const costText = cost > 0 ? `${symbol}${ucFmtNumber(cost, 6)}` : ucFmtTokens(log.tokens);
+    const costText = cost > 0 ? `${symbol}${ucFmtNumber(cost, 6)}` : escapeHtml(ucFmtTokens(log.tokens));
 
     return `
         <div class="uc-row">
@@ -2648,7 +2650,7 @@ function renderLogs(logs) {
             || isTexpressImage  // 图片特价版图像模型
         );
         const promptBtnHtml = showPromptBtn
-            ? `<button onclick='openUserPromptModal(${JSON.stringify(log.id)})'
+            ? `<button onclick='openUserPromptModal(${escapeHtml(JSON.stringify(log.id))})'
                 title="查看完整提示词"
                 class="ml-1 inline-flex items-center gap-1 bg-slate-50 text-slate-600 hover:bg-slate-100 px-2 py-1 rounded-md text-xs font-medium transition">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>
@@ -2659,7 +2661,7 @@ function renderLogs(logs) {
             ? (() => {
                 const badge = renderUrlBadge(log.result_url);
                 const tip = `完整 URL：\n${log.result_url}\n\n类型：${analyzeResultUrl(log.result_url).label}`;
-                return `<button onclick='openUserPreview(${JSON.stringify(log.result_url)}, ${JSON.stringify(log.result_type || "")})'
+                return `<button onclick='openUserPreview(${escapeHtml(JSON.stringify(log.result_url))}, ${escapeHtml(JSON.stringify(log.result_type || ""))})'
                     title="${escapeHtml(tip)}"
                     class="inline-flex items-center gap-1 bg-blue-50 text-blue-600 hover:bg-blue-100 px-2.5 py-1 rounded-md text-xs font-medium transition">🔍 预览下载</button>${badge}${promptBtnHtml}`;
             })()
@@ -2667,7 +2669,7 @@ function renderLogs(logs) {
 
         const taskIdHtml = log.task_id
             ? `<span class="font-mono text-xs text-slate-500" title="${escapeHtml(log.task_id)}">${escapeHtml(log.task_id.substring(0, 14))}…</span>
-               <button onclick='userCopyText(${JSON.stringify(log.task_id)}, "任务 ID")' class="ml-1 text-slate-400 hover:text-blue-600 transition" title="复制">
+               <button onclick='userCopyText(${escapeHtml(JSON.stringify(log.task_id))}, "任务 ID")' class="ml-1 text-slate-400 hover:text-blue-600 transition" title="复制">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
                </button>`
             : '<span class="text-slate-300 text-xs">-</span>';
@@ -2689,7 +2691,7 @@ function renderLogs(logs) {
                 ? `<span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded text-xs">增强</span>`
                 : es === 'failed'
                 ? `<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded text-xs">失败</span>`
-                : `<span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded text-xs">${es}</span>`;
+                : `<span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded text-xs">${escapeHtml(es)}</span>`;
             enhanceHtml = `<span class="font-mono text-xs text-blue-500">${escapeHtml(getDisplayModelName(log.model))}</span> ${badge}`;
         } else if (ec > 0 || (es && es !== 'none')) {
             // sd 路径有增强费用
@@ -2707,7 +2709,7 @@ function renderLogs(logs) {
             <tr class="hover:bg-slate-50 transition-colors">
                 <td data-label="时间" class="py-3 px-5 text-slate-500 text-xs whitespace-nowrap">${date}</td>
                 <td data-label="模型" class="py-3 px-5 font-mono text-sm text-blue-600 font-medium">${escapeHtml(getDisplayModelName(log.model))}</td>
-                <td data-label="Tokens" class="py-3 px-5 text-slate-600 text-sm whitespace-nowrap">${ucFmtTokens(log.tokens)}</td>
+                <td data-label="Tokens" class="py-3 px-5 text-slate-600 text-sm whitespace-nowrap">${escapeHtml(ucFmtTokens(log.tokens))}</td>
                 <td data-label="参数" class="py-3 px-5 text-slate-500 text-xs whitespace-nowrap">
                     ${(() => {
                         const td = log.task_duration;
@@ -2835,9 +2837,9 @@ function openUserPreview(url, type) {
     };
 
     if (isVideo && !isImage) {
-        container.innerHTML = `<video src="${url}" controls autoplay class="rounded-xl shadow-2xl object-contain" style="max-width:92vw;max-height:88vh;"></video>`;
+        container.innerHTML = `<video src="${escapeHtml(url)}" controls autoplay class="rounded-xl shadow-2xl object-contain" style="max-width:92vw;max-height:88vh;"></video>`;
     } else {
-        container.innerHTML = `<img src="${url}" alt="预览" class="rounded-xl shadow-2xl object-contain" style="max-width:92vw;max-height:88vh;">`;
+        container.innerHTML = `<img src="${escapeHtml(url)}" alt="预览" class="rounded-xl shadow-2xl object-contain" style="max-width:92vw;max-height:88vh;">`;
     }
     modal.classList.add('show');
 }

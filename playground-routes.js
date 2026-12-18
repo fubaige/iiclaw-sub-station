@@ -224,15 +224,16 @@ router.post('/upload', async (req, res) => {
     let target;
     try {
         target = new URL('/api/playground/upload', cfg.baseUrl);
+        if (!['http:', 'https:'].includes(target.protocol)) throw new Error('bad protocol');
     } catch (_) {
         return res.status(500).json({ error: { message: '主站地址配置不合法', type: 'station_config_error' } });
     }
     const client = target.protocol === 'https:' ? https : http;
     const headers = Object.assign({}, req.headers);
-    delete headers.host;
-    delete headers.connection;
-    delete headers['content-length'];
-    delete headers.authorization;
+    for (const h of ['host', 'connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade', 'te', 'trailer', 'content-length', 'authorization']) delete headers[h];
+    for (const h of Object.keys(headers)) {
+        if (/^x-(forwarded|station|real-ip)/i.test(h)) delete headers[h];
+    }
     headers.authorization = `Bearer ${cfg.apiKey}`;
     headers['x-station-id'] = cfg.stationId || '';
     headers['x-station-request-id'] = 'pg_' + crypto.randomBytes(8).toString('hex');

@@ -1119,20 +1119,19 @@
     }
     const tbody = $('#apiKeysBody');
     if (tbody) {
-      if (status.apiKey) {
+      if (status.hasApiKey || status.configured) {
         const stHtml = status.ok
           ? '<span class="status success"><i></i>已对接</span>'
           : `<span class="status after"><i></i>${esc(status.error || '校验失败')}</span>`;
         tbody.innerHTML = `<tr>
-          <td><code class="api-key-code">${esc(status.apiKey)}</code></td>
+          <td><code class="api-key-code">${esc(status.keyPrefix || '已保存（不显示完整密钥）')}</code></td>
           <td><code>${esc(status.stationId || '-')}</code></td>
           <td>${stHtml}</td>
           <td class="right" style="white-space:nowrap;">
-            <button class="link-btn" data-ak-copy>复制</button>
+            <button class="link-btn" data-ak-copy title="出于安全考虑后台不再回显完整密钥；如需新密钥请点击右上角创建新密钥">已脱敏</button>
             <button class="link-btn" style="color:var(--red)" data-ak-delete>删除</button>
           </td>
         </tr>`;
-        tbody.querySelectorAll('[data-ak-copy]').forEach(b => b.addEventListener('click', () => copyToClipboard(status.apiKey, 'API Key')));
         tbody.querySelectorAll('[data-ak-delete]').forEach(b => b.addEventListener('click', deleteApiKey));
       } else {
         tbody.innerHTML = '<tr><td colspan="4" class="muted" style="text-align:center;padding:28px">暂未创建主站 API 密钥，点击右上角「创建新密钥」向主站申请</td></tr>';
@@ -1142,7 +1141,7 @@
   }
 
   async function createApiKey() {
-    const existing = state.masterStatus && state.masterStatus.apiKey;
+    const existing = state.masterStatus && (state.masterStatus.hasApiKey || state.masterStatus.configured);
     const msg = existing
       ? '将向主站申请轮换新的 API 密钥，当前密钥会立即失效，确定继续？'
       : '将向主站申请一个新的分站 API 密钥并自动写入系统配置，确定继续？';
@@ -1151,6 +1150,10 @@
     if (btn) btn.disabled = true;
     try {
       const out = await api('/admin/master/apply-key', { method: 'POST', body: JSON.stringify({}) });
+      // 新密钥只在创建/轮换响应里返回一次，后台列表只显示前缀。
+      if (out.apiKey) {
+        try { window.prompt('新密钥已创建并保存（仅本次显示，请复制留存）：', out.apiKey); } catch (_) {}
+      }
       toast(out.rotated ? '新密钥已创建并自动生效' : '主站 API 密钥申请成功', 'ok');
       const status = await loadMasterStatus();
       renderApiKeys(status);

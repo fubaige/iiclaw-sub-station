@@ -40,6 +40,7 @@ app.use((req, res, next) => {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     next();
 });
 
@@ -85,10 +86,21 @@ const v1Limiter = rateLimit({
     },
     message: { error: { message: '请求过于频繁，请稍后再试', type: 'rate_limited' } },
 });
+const userLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: Number(process.env.USER_API_RATE_LIMIT || '300'),
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { error: { message: '请求过于频繁，请稍后再试', type: 'rate_limited' } },
+});
 app.use('/api/login', loginLimiter);
 app.use('/api/register', loginLimiter);
 app.use('/api/send-code', loginLimiter);
+app.use('/api/playground/login', loginLimiter);
 app.use('/admin/login', loginLimiter);
+app.use('/api/user', userLimiter);
+app.use('/api/balance-alert', userLimiter);
+app.use('/api/pay', userLimiter);
 app.use('/v1', v1Limiter);
 
 // ── Local /v1 routes (must be before the proxy) ───────────
@@ -198,9 +210,31 @@ app.get('/api/public/model-health', async (req, res) => {
     }
 });
 
+async function resolveOptionalSessionUserId(req) {
+    try {
+        const auth = String(req.headers.authorization || '');
+        const token = auth.toLowerCase().startsWith('bearer ')
+            ? auth.slice(7).trim()
+            : String(req.headers['x-user-token'] || '').trim();
+        if (!token) return '';
+        const payload = require('./lib/user-session').verifyToken(token);
+        if (!payload || !payload.userId) return '';
+        const row = await db.get(
+            'SELECT userId, COALESCE(disabled,0) AS disabled, COALESCE(sessionVersion,0) AS sessionVersion FROM users WHERE userId = ?',
+            [payload.userId]
+        );
+        if (!row || Number(row.disabled) === 1) return '';
+        if (Number(row.sessionVersion || 0) !== Number(payload.version || 0)) return '';
+        return String(row.userId);
+    } catch (_) {
+        return '';
+    }
+}
+
 app.get('/api/models', async (req, res) => {
     try {
-        res.json(await consoleModels(String(req.query.userId || '')));
+        const uid = await resolveOptionalSessionUserId(req);
+        res.json(await consoleModels(uid));
     } catch (e) {
         res.status(500).json({ error: e.message });
     }
@@ -208,7 +242,8 @@ app.get('/api/models', async (req, res) => {
 
 app.get('/api/models/list', async (req, res) => {
     try {
-        res.json({ models: await consoleModels(String(req.query.userId || '')) });
+        const uid = await resolveOptionalSessionUserId(req);
+        res.json({ models: await consoleModels(uid) });
     } catch (e) {
         res.status(500).json({ error: e.message });
     }

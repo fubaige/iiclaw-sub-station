@@ -23,6 +23,7 @@ const {
 
 const { sendEmail, isMailConfigured } = require('./mailer');
 const { createToken } = require('./lib/user-session');
+const { isValidEmail, normalizeEmail, validatePassword } = require('./lib/validate');
 const { nativePay, decryptWeChatNotify } = require('./wechatpay');
 const orderReconciler = require('./order-reconciler');
 
@@ -38,13 +39,15 @@ router.get('/captcha', (req, res) => {
 });
 
 router.post('/send-code', async (req, res) => {
-    const { email, captchaId, captchaCode } = req.body || {};
+    const { email: rawEmail, captchaId, captchaCode } = req.body || {};
+    const email = normalizeEmail(rawEmail);
     if (!email) return res.status(400).json({ error: '邮箱不能为空' });
+    if (!isValidEmail(email)) return res.status(400).json({ error: '请输入有效的邮箱地址' });
 
-    if (!captchaId || !captchaCode || !captchaStore.has(captchaId)) {
+    if (!captchaId || !captchaCode || typeof captchaId !== 'string' || typeof captchaCode !== 'string' || !captchaStore.has(captchaId)) {
         return res.status(400).json({ error: '请先获取图形验证码' });
     }
-    if (captchaStore.get(captchaId) !== String(captchaCode).toLowerCase()) {
+    if (captchaStore.get(captchaId) !== captchaCode.toLowerCase()) {
         return res.status(400).json({ error: '图形验证码错误或已过期' });
     }
     captchaStore.delete(captchaId);
@@ -53,7 +56,7 @@ router.post('/send-code', async (req, res) => {
         return res.status(500).json({ error: '管理员尚未配置 SMTP 邮件通道' });
     }
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = String(crypto.randomInt(100000, 1000000));
     try {
         await saveVerificationCode(email, code);
         const fromName = await loadConfigFromDB('smtp_from_name', '');
@@ -66,9 +69,14 @@ router.post('/send-code', async (req, res) => {
 });
 
 router.post('/register', async (req, res) => {
-    const { email, password, code } = req.body || {};
-    if (!email || !password) return res.status(400).json({ error: '邮箱和密码不能为空' });
-    if (String(password).length < 6) return res.status(400).json({ error: '密码至少 6 位' });
+    const { email: rawEmail, password, code } = req.body || {};
+    const email = normalizeEmail(rawEmail);
+    if (!isValidEmail(email)) return res.status(400).json({ error: '请输入有效的邮箱地址' });
+    const pwCheck = validatePassword(password);
+    if (!pwCheck.ok) return res.status(400).json({ error: pwCheck.error });
+    if (!ALLOW_REGISTER_WITHOUT_CODE && (!code || typeof code !== 'string' || !/^\d{6}$/.test(code.trim()))) {
+        return res.status(400).json({ error: '请输入 6 位邮箱验证码' });
+    }
     try {
         if (ALLOW_REGISTER_WITHOUT_CODE) {
             // Explicit opt-in for private deployments with no SMTP.
@@ -77,7 +85,7 @@ router.post('/register', async (req, res) => {
             await saveVerificationCode(email, tmpCode);
             await registerNewUser(email, password, tmpCode);
         } else {
-            await registerNewUser(email, password, code);
+            await registerNewUser(email, password, code.trim());
         }
         const profile = await getUserProfile(email);
         const t = createToken(email, profile ? profile.sessionVersion : 0);
@@ -88,20 +96,37 @@ router.post('/register', async (req, res) => {
 });
 
 router.post('/login', async (req, res) => {
-    const { email, password } = req.body || {};
-    if (!email || !password) return res.status(400).json({ error: '邮箱和密码不能为空' });
-    const ok = await verifyUserPassword(email, password);
+    const { email: rawEmail, password } = req.body || {};
+    const raw = String(rawEmail == null ? '' : rawEmail).trim();
+    const email = normalizeEmail(rawEmail);
+    if (!raw || !password || typeof password !== 'string') {
+        return res.status(400).json({ error: '邮箱和密码不能为空' });
+    }
+    if (raw.length > 254 || password.length > 128) {
+        return res.status(401).json({ error: '账号或密码错误' });
+    }
+    // Existing accounts may have been created with mixed-case emails before
+    // normalization was added, so try the exact input first, then lowercase.
+    let loginId = raw;
+    let ok = await verifyUserPassword(raw, password);
+    if (!ok && email !== raw) {
+        ok = await verifyUserPassword(email, password);
+        if (ok) loginId = email;
+    }
     if (!ok) return res.status(401).json({ error: '账号或密码错误' });
-    const profile = await getUserProfile(email);
+    const profile = await getUserProfile(loginId);
     if (!profile) return res.status(401).json({ error: '账号或密码错误' });
     if (Number(profile.disabled || 0) === 1) return res.status(403).json({ error: '账户已被禁用，请联系管理员' });
-    const t = createToken(email, profile.sessionVersion || 0);
-    res.json({ userId: email, token: t.token, expiresAt: t.expiresAt });
+    const t = createToken(loginId, profile.sessionVersion || 0);
+    res.json({ userId: loginId, token: t.token, expiresAt: t.expiresAt });
 });
 
 router.post('/user/password', async (req, res) => {
-    const { userId, oldPassword, newPassword } = req.body || {};
+    const { oldPassword, newPassword } = req.body || {};
+    const userId = req.userId;
     if (!userId || !oldPassword || !newPassword) return res.status(400).json({ error: '缺少必要参数' });
+    const pwCheck = validatePassword(newPassword);
+    if (!pwCheck.ok) return res.status(400).json({ error: pwCheck.error });
     try {
         await updateUserPassword(userId, oldPassword, newPassword);
         const profile = await getUserProfile(userId);
@@ -119,10 +144,14 @@ router.get('/user/info', async (req, res) => {
 });
 
 router.post('/user/keys', async (req, res) => {
-    const { userId, quota, label } = req.body || {};
+    const userId = req.userId;
+    const { quota, label } = req.body || {};
     const parsedQuota = (quota === '' || quota === undefined || quota === null) ? null : parseFloat(quota);
+    if (parsedQuota !== null && (!isFinite(parsedQuota) || parsedQuota <= 0 || parsedQuota > 1e9)) {
+        return res.status(400).json({ error: '配额必须为大于 0 的数字' });
+    }
     try {
-        const apiKey = await generateNewApiKey(userId, isFinite(parsedQuota) ? parsedQuota : null, label || '');
+        const apiKey = await generateNewApiKey(userId, parsedQuota, String(label || '').slice(0, 80));
         res.json({ apiKey });
     } catch (err) {
         console.error('[user/keys] 生成失败', err);
@@ -206,24 +235,28 @@ router.post('/user/pricing-exempt-check', async (req, res) => {
 router.post('/pay/recharge', async (req, res) => {
     const wxpayEnabled = String(await loadConfigFromDB('wxpay_enabled', 'false')) === 'true';
     if (!wxpayEnabled) return res.status(403).json({ error: '微信支付已关闭', code: 'WXPAY_DISABLED' });
-    const { userId, amount } = req.body || {};
-    if (!userId || !amount || Number(amount) < 0.01) return res.status(400).json({ error: '无效的充值参数' });
-    const orderId = `PAY${Date.now()}${Math.floor(Math.random() * 1000)}`;
+    const userId = req.userId;
+    const rawAmount = Number(req.body && req.body.amount);
+    if (!userId || !Number.isFinite(rawAmount) || rawAmount < 0.01 || rawAmount > 1000000) {
+        return res.status(400).json({ error: '无效的充值参数（单笔 0.01 ~ 1000000 元）' });
+    }
+    const amount = Math.round(rawAmount * 100) / 100;
+    const orderId = `PAY${Date.now()}${crypto.randomBytes(6).toString('hex')}`;
     try {
-        await createOrder(orderId, userId, Number(amount));
-        const code_url = await nativePay(orderId, Number(amount));
+        await createOrder(orderId, userId, amount);
+        const code_url = await nativePay(orderId, amount);
         res.json({ orderId, code_url });
     } catch (err) {
         console.error('[/api/pay/recharge] 下单失败:', err.message);
-        res.status(500).json({ error: '拉取支付二维码失败', detail: err.message });
+        res.status(500).json({ error: '拉取支付二维码失败' });
     }
 });
 
 router.get('/pay/status', async (req, res) => {
     const { orderId } = req.query;
-    if (!orderId) return res.status(400).json({ error: '缺少订单号' });
+    if (!orderId || typeof orderId !== 'string') return res.status(400).json({ error: '缺少订单号' });
     let order = await getOrder(orderId);
-    if (!order) return res.status(404).json({ error: '订单不存在' });
+    if (!order || String(order.userId) !== String(req.userId)) return res.status(404).json({ error: '订单不存在' });
     if (order.status === 'pending') {
         await orderReconciler.reconcileOrder(order);
         order = await getOrder(orderId);
@@ -234,12 +267,15 @@ router.get('/pay/status', async (req, res) => {
 router.post('/pay/notify', async (req, res) => {
     try {
         const { resource } = req.body || {};
-        if (!resource) return res.status(400).send('No resource');
+        if (!resource || typeof resource !== 'object') return res.status(400).send('No resource');
+        if (resource.algorithm && resource.algorithm !== 'AEAD_AES_256_GCM') {
+            return res.status(400).send('Unsupported algorithm');
+        }
         const decryptedData = await decryptWeChatNotify(resource.ciphertext, resource.nonce, resource.associated_data);
-        if (decryptedData.trade_state === 'SUCCESS') {
+        if (decryptedData && decryptedData.trade_state === 'SUCCESS') {
             const orderId = decryptedData.out_trade_no;
             const transactionId = decryptedData.transaction_id || '';
-            const order = await getOrder(orderId);
+            const order = orderId ? await getOrder(orderId) : null;
             const paidFen = Number(decryptedData.amount && decryptedData.amount.total);
             const expectFen = Math.round(Number((order && order.amount) || 0) * 100);
             if (!order) {
@@ -257,7 +293,7 @@ router.post('/pay/notify', async (req, res) => {
         }
         res.status(200).json({ code: 'SUCCESS', message: '成功' });
     } catch (err) {
-        console.error('回调处理失败:', err);
+        console.error('回调处理失败:', err && err.message);
         res.status(500).json({ code: 'FAIL', message: '失败' });
     }
 });
@@ -288,7 +324,7 @@ router.post('/balance-alert', async (req, res) => {
     const { email, threshold } = req.body || {};
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: '请输入有效的邮箱地址' });
     const n = parseFloat(threshold);
-    if (isNaN(n) || n < 0.01) return res.status(400).json({ error: '最低金额必须大于 0' });
+    if (isNaN(n) || n < 0.01 || n > 1e9) return res.status(400).json({ error: '最低金额必须大于 0' });
     try {
         const result = await saveBalanceAlert(userId, email, n);
         res.json({ success: true, updated: result.updated });
@@ -319,10 +355,11 @@ router.post('/balance-alert/test', async (req, res) => {
         if (!alert) return res.json({ success: false, message: '请先保存预警设置' });
         if (!alert.email) return res.json({ success: false, message: '未配置通知邮箱' });
         const fromName = await loadConfigFromDB('smtp_from_name', '');
+        const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const html = `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
-            <h2>${fromName} 余额预警测试通知</h2>
-            <p>登录账户：<strong>${userId}</strong></p>
-            <p>当前预警阈值：<strong>¥ ${alert.threshold}</strong></p>
+            <h2>${esc(fromName)} 余额预警测试通知</h2>
+            <p>登录账户：<strong>${esc(userId)}</strong></p>
+            <p>当前预警阈值：<strong>¥ ${esc(alert.threshold)}</strong></p>
         </div>`;
         await sendEmail(alert.email, `${fromName} 余额预警 · 测试通知`, html, { isHtml: true });
         res.json({ success: true, message: `测试通知已发送至 ${alert.email}` });

@@ -16,18 +16,29 @@ const { sanitizeModelDescription, sanitizeModelName } = require('./lib/sanitize'
 const { syncUsageNow, syncCatalogNow, syncDocsNow } = require('./sync');
 const masterClient = require('./master-client');
 const { getBaseUrl } = require('./lib/env');
+const { validatePassword } = require('./lib/validate');
 
 const TOKEN_TTL = 12 * 60 * 60 * 1000;
 const adminTokenStore = new Map();
 
+function pruneAdminTokens() {
+    const now = Date.now();
+    for (const [t, v] of adminTokenStore) {
+        if (!v || v.expiresAt < now) adminTokenStore.delete(t);
+    }
+}
+
 function generateToken(username) {
+    pruneAdminTokens();
     const token = crypto.randomBytes(32).toString('hex');
     adminTokenStore.set(token, { username, expiresAt: Date.now() + TOKEN_TTL });
     return token;
 }
 
 function authAdmin(req, res, next) {
-    const token = req.headers['x-admin-token'] || req.query.token;
+    // Only accept the token in the request header. Tokens in query strings leak
+    // into access logs, browser history and Referer headers.
+    const token = req.headers['x-admin-token'];
     if (!token) return res.status(401).json({ error: '未登录管理后台' });
     const data = adminTokenStore.get(token);
     if (!data || data.expiresAt < Date.now()) {
@@ -60,7 +71,8 @@ router.get('/check', authAdmin, (req, res) => res.json({ username: req.adminUser
 router.post('/password', authAdmin, async (req, res) => {
     const { oldPassword, newPassword } = req.body || {};
     if (!oldPassword || !newPassword) return res.status(400).json({ error: '缺少参数' });
-    if (String(newPassword).length < 8) return res.status(400).json({ error: '新密码至少 8 位' });
+    const pwCheck = validatePassword(newPassword);
+    if (!pwCheck.ok) return res.status(400).json({ error: pwCheck.error });
     const admin = await db.verifyAdminPassword(req.adminUser, oldPassword);
     if (!admin) return res.status(401).json({ error: '原密码错误' });
     await db.setAdminPassword(req.adminUser, newPassword);
@@ -128,9 +140,10 @@ router.post('/users/:userId/enable', authAdmin, async (req, res) => {
 
 router.post('/users/:userId/reset-password', authAdmin, async (req, res) => {
     const { newPassword } = req.body || {};
-    if (!newPassword || String(newPassword).length < 6) return res.status(400).json({ error: '新密码至少 6 位' });
+    const pwCheck = validatePassword(newPassword);
+    if (!pwCheck.ok) return res.status(400).json({ error: pwCheck.error });
     try { await db.resetUserPassword(req.params.userId, newPassword); res.json({ success: true }); }
-    catch (e) { res.status(500).json({ error: e.message }); }
+    catch (e) { res.status(400).json({ error: e.message }); }
 });
 
 router.post('/users/:userId/pricing-exempt', authAdmin, async (req, res) => {
@@ -310,15 +323,22 @@ router.get('/configs', authAdmin, async (req, res) => {
         for (const r of rows) {
             present.add(r.key);
             if (!ALLOWED_KEYS.has(r.key)) continue;
-            // The admin console is authenticated; show the saved value so the
-            // operator can verify/replace it after saving. (The master console
-            // behaves the same way.)
-            values[r.key] = r.value;
+            if (SECRET_KEYS.has(r.key)) {
+                // Never send stored secrets back to the browser: return the
+                // mask sentinel plus a configured flag. The edit form treats
+                // '******' as "keep existing value".
+                values[r.key] = String(r.value == null ? '' : r.value) === '' ? '' : '******';
+            } else {
+                values[r.key] = r.value;
+            }
         }
         // 主站对接配置：数据库尚无记录时回退展示 .env 中的旧配置，方便直接查看/覆盖
         const envDefs = masterClient.envDefaults();
         for (const key of MASTER_CONFIG_KEYS) {
-            if (!present.has(key)) values[key] = envDefs[key] || '';
+            if (!present.has(key)) {
+                const v = envDefs[key] || '';
+                values[key] = (key === 'master_api_key' && v) ? '******' : v;
+            }
         }
         // 微信支付回调地址：未配置或为空时自动填充当前站点的真实回调地址
         const defaultNotifyUrl = `${getBaseUrl()}/api/pay/notify`;
@@ -345,7 +365,9 @@ async function buildMasterStatus() {
         configured: !!cfg.configured,
         ok: false,
         baseUrl: cfg.baseUrl,
-        apiKey: cfg.apiKey,
+        // Never return the full station key after creation; only the prefix.
+        hasApiKey: !!cfg.apiKey,
+        apiKey: '',
         keyPrefix: cfg.keyPrefix,
         stationId: cfg.stationId,
         error: '',
@@ -383,7 +405,17 @@ router.post('/configs', authAdmin, async (req, res) => {
         let masterTouched = false;
         for (const [key, rawValue] of Object.entries(body)) {
             if (!ALLOWED_KEYS.has(key)) continue;
-            if (SECRET_KEYS.has(key) && String(rawValue) === '******') continue;
+            if (SECRET_KEYS.has(key) && (String(rawValue) === '******' || String(rawValue) === '')) continue;
+            if (key === 'master_base_url' && rawValue) {
+                try {
+                    const u = new URL(String(rawValue).trim().includes('://') ? String(rawValue).trim() : 'https://' + String(rawValue).trim());
+                    if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) {
+                        return res.status(400).json({ error: '主站地址仅支持 http/https，且不能包含账号密码' });
+                    }
+                } catch (_) {
+                    return res.status(400).json({ error: '主站地址格式不正确' });
+                }
+            }
             let value = rawValue;
             if (key === 'wx_notify_url' && String(value == null ? '' : value).trim() === '') {
                 value = `${getBaseUrl()}/api/pay/notify`;
@@ -455,7 +487,9 @@ router.post('/master/apply-key', authAdmin, async (req, res) => {
             success: true,
             created: !rotated,
             rotated,
+            // Returned once at creation/rotation time; subsequent status calls only expose the prefix.
             apiKey: result.apiKey,
+            keyPrefix: (result.apiKey || '').slice(0, 12) + '…',
             stationId: result.stationId,
             status,
         });
