@@ -301,7 +301,7 @@ db.initDB()
         startStationSync();
         app.listen(PORT, () => {
             console.log(`[sub-station] listening on ${PORT} (${getBaseUrl()})`);
-            console.log(`[sub-station] station=${process.env.STATION_ID || '-'} master=${process.env.MASTER_BASE_URL || '-'}`);
+            console.log(`[sub-station] station=${process.env.STATION_ID || '-'} upstream=${(process.env.MASTER_BASE_URL || '').trim() ? 'configured' : 'unset'}`);
         });
     })
     .catch(err => {

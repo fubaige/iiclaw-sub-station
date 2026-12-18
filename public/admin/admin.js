@@ -965,7 +965,6 @@
     if (!grid) return;
     const items = [
       ['对接状态', status.ok ? '已对接成功' : (status.configured ? ('对接失败：' + (status.error || '')) : '未配置主站 API 密钥')],
-      ['主站地址', status.baseUrl || '-'],
       ['分站名称', (status.station && status.station.name) || '-'],
       ['分站 ID', status.stationId || '-'],
       ['当前分站余额', status.ok ? money(status.balance, 4) : '-'],

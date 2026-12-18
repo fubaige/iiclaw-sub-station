@@ -1455,7 +1455,6 @@ async function getAdminOverview() {
         totalRecharge: Number(revenue && revenue.s || 0),
         configCount: Number(config && config.c || 0),
         stationId: process.env.STATION_ID || '',
-        masterBase: process.env.MASTER_BASE_URL || '',
         lastSyncAt: Number(await loadConfigFromDB('station_last_sync_at', '0')) || 0,
         catalogAt: Number(await loadConfigFromDB('station_catalog_at', '0')) || 0,
         docsAt: Number(await loadConfigFromDB('station_docs_synced_at', '0')) || 0,

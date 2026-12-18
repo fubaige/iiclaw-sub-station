@@ -271,7 +271,7 @@ const CONFIG_SCHEMA = {
         ['playground_public_base_url', '在线体验公共地址', 'text', '默认当前域名地址，一般无需修改'],
     ],
     master: [
-        ['master_base_url', '主站地址', 'text', '主站 API 地址，例如 https://api.iiclaw.cn'],
+        ['master_base_url', '主站地址', 'secret', '主站/上游 API 地址（由服务提供方提供，已配置时留空表示不修改）'],
         ['master_api_key', '主站 API 密钥', 'secret', '填写主站签发的分站 API 密钥，保存后自动检测对接状态；也可在「创建API密钥」页向主站申请'],
         ['master_station_id', '分站 ID', 'text', '申请/填写密钥后自动识别并写入，一般无需手动修改'],
     ],
@@ -312,7 +312,7 @@ const CONFIG_SCHEMA = {
 };
 
 const ALLOWED_KEYS = new Set(Object.values(CONFIG_SCHEMA).flat().map(x => x[0]));
-const SECRET_KEYS = new Set(['wx_api_v3_key', 'wx_private_key', 'smtp_pass', 'oss_access_key_secret', 'oss_cf_api_token', 'master_api_key']);
+const SECRET_KEYS = new Set(['wx_api_v3_key', 'wx_private_key', 'smtp_pass', 'oss_access_key_secret', 'oss_cf_api_token', 'master_api_key', 'master_base_url']);
 const MASTER_CONFIG_KEYS = ['master_base_url', 'master_api_key', 'master_station_id'];
 
 router.get('/configs', authAdmin, async (req, res) => {
@@ -337,7 +337,7 @@ router.get('/configs', authAdmin, async (req, res) => {
         for (const key of MASTER_CONFIG_KEYS) {
             if (!present.has(key)) {
                 const v = envDefs[key] || '';
-                values[key] = (key === 'master_api_key' && v) ? '******' : v;
+                values[key] = ((key === 'master_api_key' || key === 'master_base_url') && v) ? '******' : v;
             }
         }
         // 微信支付回调地址：未配置或为空时自动填充当前站点的真实回调地址
@@ -364,7 +364,7 @@ async function buildMasterStatus() {
     const out = {
         configured: !!cfg.configured,
         ok: false,
-        baseUrl: cfg.baseUrl,
+        // Upstream baseUrl is intentionally not returned to the browser.
         // Never return the full station key after creation; only the prefix.
         hasApiKey: !!cfg.apiKey,
         apiKey: '',
@@ -464,8 +464,11 @@ router.post('/master/apply-key', authAdmin, async (req, res) => {
         const current = await masterClient.getConfig();
         const envDefs = masterClient.envDefaults();
         const baseUrl = masterClient.normalizeBaseUrl(
-            body.baseUrl || current.baseUrl || envDefs.master_base_url || 'https://api.iiclaw.cn'
+            body.baseUrl || current.baseUrl || envDefs.master_base_url || ''
         );
+        if (!baseUrl) {
+            return res.status(400).json({ error: '请先在「系统配置 → 主站对接」填写主站/上游地址，再申请密钥' });
+        }
         const brandName = String(await db.loadConfigFromDB('brand_name', '') || '').trim();
         const name = String(body.name || brandName || '分站').trim();
         const domain = String(body.domain || getBaseUrl().replace(/^https?:\/\//i, '').replace(/\/.*$/, '')).trim();

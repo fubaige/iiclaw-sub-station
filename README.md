@@ -23,7 +23,7 @@
 - **中转与结算**：使用主站签发的分站密钥转发请求，本地记账、按主站成本 + 分站加价扣费
 - **精简后台**：用户管理、余额调整、日志、流水、模型加价、站点配置、主站对接、同步管理
 - **自动同步**：定时同步主站模型目录、用量结算、接口文档、在线体验
-- **可配置上游**：默认对接 `https://api.iiclaw.cn`，也可在后台改成任意兼容主站；支持后台一键自助申请分站密钥
+- **可配置上游**：主站地址由部署方在 `.env` 或后台单独配置，不在源码/仓库中写死；支持后台一键自助申请分站密钥
 - **开箱部署**：内置 `Dockerfile`、`docker-compose.yml`、PM2 配置和一键安装脚本
 
 **分站源码中不包含：**
@@ -99,7 +99,7 @@ docker run -d --name sub-station --restart unless-stopped \
 2. 配置环境变量（在平台控制台填写）：
    - `BASE_URL`：平台分配给你的公网域名，如 `https://your-app.up.railway.app`
    - `ADMIN_USERNAME` / `ADMIN_PASSWORD`：后台管理员账号密码（务必设置强密码）
-   - `MASTER_BASE_URL`：`https://api.iiclaw.cn`（或你的兼容主站地址）
+   - `MASTER_BASE_URL`：你的上游接入地址（由服务提供方提供，例如 `https://api.example.com`）
    - 其余可按需填写，见下方环境变量表
 3. 挂载持久化卷（Volume），挂载路径填 **`/app/data`**（SQLite 数据库和密钥都在这里）。
 4. 部署完成后打开 `https://你的域名/admin/` 登录后台。
@@ -137,7 +137,7 @@ node server.js
    若不填写 `ADMIN_PASSWORD`，首次启动会生成随机密码并写入 `data/admin_password.txt`（权限 0600）。
 2. **登录后台**：打开 `https://你的域名/admin/`。
 3. **获取主站密钥**（二选一）：
-   - **后台自助申请（推荐）**：进入后台「创建 API 密钥」页，点击「创建新密钥」，系统会向 `MASTER_BASE_URL`（默认 `https://api.iiclaw.cn`）自助申请一个分站密钥并自动保存、同步模型。
+   - **后台自助申请（推荐）**：进入后台「创建 API 密钥」页，点击「创建新密钥」，系统会向已配置的 `MASTER_BASE_URL` 自助申请一个分站密钥并自动保存、同步模型。
    - **手动填写**：在主站后台创建分站，把 `MASTER_BASE_URL`、`STATION_ID`、`STATION_KEY` 写入 `.env`，或在后台「系统配置 → 主站对接」中填写。
 4. **配置站点**：在后台修改站点名称、品牌名、充值联系方式、SMTP 邮件、微信支付（可选）等。
 5. **开启注册**：用户注册默认需要邮箱验证码，请在后台配置 SMTP；如果是私有部署不想配邮件，可在 `.env` 设置 `ALLOW_REGISTER_WITHOUT_CODE=true`。
@@ -157,7 +157,7 @@ node server.js
 | `NODE_PORT` / `PORT` | `3552` | 服务监听端口，云平台自动注入 `PORT` 时可直接使用 |
 | `BASE_URL` | — | 站点对外访问地址，如 `https://sub.example.com` |
 | `DB_FILE` | `./data/gateway.db` | SQLite 数据库文件路径 |
-| `MASTER_BASE_URL` | `https://api.iiclaw.cn` | 主站地址（后台保存的值优先） |
+| `MASTER_BASE_URL` | 空（需自行配置） | 主站/上游地址（后台保存的值优先，仓库不写死真实域名） |
 | `STATION_ID` | — | 主站分配的分站 ID（可留空，后台申请后自动写入） |
 | `STATION_KEY` | — | 主站签发的分站密钥（可留空，后台申请后自动写入） |
 | `ADMIN_USERNAME` | `admin` | 首次启动创建的管理员账号 |
