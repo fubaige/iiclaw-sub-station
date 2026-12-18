@@ -770,12 +770,13 @@
         return `<tr>
           <td class="muted mono">${fullTime(b.createdAt)}</td>
           <td><code>${esc(b.userId)}</code></td>
+          <td>${b.model ? `<code>${esc(b.model)}</code>` : '<span class="muted">-</span>'}</td>
           <td>${billingType(b.type)}</td>
           <td class="right mono" style="color:${amount >= 0 ? 'var(--green)' : 'var(--red)'}">${amount >= 0 ? '+' : ''}${amount.toFixed(4)}</td>
           <td class="right mono">${money(b.balance_after, 4)}</td>
           <td class="muted">${esc(b.description || '-')}</td>
         </tr>`;
-      }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:28px">暂无流水</td></tr>';
+      }).join('') || '<tr><td colspan="7" class="muted" style="text-align:center;padding:28px">暂无流水</td></tr>';
       renderPager('#billingPager', state.billingPage, state.billingPages, loadBilling);
     } catch (e) { toast(e.message, 'err'); }
   }

@@ -164,7 +164,8 @@ CREATE TABLE IF NOT EXISTS billing_history (
     channel        TEXT DEFAULT '',
     meta           TEXT DEFAULT '',
     createdAt      INTEGER,
-    station_id     TEXT DEFAULT ''
+    station_id     TEXT DEFAULT '',
+    model          TEXT DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS verifications (
@@ -230,6 +231,7 @@ const ALTERS = [
     ['billing_history', 'channel TEXT DEFAULT ""'],
     ['billing_history', 'meta TEXT DEFAULT ""'],
     ['billing_history', 'station_id TEXT DEFAULT ""'],
+    ['billing_history', 'model TEXT DEFAULT ""'],
     ['admin_users', 'mustChangePassword INTEGER DEFAULT 0'],
     ['admin_users', 'passwordUpdatedAt INTEGER'],
     ['balance_alerts', 'enabled INTEGER DEFAULT 1'],
@@ -274,6 +276,20 @@ async function initDB() {
     for (const [table, colDef] of ALTERS) {
         try { await db.exec(`ALTER TABLE ${table} ADD COLUMN ${colDef};`); } catch (_) {}
     }
+
+    // Backfill model names for historical deduct rows ("分站调用: <model> [含加价 ...]")
+    try {
+        await db.run(`UPDATE billing_history
+            SET model = TRIM(CASE
+                WHEN INSTR(description, ' [含加价') > 0
+                    THEN SUBSTR(description, 7, INSTR(description, ' [含加价') - 7)
+                WHEN description LIKE '分站调用:%'
+                    THEN SUBSTR(description, 7)
+                ELSE ''
+            END)
+            WHERE type = 'deduct' AND (model IS NULL OR model = '')
+              AND description LIKE '分站调用:%'`);
+    } catch (_) {}
 
     for (const [key, value, type, description, group] of DEFAULT_CONFIGS) {
         await db.run(
@@ -937,11 +953,11 @@ async function applyStationUsage(payload = {}) {
             await run('UPDATE users SET balance = ? WHERE userId = ?', [balanceAfter, log.userId]);
             await run(
                 `INSERT INTO billing_history (userId, type, amount, balance_before, balance_after,
-                     description, operator, channel, createdAt, station_id)
-                 VALUES (?, 'deduct', ?, ?, ?, ?, 'user', 'station', ?, ?)`,
+                     description, operator, channel, createdAt, station_id, model)
+                 VALUES (?, 'deduct', ?, ?, ?, ?, 'user', 'station', ?, ?, ?)`,
                 [log.userId, localCost, balanceBefore, balanceAfter,
                  `分站调用: ${String(model).slice(0, 100)} [含加价 ${Number(addon).toFixed(6)}]`,
-                 now(), log.station_id || '']
+                 now(), log.station_id || '', String(model).slice(0, 120)]
             );
             await run('UPDATE api_logs SET cost = ?, station_billing_done = 1 WHERE id = ?', [localCost, logId]);
             return { ok: true, charged: localCost, addon, logId };
@@ -1476,11 +1492,17 @@ async function listBilling({ keyword = '', type = '', page = 1, pageSize = 50 } 
     const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
     const totalRow = await get(`SELECT COUNT(*) AS c FROM billing_history ${where}`, params);
     const rows = await all(
-        `SELECT id, userId, type, amount, balance_before, balance_after, description, operator, channel, createdAt
+        `SELECT id, userId, type, amount, balance_before, balance_after, description, operator, channel, createdAt, model
            FROM billing_history ${where}
           ORDER BY id DESC LIMIT ? OFFSET ?`,
         [...params, ps, (p - 1) * ps]
     );
+    // Fallback for rows created before the model column existed
+    for (const r of rows) {
+        if (!r.model && r.type === 'deduct' && /^分站调用:\s*/.test(String(r.description || ''))) {
+            r.model = String(r.description).replace(/^分站调用:\s*/, '').replace(/\s*\[含加价.*$/, '').trim();
+        }
+    }
     return { records: rows, total: Number(totalRow && totalRow.c || 0), page: p, pageSize: ps };
 }
 
