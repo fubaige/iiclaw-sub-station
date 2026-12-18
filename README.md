@@ -10,6 +10,7 @@
 
 - 仓库地址：<https://github.com/fubaige/iiclaw-sub-station>
 - 问题反馈：<https://github.com/fubaige/iiclaw-sub-station/issues>
+- 分站演示：<https://sub.iiclaw.cn>
 
 > 本项目只包含分站功能，不包含任何上游渠道适配器、主站管理、主站数据库或上游 Key。
 
