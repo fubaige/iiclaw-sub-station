@@ -1626,6 +1626,7 @@
     </div>
 
     <!-- ═══════════ LANDING VIEW (未登录态) ═══════════ -->
+    
     <div id="mainLandingView">
 
         <!-- 吸顶导航 -->
@@ -1648,31 +1649,31 @@
                             <div class="lp-mega-grid">
                                 <a class="lp-mega-item" href="#features" role="menuitem">
                                     <span class="lp-mega-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></span>
-                                    <span><strong>统一模型网关</strong><span>一个 Key 调用 30+ 主流大模型</span></span>
+                                    <span><strong>统一模型 API</strong><span>一个 Key 调用文本、图像、视频、音频等模型</span></span>
                                 </a>
                                 <a class="lp-mega-item" href="#features" role="menuitem">
                                     <span class="lp-mega-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg></span>
-                                    <span><strong>智能路由与容灾</strong><span>按成本、速度、质量自动切换</span></span>
+                                    <span><strong>OpenAI 协议兼容</strong><span>替换 Base URL 与 API Key 即可接入</span></span>
                                 </a>
                                 <a class="lp-mega-item" href="#stats" role="menuitem">
                                     <span class="lp-mega-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg></span>
-                                    <span><strong>可观测与用量分析</strong><span>Token、成本、错误率实时可见</span></span>
+                                    <span><strong>调用日志与明细</strong><span>模型、Token、耗时、状态与扣费逐条可查</span></span>
                                 </a>
                                 <a class="lp-mega-item" href="#faq" role="menuitem">
                                     <span class="lp-mega-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></span>
-                                    <span><strong>企业级安全</strong><span>密钥隔离、审计日志、99.99% SLA</span></span>
+                                    <span><strong>密钥与账户安全</strong><span>Key 加密存储、配额管理、敏感配置脱敏</span></span>
                                 </a>
                             </div>
                             <a class="lp-mega-card" href="docs/index.html" target="_blank" rel="noopener">
-                                <span class="lp-mega-kicker">NEW RELEASE</span>
-                                <strong>Seedance 2.5 视频生成</strong>
-                                <p>480P / 720P / 1080P 多分辨率计费，支持参考图与首尾帧。</p>
+                                <span class="lp-mega-kicker">API DOCS</span>
+                                <strong>接口文档与在线体验</strong>
+                                <p>查看接口说明、请求参数与调用示例，在线调试模型，快速完成第一次调用。</p>
                                 <span class="lp-mega-arrow">阅读接入文档 →</span>
                             </a>
                         </div>
                     </div>
-                    <a class="lp-nav-link" href="#features">解决方案</a>
-                    <a class="lp-nav-link" href="#testimonials">客户案例</a>
+                    <a class="lp-nav-link" href="#features">核心功能</a>
+                    <a class="lp-nav-link" href="#testimonials">接入流程</a>
                     <a class="lp-nav-link" href="docs/index.html" target="_blank" rel="noopener">文档</a>
                 </div>
 
@@ -1682,7 +1683,7 @@
                         <option value="en">English</option>
                     </select>
                     <button id="navLoginBtn" onclick="openAuthModal()" class="lp-btn lp-btn-ghost">登录</button>
-                    <button onclick="openAuthModal()" class="lp-btn lp-btn-white">免费试用</button>
+                    <button onclick="openAuthModal()" class="lp-btn lp-btn-white">注册使用</button>
                     <button class="lp-mobile-toggle" type="button" aria-label="打开菜单" aria-expanded="false" onclick="lpToggleMobileNav(this)">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
                     </button>
@@ -1695,46 +1696,46 @@
             <div class="lp-hero-inner">
                 <a class="lp-badge" href="#features">
                     <span class="lp-badge-new">新</span>
-                    已支持 Seedance 2.5 与 GPT-6.3 Astra
+                    OpenAI 兼容 · 多模型统一 API 中转
                     <span class="lp-badge-arrow">→</span>
                 </a>
 
-                <h1>一个 API Key<br><span class="lp-grad">接入所有主流大模型</span></h1>
-                <p class="lp-hero-sub">豆包、DeepSeek、通义千问、Gemini、GPT 等模型统一接入。兼容 OpenAI 协议，智能路由、自动容灾、成本透明，开箱即用。</p>
+                <h1>一个 API Key<br><span class="lp-grad">接入全类型 AI 模型</span></h1>
+                <p class="lp-hero-sub">注册即用，一个 Key 调用平台已接入的文本、图像、视频、音频等多种模型。支持在线充值、余额按量扣费、调用日志与模型价格查询，接入简单、用量清晰。</p>
 
                 <div class="lp-hero-actions">
-                    <button onclick="openAuthModal()" class="lp-btn lp-btn-white">免费开始 →</button>
+                    <button onclick="openAuthModal()" class="lp-btn lp-btn-white">立即注册 →</button>
                     <button onclick="document.getElementById('productShot').scrollIntoView({behavior:'smooth',block:'center'})" class="lp-btn lp-btn-outline lp-btn-play">
                         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                        观看演示
+                        查看控制台预览
                     </button>
                 </div>
 
                 <div class="lp-social-proof">
                     <div class="lp-avatars" aria-hidden="true">
-                        <span class="lp-avatar">林</span>
-                        <span class="lp-avatar">周</span>
-                        <span class="lp-avatar">陈</span>
-                        <span class="lp-avatar">+9</span>
+                        <span class="lp-avatar">API</span>
+                        <span class="lp-avatar">Key</span>
+                        <span class="lp-avatar">¥</span>
+                        <span class="lp-avatar">+</span>
                     </div>
-                    <span class="lp-stars" aria-label="4.9 分">★★★★★</span>
-                    <span><strong>4.9 / 5</strong> · 2,800+ 开发团队正在使用</span>
+                    <span class="lp-stars" aria-label="核心特性">OpenAI 兼容</span>
+                    <span><strong>按量计费</strong> · 调用日志与余额流水全程可查</span>
                 </div>
 
                 <!-- 产品截图窗口 -->
                 <div class="lp-shot-wrap">
                     <div class="lp-float left" aria-hidden="true">
-                        <div class="lp-float-k"><i></i> ROUTE HEALTH</div>
-                        <strong>99.95%</strong>
-                        <p>过去 24 小时可用性</p>
+                        <div class="lp-float-k"><i></i> API STATUS</div>
+                        <strong>24/7</strong>
+                        <p>请求转发与状态实时可见</p>
                         <div class="lp-mini-line">
                             <i style="height:36%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:68%"></i><i style="height:58%"></i><i style="height:82%"></i><i style="height:74%"></i><i style="height:96%"></i>
                         </div>
                     </div>
                     <div class="lp-float right" aria-hidden="true">
-                        <div class="lp-float-k"><i></i> COST SAVED</div>
-                        <strong>-38.6%</strong>
-                        <p>智能路由带来的月度成本下降</p>
+                        <div class="lp-float-k"><i></i> USAGE & BILLING</div>
+                        <strong>按量计费</strong>
+                        <p>模型单价与每次扣费透明可查</p>
                         <div class="lp-mini-line">
                             <i style="height:94%"></i><i style="height:76%"></i><i style="height:82%"></i><i style="height:58%"></i><i style="height:62%"></i><i style="height:44%"></i><i style="height:36%"></i><i style="height:28%"></i>
                         </div>
@@ -1743,11 +1744,11 @@
                     <div class="lp-shot" id="productShot">
                         <div class="lp-shot-bar">
                             <span class="lp-dot"></span><span class="lp-dot"></span><span class="lp-dot"></span>
-                            <span class="lp-shot-url"><span class="lp-live-dot"></span> console.jiuye.ai / overview</span>
+                            <span class="lp-shot-url"><span class="lp-live-dot"></span> API 控制台 / 概览</span>
                         </div>
                         <div class="lp-shot-body">
                             <aside class="lp-shot-side">
-                                <div class="lp-shot-side-title">WORKSPACE</div>
+                                <div class="lp-shot-side-title">控制台</div>
                                 <div class="lp-shot-nav on">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                                     概览
@@ -1762,19 +1763,19 @@
                                 </div>
                                 <div class="lp-shot-nav">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-                                    用量分析
+                                    调用日志
                                 </div>
                                 <div class="lp-shot-nav">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                                    调用日志
+                                    账户流水
                                 </div>
-                                <div class="lp-shot-side-foot">环境 · Production<br>区域 · 华东 / 新加坡</div>
+                                <div class="lp-shot-side-foot">协议 · OpenAI 兼容<br>接入 · 一个 Key 全模型</div>
                             </aside>
                             <div class="lp-shot-main">
                                 <div class="lp-shot-head">
                                     <div>
                                         <h4>模型调用概览</h4>
-                                        <p>最近 7 天 · 全部项目</p>
+                                        <p>最近 7 天 · 我的账户</p>
                                     </div>
                                     <span class="lp-mini-pill"><span class="lp-live-dot"></span> 实时</span>
                                 </div>
@@ -1793,7 +1794,7 @@
                                 <div class="lp-shot-model-panel">
                                     <div class="lp-shot-model-head">
                                         <strong>已启用模型</strong>
-                                        <span>管理员实时同步</span>
+                                        <span>价格与模型目录实时同步</span>
                                     </div>
                                     <div class="model-grid lp-shot-models" id="landingModelGrid"></div>
                                 </div>
@@ -1808,38 +1809,38 @@
         <section class="lp-section" id="features">
             <div class="lp-container">
                 <div class="lp-section-head">
-                    <span class="lp-eyebrow">BUILT FOR PRODUCTION</span>
-                    <h2>从原型到生产，一套基础设施全部搞定</h2>
-                    <p>接入、路由、容灾、监控与协作，围绕真实生产场景设计，让 AI 能力稳定落到业务里。</p>
+                    <span class="lp-eyebrow">CORE CAPABILITIES</span>
+                    <h2>围绕 API 中转的核心能力</h2>
+                    <p>从密钥管理、模型调用到计费对账，覆盖中转站日常使用的完整链路。</p>
                 </div>
 
                 <div class="lp-bento">
-                    <!-- 大格：AI 纪要 -->
+                    <!-- 大格：兼容 OpenAI API -->
                     <article class="lp-bento-card lp-bento-big">
-                        <span class="lp-bento-kicker"><i></i> AI WORKSPACE</span>
-                        <h3>AI 纪要，自动生成</h3>
-                        <p>上传会议录音或文档，模型自动整理摘要、待办与风险项，并同步到团队知识库。</p>
+                        <span class="lp-bento-kicker"><i></i> UNIFIED API</span>
+                        <h3>OpenAI 兼容，一个接口调用全部模型</h3>
+                        <p>统一 Base URL 与 API Key，兼容 /v1/chat/completions、/v1/models 等常用接口，现有 SDK 基本零改造接入。</p>
                         <div class="lp-chat" aria-hidden="true">
                             <div class="lp-bubble user">
-                                <span class="lp-bubble-av">林</span>
-                                <span>把今天的产品评审整理成纪要和待办，重点标出上线风险。</span>
+                                <span class="lp-bubble-av">REQ</span>
+                                <span><strong>POST /v1/chat/completions</strong> · 按模型名选择文本 / 图像 / 视频 / 音频等模型。</span>
                             </div>
                             <div class="lp-bubble">
-                                <span class="lp-bubble-av">AI</span>
-                                <span><strong>已生成 3 项待办：</strong>① 完成灰度名单确认（负责人：周雨桐）② 补充 4K 分辨率价目表（负责人：陈子豪）③ 上线前完成 200 次压测。</span>
+                                <span class="lp-bubble-av">OK</span>
+                                <span><strong>200 OK · 按模型计费：</strong>返回生成结果，同时写入调用日志，Token 用量与扣费金额同步记录。</span>
                             </div>
                             <div class="lp-bubble">
-                                <span class="lp-bubble-av">AI</span>
+                                <span class="lp-bubble-av">API</span>
                                 <span class="lp-typing" aria-label="正在输入"><i></i><i></i><i></i></span>
                             </div>
                         </div>
                     </article>
 
-                    <!-- 竖格：实时协作 -->
+                    <!-- 竖格：调用日志与账单 -->
                     <article class="lp-bento-card lp-bento-tall">
-                        <span class="lp-bento-kicker"><i></i> REALTIME</span>
-                        <h3>多人实时协作</h3>
-                        <p>光标、批注与版本实时同步，团队在同一份文档上并肩写作。</p>
+                        <span class="lp-bento-kicker"><i></i> USAGE &amp; BILLING</span>
+                        <h3>调用日志与计费流水</h3>
+                        <p>每次调用记录模型、Tokens、耗时、状态与扣费；余额充值、消费、调整分页可查。</p>
                         <div class="lp-doc" aria-hidden="true">
                             <div class="lp-doc-line w1"></div>
                             <div class="lp-doc-line w2"></div>
@@ -1847,39 +1848,39 @@
                             <div class="lp-doc-line w3"></div>
                             <div class="lp-doc-line w2"></div>
                             <div class="lp-doc-line w1"></div>
-                            <span class="lp-cursor c1">周雨桐</span>
-                            <span class="lp-cursor c2">林明远</span>
+                            <span class="lp-cursor c1">调用成功</span>
+                            <span class="lp-cursor c2">已扣费</span>
                         </div>
                     </article>
 
                     <!-- 小格：迷你柱状图 -->
                     <article class="lp-bento-card lp-bento-sm">
                         <span class="lp-bento-kicker"><i></i> USAGE</span>
-                        <h3>调用量趋势</h3>
+                        <h3>用量与消费趋势</h3>
                         <div class="lp-mini-chart" aria-hidden="true">
                             <i style="height:32%"></i><i style="height:48%"></i><i style="height:40%"></i><i style="height:62%"></i><i style="height:54%"></i><i style="height:78%"></i><i style="height:70%"></i><i style="height:92%"></i><i style="height:84%"></i>
                         </div>
-                        <div class="lp-mini-meta"><strong>128.4K</strong><span>↑ 38.6% 本周</span></div>
+                        <div class="lp-mini-meta"><strong>明细可查</strong><span>调用量 / 消费趋势</span></div>
                     </article>
 
-                    <!-- 小格：集成图标墙 -->
+                    <!-- 小格：模型类型图标墙 -->
                     <article class="lp-bento-card lp-bento-sm">
-                        <span class="lp-bento-kicker"><i></i> INTEGRATIONS</span>
-                        <h3>40+ 上游集成</h3>
+                        <span class="lp-bento-kicker"><i></i> MODELS</span>
+                        <h3>多类型模型覆盖</h3>
                         <div class="lp-integrations" aria-hidden="true">
-                            <span>DS</span><span>DB</span><span>QW</span><span>GM</span><span>GPT</span>
-                            <span>KL</span><span>MJ</span><span>SN</span><span>MM</span><span class="more">+30</span>
+                            <span>GPT</span><span>DS</span><span>DB</span><span>GM</span><span>QW</span>
+                            <span>KL</span><span>SN</span><span>MM</span><span>ALL</span>
                         </div>
                     </article>
 
-                    <!-- 小格：企业安全 -->
+                    <!-- 小格：账户安全 -->
                     <article class="lp-bento-card lp-bento-sm lp-bento-sec">
                         <span class="lp-sec-shield">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                         </span>
-                        <h3>企业级安全</h3>
-                        <p>密钥加密存储、租户隔离、完整审计日志。</p>
-                        <div class="lp-sec-tags"><span>SOC 2</span><span>99.99% SLA</span><span>审计日志</span></div>
+                        <h3>密钥与账户安全</h3>
+                        <p>API Key 加密存储、支持配额与删除；后台敏感配置脱敏，关键操作需管理员登录。</p>
+                        <div class="lp-sec-tags"><span>Key 加密</span><span>敏感脱敏</span><span>流水审计</span></div>
                     </article>
                 </div>
             </div>
@@ -1889,45 +1890,45 @@
         <section class="lp-section inner" id="stats">
             <div class="lp-container">
                 <div class="lp-stats">
-                    <div class="lp-stat"><strong id="landingStatModels">30+</strong><span>主流大模型</span><small>文本 / 图像 / 视频 / 音频</small></div>
-                    <div class="lp-stat"><strong>99.95%</strong><span>服务可用性</span><small>多上游自动容灾切换</small></div>
-                    <div class="lp-stat"><strong>2,800+</strong><span>开发团队</span><small>覆盖 12 个行业场景</small></div>
-                    <div class="lp-stat"><strong>40%</strong><span>平均成本下降</span><small>按质量与价格智能路由</small></div>
+                    <div class="lp-stat"><strong id="landingStatModels">30+</strong><span>已接入模型</span><small>文本 / 图像 / 视频 / 音频</small></div>
+                    <div class="lp-stat"><strong>OpenAI</strong><span>协议兼容</span><small>兼容主流 SDK 与框架</small></div>
+                    <div class="lp-stat"><strong>按量</strong><span>透明计费</span><small>模型单价与扣费明细可查</small></div>
+                    <div class="lp-stat"><strong>多 Key</strong><span>灵活管理</span><small>支持独立配额与余额预警</small></div>
                 </div>
             </div>
         </section>
 
-        <!-- 用户评价 -->
+        <!-- 接入流程 -->
         <section class="lp-section" id="testimonials">
             <div class="lp-container">
                 <div class="lp-section-head">
-                    <span class="lp-eyebrow">CUSTOMER STORIES</span>
-                    <h2>被真实业务验证的稳定性</h2>
-                    <p>从独立开发者到规模化团队，他们用同一套 API 支撑起自己的 AI 产品。</p>
+                    <span class="lp-eyebrow">HOW IT WORKS</span>
+                    <h2>三步完成接入</h2>
+                    <p>注册账号、创建密钥、发起调用，无需复杂配置。</p>
                 </div>
                 <div class="lp-quotes">
                     <article class="lp-quote">
-                        <div class="lp-stars" aria-label="5 星">★★★★★</div>
-                        <blockquote>“接入只花了 20 分钟。原本要维护 5 个平台的 Key 和计费逻辑，现在一个网关全部收口，月底对账也终于清楚了。”</blockquote>
+                        <div class="lp-stars" aria-label="STEP 01">STEP 01</div>
+                        <blockquote>“注册账号后进入控制台，在「API 密钥」页创建独立 Key，可按需设置配额。”</blockquote>
                         <div class="lp-quote-author">
-                            <span class="lp-quote-avatar">李</span>
-                            <div><strong>李明远</strong><span>极客未来 · CTO</span></div>
+                            <span class="lp-quote-avatar">1</span>
+                            <div><strong>创建 API Key</strong><span>支持多 Key 与单独配额管理</span></div>
                         </div>
                     </article>
                     <article class="lp-quote">
-                        <div class="lp-stars" aria-label="5 星">★★★★★</div>
-                        <blockquote>“大促期间上游抖动很频繁，自动切换帮我们扛住了峰值。用量看板能精确到每个模型，运营和研发终于说同一种语言。”</blockquote>
+                        <div class="lp-stars" aria-label="STEP 02">STEP 02</div>
+                        <blockquote>“在「模型与价格」查看全部可用模型与实时单价，按计费方式选择文本、图像、视频或音频模型。”</blockquote>
                         <div class="lp-quote-author">
-                            <span class="lp-quote-avatar">周</span>
-                            <div><strong>周雨桐</strong><span>某电商平台 · 技术负责人</span></div>
+                            <span class="lp-quote-avatar">2</span>
+                            <div><strong>选择模型</strong><span>价格与计费方式透明展示</span></div>
                         </div>
                     </article>
                     <article class="lp-quote">
-                        <div class="lp-stars" aria-label="5 星">★★★★★</div>
-                        <blockquote>“以前最怕模型突然涨价或下线，现在后台可以随时切换通道。对小团队来说，这种确定性比便宜几毛钱更重要。”</blockquote>
+                        <div class="lp-stars" aria-label="STEP 03">STEP 03</div>
+                        <blockquote>“替换 Base URL 和 API Key 即可调用；在线充值后按量扣费，调用日志与流水随时查看。”</blockquote>
                         <div class="lp-quote-author">
-                            <span class="lp-quote-avatar">陈</span>
-                            <div><strong>陈子豪</strong><span>独立开发者 · AI 工具作者</span></div>
+                            <span class="lp-quote-avatar">3</span>
+                            <div><strong>调用与对账</strong><span>每次扣费都有日志和流水记录</span></div>
                         </div>
                     </article>
                 </div>
@@ -1940,43 +1941,43 @@
                 <div class="lp-section-head">
                     <span class="lp-eyebrow">FAQ</span>
                     <h2>开始之前，你可能想知道</h2>
-                    <p>没有找到答案？可以在文档中查看完整说明，或登录后提交工单。</p>
+                    <p>更多接口说明与参数示例，可在接入文档中查看。</p>
                 </div>
                 <div class="lp-faq">
                     <div class="lp-faq-item open">
                         <button class="lp-faq-q" type="button" aria-expanded="true">
-                            一个 API Key 真的可以调用所有模型吗？
+                            一个 API Key 可以调用哪些模型和接口？
                             <span class="lp-faq-icon">+</span>
                         </button>
-                        <div class="lp-faq-a"><p>可以。平台统一封装了 OpenAI 兼容协议，你只需要替换 Base URL 和 API Key，即可在文本、图片、视频、音频等模型之间切换，无需为每个上游单独接入。</p></div>
-                    </div>
-                    <div class="lp-faq-item">
-                        <button class="lp-faq-q" type="button" aria-expanded="false">
-                            上游模型故障时会影响我的业务吗？
-                            <span class="lp-faq-icon">+</span>
-                        </button>
-                        <div class="lp-faq-a"><p>平台会实时探测上游健康度，在超时、限流或异常时按预设策略自动切换到备用通道，并保留完整调用日志，方便定位问题。</p></div>
-                    </div>
-                    <div class="lp-faq-item">
-                        <button class="lp-faq-q" type="button" aria-expanded="false">
-                            计费方式是怎样的？会不会有隐藏费用？
-                            <span class="lp-faq-icon">+</span>
-                        </button>
-                        <div class="lp-faq-a"><p>按实际调用量计费，每个模型的单价在控制台「模型与价格」页透明展示。充值余额实时可用于所有模型，没有额外平台服务费或隐藏扣费。</p></div>
-                    </div>
-                    <div class="lp-faq-item">
-                        <button class="lp-faq-q" type="button" aria-expanded="false">
-                            支持私有化部署或企业采购吗？
-                            <span class="lp-faq-icon">+</span>
-                        </button>
-                        <div class="lp-faq-a"><p>支持。企业版提供专属通道、私有化部署、审计日志与 99.99% SLA，可通过对公合同与发票结算。请通过页面底部联系方式与我们沟通。</p></div>
+                        <div class="lp-faq-a"><p>平台统一提供 OpenAI 兼容接口，支持 <code>/v1/chat/completions</code>、<code>/v1/models</code>、<code>/v1/images/generations</code> 等常用接口，并按模型目录提供视频、音频、向量、重排与工具类模型。具体可用模型与计费方式以控制台「模型与价格」页为准。</p></div>
                     </div>
                     <div class="lp-faq-item">
                         <button class="lp-faq-q" type="button" aria-expanded="false">
                             从其他平台迁移需要改很多代码吗？
                             <span class="lp-faq-icon">+</span>
                         </button>
-                        <div class="lp-faq-a"><p>通常只需要修改 Base URL 和 API Key。请求体、响应格式与 OpenAI 保持一致，现有 SDK 和框架基本可以零改造迁移。</p></div>
+                        <div class="lp-faq-a"><p>通常只需要修改 Base URL 和 API Key。请求体、响应格式与 OpenAI 协议保持一致，现有 OpenAI SDK 与常见框架基本可以零改造迁移。</p></div>
+                    </div>
+                    <div class="lp-faq-item">
+                        <button class="lp-faq-q" type="button" aria-expanded="false">
+                            计费方式是怎样的？会不会有隐藏费用？
+                            <span class="lp-faq-icon">+</span>
+                        </button>
+                        <div class="lp-faq-a"><p>按实际调用量计费：不同模型分别按 Token、按次、按秒、按分钟或按小时计价。每个模型的计费方式与单价在「模型与价格」页透明展示，每次调用都会写入扣费日志，余额不足时会自动拒绝请求，不会产生隐藏费用。</p></div>
+                    </div>
+                    <div class="lp-faq-item">
+                        <button class="lp-faq-q" type="button" aria-expanded="false">
+                            如何充值和管理余额？
+                            <span class="lp-faq-icon">+</span>
+                        </button>
+                        <div class="lp-faq-a"><p>登录用户控制台后，可在充值页面选择在线充值，也可按页面提示联系管理员人工充值。余额变动、调用扣费与管理员调整均会记录在账户流水中，支持分页查询和余额预警设置。</p></div>
+                    </div>
+                    <div class="lp-faq-item">
+                        <button class="lp-faq-q" type="button" aria-expanded="false">
+                            API Key 和账户数据安全吗？
+                            <span class="lp-faq-icon">+</span>
+                        </button>
+                        <div class="lp-faq-a"><p>API Key 采用加密方式存储，支持按 Key 设置配额、单独禁用或删除；控制台登录和敏感操作都有会话校验，后台敏感配置以脱敏形式展示。请妥善保管自己的 API Key，不要写入前端代码或公开仓库。</p></div>
                     </div>
                 </div>
             </div>
@@ -1987,12 +1988,12 @@
             <div class="lp-cta">
                 <div class="lp-cta-inner">
                     <div>
-                        <h2>准备好把 AI 接入生产了吗？</h2>
-                        <p>注册即送试用额度，5 分钟完成第一次调用。无需信用卡，随时可以升级。</p>
+                        <h2>准备好开始调用 AI 模型了吗？</h2>
+                        <p>注册账号即可创建 API Key，在线充值后按量使用，调用日志和扣费明细随时可查。</p>
                     </div>
                     <form class="lp-cta-form" onsubmit="event.preventDefault(); openAuthModal();">
-                        <input type="email" placeholder="输入工作邮箱" aria-label="工作邮箱" required>
-                        <button type="submit">免费开始 →</button>
+                        <input type="email" placeholder="输入邮箱注册" aria-label="邮箱" required>
+                        <button type="submit">立即注册 →</button>
                     </form>
                 </div>
             </div>
@@ -2009,45 +2010,39 @@
                             </span>
                             <span data-brand="footer"></span>
                         </a>
-                        <p>统一的大模型 API 接入、智能路由与用量分析平台，让 AI 能力稳定进入生产环境。</p>
+                        <p>AI 模型 API 中转服务，支持多模型接入、在线充值、按量计费与调用明细查询，让模型调用更简单、用量更清晰。</p>
                         <div class="lp-socials">
-                            <a class="lp-social" href="docs/index.html" target="_blank" rel="noopener" aria-label="GitHub">
-                                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49 0-.24-.01-.87-.01-1.71-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.35 9.35 0 0112 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.6.69.49A10.02 10.02 0 0022 12.25C22 6.58 17.52 2 12 2z"/></svg>
+                            <a class="lp-social" href="docs/index.html" target="_blank" rel="noopener" aria-label="文档">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 006.5 22H20V2H6.5A2.5 2.5 0 004 4.5v15z"/></svg>
                             </a>
-                            <a class="lp-social" href="#" onclick="openAuthModal();return false;" aria-label="X">
-                                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.3l-4.9-6.4L6 22H2.9l7.3-8.3L2 2h6.4l4.4 5.9L18.9 2zm-1.1 18h1.7L8.3 3.9H6.5L17.8 20z"/></svg>
+                            <a class="lp-social" href="#" onclick="openAuthModal();return false;" aria-label="控制台">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                             </a>
-                            <a class="lp-social" href="#" onclick="openAuthModal();return false;" aria-label="微信">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 10.5h.01M13 10.5h.01M4 10.5C4 7.46 6.69 5 10 5s6 2.46 6 5.5S13.31 16 10 16c-.62 0-1.22-.08-1.78-.22L5 17l.9-2.4A5.68 5.68 0 014 10.5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M13 14.5c0-2.49 2.24-4.5 5-4.5s5 2.01 5 4.5-2.24 4.5-5 4.5c-.48 0-.94-.06-1.38-.16L14 20l.72-1.92A4.6 4.6 0 0113 14.5z"/></svg>
+                            <a class="lp-social" href="docs/index.html" target="_blank" rel="noopener" aria-label="在线体验">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             </a>
                         </div>
                     </div>
                     <div class="lp-footer-col">
                         <h4>产品</h4>
-                        <a href="#features">统一模型网关</a>
-                        <a href="#features">智能路由</a>
-                        <a href="#features">实时协作</a>
+                        <a href="#features">统一模型 API</a>
+                        <a href="#features">透明计费</a>
+                        <a href="#productShot">控制台功能</a>
+                        <a href="#features">调用日志</a>
                     </div>
                     <div class="lp-footer-col">
                         <h4>开发者</h4>
                         <a href="docs/index.html" target="_blank" rel="noopener">API 文档</a>
                         <a href="docs/index.html" target="_blank" rel="noopener">快速开始</a>
                         <a href="docs/index.html" target="_blank" rel="noopener">模型列表</a>
-                        <a href="docs/index.html" target="_blank" rel="noopener">状态页</a>
-                    </div>
-                    <div class="lp-footer-col">
-                        <h4>公司</h4>
-                        <a href="#testimonials">客户案例</a>
-                        <a href="#" onclick="openAuthModal();return false;">关于我们</a>
-                        <a href="#" onclick="openAuthModal();return false;">加入我们</a>
-                        <a href="#" onclick="openAuthModal();return false;">联系方式</a>
+                        <a href="docs/index.html" target="_blank" rel="noopener">在线体验</a>
                     </div>
                     <div class="lp-footer-col">
                         <h4>支持</h4>
                         <a href="#faq">常见问题</a>
-                        <a href="docs/index.html" target="_blank" rel="noopener">帮助中心</a>
-                        <a href="#" onclick="openAuthModal();return false;">服务状态</a>
-                        <a href="#" onclick="openAuthModal();return false;">提交工单</a>
+                        <a href="#testimonials">接入流程</a>
+                        <a href="#" onclick="openAuthModal();return false;">登录控制台</a>
+                        <a href="#" onclick="openAuthModal();return false;">注册账号</a>
                     </div>
                 </div>
                 <div class="lp-footer-bottom">
