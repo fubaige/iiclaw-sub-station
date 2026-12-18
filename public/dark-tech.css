@@ -1655,6 +1655,8 @@ body {
     border-color: var(--dt-border) !important;
     color: var(--dt-text) !important;
 }
+#dashboardView .uc-key-name { color: var(--dt-text) !important; }
+#dashboardView .uc-key-name.is-empty { color: var(--dt-muted) !important; }
 #dashboardView .mh-page-card .mh-top,
 #dashboardView .mh-page-card .mh-desc,
 #dashboardView .mh-page-card .mh-legend,
@@ -1788,6 +1790,10 @@ body {
 #authModal label, #passwordModal label, #alertModal label, #rechargeModal label, #createKeyModal label { color: #C6C8CD !important; }
 #authModal .bg-slate-50, #authModal .bg-slate-100, #createKeyModal .bg-slate-50 { background: #141519 !important; }
 #authModal .border-slate-200, #createKeyModal .border-slate-200 { border-color: var(--dt-border) !important; }
+#createKeyModal .uc-btn-secondary { background: #17181C !important; color: var(--dt-text) !important; border-color: var(--dt-border) !important; }
+#createKeyModal .uc-btn-secondary:hover { background: #1D1E22 !important; border-color: #3A3B41 !important; }
+#createKeyModal .key-code-hint { color: var(--dt-muted) !important; }
+#createKeyModal .key-code-hint.error { color: #F87171 !important; }
 #authModal .text-slate-900, #authModal .text-slate-700, #authModal .text-slate-600, #authModal .text-slate-500 { color: var(--dt-muted) !important; }
 
 /* 登录/注册切换、提示 toast */

@@ -15,6 +15,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const sqlite3 = require('sqlite3');
 const { open } = require('sqlite');
 const bcrypt = require('bcryptjs');
@@ -119,7 +120,8 @@ CREATE TABLE IF NOT EXISTS api_keys (
     apiKeyEnc   TEXT,
     keyPrefix   TEXT,
     label       TEXT DEFAULT '',
-    lastUsedAt  INTEGER DEFAULT 0
+    lastUsedAt  INTEGER DEFAULT 0,
+    createdAt   INTEGER DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS api_logs (
@@ -218,6 +220,7 @@ const ALTERS = [
     ['api_keys', 'keyPrefix TEXT'],
     ['api_keys', 'label TEXT DEFAULT ""'],
     ['api_keys', 'lastUsedAt INTEGER DEFAULT 0'],
+    ['api_keys', 'createdAt INTEGER DEFAULT 0'],
     ['api_logs', 'station_id TEXT DEFAULT ""'],
     ['api_logs', 'station_request_id TEXT DEFAULT ""'],
     ['api_logs', 'station_user_ref TEXT DEFAULT ""'],
@@ -370,6 +373,7 @@ async function getConfigs(group = null) {
 // Users / API keys
 // ─────────────────────────────────────────────────────────────
 
+// 保存验证码
 async function saveVerificationCode(email, code) {
     const expiresAt = now() + 5 * 60 * 1000;
     await run(
@@ -377,6 +381,62 @@ async function saveVerificationCode(email, code) {
          ON CONFLICT(email) DO UPDATE SET code = excluded.code, expiresAt = excluded.expiresAt`,
         [email, code, expiresAt]
     );
+}
+
+// ================= API Key 创建邮箱验证码（2026-12-18 新增） =================
+//   - 与注册验证码隔离：verifications.email 使用 "apikey:<userId>" 命名空间键，互不覆盖
+//   - 5 分钟有效；验证通过后立即删除（一次性）；连续输错 5 次作废
+const API_KEY_VERIFY_PREFIX = 'apikey:';
+const API_KEY_VERIFY_TTL_MS = 5 * 60 * 1000;
+const API_KEY_VERIFY_MAX_ATTEMPTS = 5;
+const _apiKeyVerifyAttempts = new Map();
+
+function _apiKeyVerifyKey(userId) {
+    return API_KEY_VERIFY_PREFIX + String(userId || '').trim().toLowerCase();
+}
+
+async function saveApiKeyVerificationCode(userId, code) {
+    const key = _apiKeyVerifyKey(userId);
+    const expiresAt = now() + API_KEY_VERIFY_TTL_MS;
+    await run(
+        `INSERT INTO verifications (email, code, expiresAt) VALUES (?, ?, ?)
+         ON CONFLICT(email) DO UPDATE SET code = excluded.code, expiresAt = excluded.expiresAt`,
+        [key, code, expiresAt]
+    );
+    _apiKeyVerifyAttempts.delete(key);
+}
+
+async function deleteApiKeyVerificationCode(userId) {
+    const key = _apiKeyVerifyKey(userId);
+    _apiKeyVerifyAttempts.delete(key);
+    try { await run('DELETE FROM verifications WHERE email = ?', [key]); } catch (_) {}
+}
+
+async function verifyApiKeyVerificationCode(userId, code) {
+    const key = _apiKeyVerifyKey(userId);
+    const record = await get('SELECT * FROM verifications WHERE email = ?', [key]);
+    if (!record) {
+        _apiKeyVerifyAttempts.delete(key);
+        return { ok: false, error: '验证码错误或已过期，请重新获取' };
+    }
+    if (now() > Number(record.expiresAt || 0)) {
+        await deleteApiKeyVerificationCode(userId);
+        return { ok: false, error: '验证码已过期，请重新获取' };
+    }
+    const a = Buffer.from(String(record.code));
+    const b = Buffer.from(String(code == null ? '' : code));
+    const matched = a.length === b.length && crypto.timingSafeEqual(a, b);
+    if (!matched) {
+        const attempts = (_apiKeyVerifyAttempts.get(key) || 0) + 1;
+        if (attempts >= API_KEY_VERIFY_MAX_ATTEMPTS) {
+            await deleteApiKeyVerificationCode(userId);
+            return { ok: false, error: '验证码错误次数过多，请重新获取' };
+        }
+        _apiKeyVerifyAttempts.set(key, attempts);
+        return { ok: false, error: '邮箱验证码错误' };
+    }
+    await deleteApiKeyVerificationCode(userId);
+    return { ok: true };
 }
 
 async function registerNewUser(email, password, code) {
@@ -460,7 +520,7 @@ async function getUserProfile(userId) {
     );
     if (!user) return null;
     const keys = await all(
-        `SELECT apiKey, apiKeyHash, apiKeyEnc, keyPrefix, label, quota, used, lastUsedAt
+        `SELECT apiKey, apiKeyHash, apiKeyEnc, keyPrefix, label, quota, used, lastUsedAt, createdAt
            FROM api_keys WHERE userId = ? ORDER BY rowid DESC`,
         [userId]
     );
@@ -476,6 +536,7 @@ async function getUserProfile(userId) {
             quota: k.quota,
             used: k.used,
             lastUsedAt: Number(k.lastUsedAt || 0),
+            createdAt: Number(k.createdAt || 0),
         };
     });
     return user;
@@ -487,9 +548,9 @@ async function generateNewApiKey(userId, quota = null, label = '') {
     const enc = keyCrypto.encrypt(newKey);
     const prefix = keyCrypto.keyPrefix(newKey);
     await run(
-        `INSERT INTO api_keys (apiKey, apiKeyHash, apiKeyEnc, keyPrefix, label, userId, quota, used, lastUsedAt)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0)`,
-        [hash, hash, enc, prefix, label, userId, quota]
+        `INSERT INTO api_keys (apiKey, apiKeyHash, apiKeyEnc, keyPrefix, label, userId, quota, used, lastUsedAt, createdAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?)`,
+        [hash, hash, enc, prefix, label, userId, quota, Date.now()]
     );
     return newKey;
 }
@@ -517,7 +578,13 @@ async function getUserRecord(userKey) {
         try { await run('UPDATE api_keys SET lastUsedAt = ? WHERE apiKeyHash = ?', [now(), hash]); } catch (_) {}
         return row;
     }
-    row = await get(`${base} WHERE a.apiKey = ?`, [userKey]);
+    // 2026-12-18 修复「密钥自哈希漂移」：仅未完成安全迁移的行（apiKeyHash 为空）才允许明文兜底，
+    //   且排除 64 位 sha256 哈希值，防止把已迁移行 apiKey 列中的哈希当明文再次哈希
+    const isSha256Hex = /^[0-9a-f]{64}$/i.test(String(userKey));
+    row = isSha256Hex ? null : await get(
+        `${base} WHERE a.apiKey = ? AND (a.apiKeyHash IS NULL OR a.apiKeyHash = '')`,
+        [userKey]
+    );
     if (row) {
         (async () => {
             try {
@@ -1614,6 +1681,7 @@ module.exports = {
     get, all, run, exec, tx,
     loadConfigFromDB, setConfig, getConfigs,
     saveVerificationCode, registerNewUser, verifyUserPassword, updateUserPassword,
+    saveApiKeyVerificationCode, deleteApiKeyVerificationCode, verifyApiKeyVerificationCode,
     getUserProfile, generateNewApiKey, deleteApiKey, getUserRecord, getUserById, getUserBalance,
     verifyAdminPassword, setAdminPassword,
     listUsers, getUserDetail, adjustUserBalance, setUserDisabled, resetUserPassword, setUserPricingExempt, deleteUser,

@@ -505,6 +505,28 @@
 
         /* API Key 行 — 移动端专用的操作区 + 卡片化 */
         .uc-key-quota-mobile { display: none; }
+        /* 密钥创建时间列 */
+        .uc-key-created {
+            font-family: ui-monospace, "JetBrains Mono", monospace;
+            font-size: 12px;
+            line-height: 1.4;
+            color: #475569;
+            white-space: nowrap;
+        }
+        /* 密钥名称列（显示在 API Key 前面） */
+        .uc-key-name {
+            display: inline-block;
+            max-width: 180px;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.4;
+            color: #0f172a;
+            word-break: break-all;
+        }
+        .uc-key-name.is-empty {
+            font-weight: 400;
+            color: #94a3b8;
+        }
         .uc-key-actions {
             display: inline-flex;
             align-items: stretch;
@@ -589,6 +611,14 @@
         .uc-btn-ghost:hover { background:#f1f5f9; color:#0f172a; }
         .uc-btn-sm { padding:6px 10px; font-size:12px; }
         .uc-btn:disabled { opacity:.5; cursor:not-allowed; pointer-events:none; }
+
+        /* 创建 API 密钥：邮箱验证码行（2026-12-18 新增） */
+        #createKeyModal .key-code-row { display:flex; gap:8px; align-items:center; }
+        #createKeyModal .key-code-row .uc-input { flex:1 1 auto; min-width:0; }
+        #createKeyModal .key-code-row .uc-btn { flex:0 0 auto; height:38px; }
+        #createKeyModal .key-code-hint { font-size:12px; line-height:1.5; color:#94a3b8; margin-top:6px; word-break:break-all; }
+        #createKeyModal .key-code-hint.error { color:#ef4444; }
+        #createKeyModal button[type="submit"]:disabled { opacity:.55; cursor:not-allowed; }
 
         /* Empty state */
         .uc-empty { text-align:center; padding:56px 24px; color:#64748b; }
@@ -1282,6 +1312,24 @@
 
             /* 移动端隐藏中间那列额度（信息已搬到 key 下方） */
             .uc-table-mobile-cards .uc-key-quota-cell { display: none !important; }
+            /* 创建时间列：移动端以标签行展示在 key 下方 */
+            .uc-table-mobile-cards .uc-key-created-cell {
+                display: flex !important;
+                border-bottom: 1px dashed #f1f5f9;
+                padding: 4px 0 !important;
+            }
+            .uc-table-mobile-cards .uc-key-created-cell .uc-key-created { white-space: normal; }
+            /* 名称列：移动端以标签行展示在最前面 */
+            .uc-table-mobile-cards .uc-key-name-cell {
+                display: flex !important;
+                border-bottom: 1px dashed #f1f5f9;
+                padding: 4px 0 !important;
+            }
+            .uc-table-mobile-cards .uc-key-name-cell .uc-key-name {
+                max-width: none;
+                text-align: right;
+                white-space: normal;
+            }
 
             /* 操作列：变成 3 列一行 */
             .uc-table-mobile-cards .uc-key-actions-cell {
@@ -1412,8 +1460,8 @@
             }
         }
     </style>
-    <link href="dark-tech.css?v=20261213a" rel="stylesheet">
-    <link href="console-theme.css?v=20261214a" rel="stylesheet">
+    <link href="dark-tech.css?v=20261218a" rel="stylesheet">
+    <link href="console-theme.css?v=20261218a" rel="stylesheet">
 </head>
 <body class="font-sans relative min-h-screen antialiased">
 
@@ -1552,11 +1600,23 @@
                 <button onclick="closeCreateKeyModal()" class="text-slate-400 hover:text-slate-600 focus:outline-none text-2xl leading-none transition-colors">&times;</button>
             </div>
             <form onsubmit="submitCreateKey(event)">
-                <div class="mb-6">
+                <div class="mb-5">
+                    <label for="newKeyName" class="block text-sm mb-1.5 text-slate-600 font-medium">密钥名称</label>
+                    <input type="text" id="newKeyName" maxlength="40" autocomplete="off" class="w-full border border-slate-200 px-4 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 bg-slate-50 focus:bg-white transition-all" placeholder="例如：生产环境、测试脚本（选填）">
+                </div>
+                <div class="mb-5">
                     <label class="block text-sm mb-1.5 text-slate-600 font-medium">分配额度 (元)</label>
                     <input type="number" id="newKeyQuota" min="0" step="0.01" class="w-full border border-slate-200 px-4 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 bg-slate-50 focus:bg-white transition-all" placeholder="留空表示不设上限">
                 </div>
-                <button type="submit" class="w-full bg-blue-600 text-white py-2.5 rounded-lg text-sm hover:bg-blue-700 transition-all font-medium shadow-sm">确认创建</button>
+                <div class="mb-5">
+                    <label for="newKeyEmailCode" class="block text-sm mb-1.5 text-slate-600 font-medium">邮箱验证码</label>
+                    <div class="key-code-row">
+                        <input type="text" id="newKeyEmailCode" class="uc-input mono" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入 6 位验证码">
+                        <button type="button" id="sendKeyCodeBtn" onclick="sendCreateKeyCode()" class="uc-btn uc-btn-secondary uc-btn-sm">获取验证码</button>
+                    </div>
+                    <p id="newKeyEmailHint" class="key-code-hint">验证码将发送至当前账号绑定的邮箱，5 分钟内有效</p>
+                </div>
+                <button type="submit" id="newKeySubmitBtn" class="w-full bg-blue-600 text-white py-2.5 rounded-lg text-sm hover:bg-blue-700 transition-all font-medium shadow-sm">确认创建</button>
             </form>
         </div>
     </div>
@@ -2402,7 +2462,9 @@
                                 <table class="w-full text-left text-sm border-collapse">
                                     <thead>
                                         <tr class="bg-slate-50 border-b border-slate-200">
+                                            <th class="py-3 px-5 text-sm font-medium text-slate-600">名称</th>
                                             <th class="py-3 px-5 text-sm font-medium text-slate-600">API Key</th>
+                                            <th class="py-3 px-5 text-sm font-medium text-slate-600">创建时间</th>
                                             <th class="py-3 px-5 text-sm font-medium text-slate-600">额度 (已用 / 总计)</th>
                                             <th class="py-3 px-5 text-sm font-medium text-slate-600 w-40">操作</th>
                                         </tr>
@@ -3194,7 +3256,7 @@ const editResponse = await fetch('https://{{BASE_HOST}}/v1/texpress/image/edit',
         </button>
     </nav>
 
-    <script src="app.js?v=20261128a"></script>
+    <script src="app.js?v=20261218a"></script>
     <script src="theme.js?v=20261214a"></script>
     <script src="landing-ui.js?v=20261213a"></script>
 

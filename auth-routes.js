@@ -14,6 +14,7 @@ const svgCaptcha = require('svg-captcha');
 const {
     verifyUserPassword, saveVerificationCode, registerNewUser, getUserProfile,
     generateNewApiKey, updateUserPassword, deleteApiKey,
+    saveApiKeyVerificationCode, deleteApiKeyVerificationCode, verifyApiKeyVerificationCode,
     createOrder, getOrder, completeOrder, loadConfigFromDB,
     saveBalanceAlert, getBalanceAlertByUserId, deleteBalanceAlert,
     getUserById, getUserBillingPaginated, getUserLogsPaginated, getUserDashboardStats,
@@ -143,15 +144,74 @@ router.get('/user/info', async (req, res) => {
     res.json(profile);
 });
 
+// ================= API Key 创建：邮箱验证码（2026-12-18 新增） =================
+//   - 发送验证码：仅发送到当前登录账号绑定的邮箱（userId 即邮箱），不接受前端指定邮箱
+//   - 60 秒冷却，防邮件轰炸；验证码 5 分钟有效、一次性使用
+const apiKeyCodeCooldown = new Map();
+const API_KEY_CODE_COOLDOWN_MS = 60 * 1000;
+
+router.post('/user/keys/send-code', async (req, res) => {
+    const userId = req.userId;
+    const email = normalizeEmail(userId);
+    if (!email || !isValidEmail(email)) {
+        return res.status(400).json({ error: '当前账号未绑定有效邮箱，无法发送验证码' });
+    }
+
+    const lastSentAt = apiKeyCodeCooldown.get(userId) || 0;
+    const waitMs = lastSentAt + API_KEY_CODE_COOLDOWN_MS - Date.now();
+    if (waitMs > 0) {
+        return res.status(429).json({ error: `发送过于频繁，请 ${Math.ceil(waitMs / 1000)} 秒后再试` });
+    }
+
+    try {
+        if (!(await isMailConfigured())) {
+            return res.status(500).json({ error: '管理员尚未配置 SMTP 邮件通道' });
+        }
+        const code = String(crypto.randomInt(100000, 1000000));
+        await saveApiKeyVerificationCode(userId, code);
+        const fromName = await loadConfigFromDB('smtp_from_name', '');
+        const subject = `${fromName ? fromName + ' ' : ''}API 密钥创建验证码`;
+        const text = `您的 API 密钥创建验证码是：${code}。5 分钟内有效。\n如非本人操作，请忽略本邮件，并注意保护账号安全。`;
+        await sendEmail(email, subject, text, { isHtml: false });
+        const sentAt = Date.now();
+        apiKeyCodeCooldown.set(userId, sentAt);
+        const cleanupTimer = setTimeout(() => {
+            if (apiKeyCodeCooldown.get(userId) === sentAt) apiKeyCodeCooldown.delete(userId);
+        }, API_KEY_CODE_COOLDOWN_MS + 1000);
+        if (cleanupTimer.unref) cleanupTimer.unref();
+        res.json({ success: true, email });
+    } catch (err) {
+        console.error('[/api/user/keys/send-code] 发信失败', err);
+        try { await deleteApiKeyVerificationCode(userId); } catch (_) {}
+        res.status(500).json({ error: '验证码发送失败，请稍后重试' });
+    }
+});
+
 router.post('/user/keys', async (req, res) => {
     const userId = req.userId;
-    const { quota, label } = req.body || {};
+    const { quota, label, code } = req.body || {};
     const parsedQuota = (quota === '' || quota === undefined || quota === null) ? null : parseFloat(quota);
     if (parsedQuota !== null && (!isFinite(parsedQuota) || parsedQuota <= 0 || parsedQuota > 1e9)) {
         return res.status(400).json({ error: '配额必须为大于 0 的数字' });
     }
+
+    // 邮箱验证码校验：未填写或校验失败一律拒绝创建
+    const verifyCode = String(code == null ? '' : code).trim();
+    if (!/^\d{6}$/.test(verifyCode)) {
+        return res.status(400).json({ error: '请输入 6 位邮箱验证码' });
+    }
     try {
-        const apiKey = await generateNewApiKey(userId, parsedQuota, String(label || '').slice(0, 80));
+        const check = await verifyApiKeyVerificationCode(userId, verifyCode);
+        if (!check.ok) {
+            return res.status(400).json({ error: check.error || '邮箱验证码校验失败' });
+        }
+    } catch (err) {
+        console.error('[/user/keys] 验证码校验失败', err);
+        return res.status(500).json({ error: '验证码校验失败，请稍后重试' });
+    }
+
+    try {
+        const apiKey = await generateNewApiKey(userId, parsedQuota, String(label || '').trim().slice(0, 80));
         res.json({ apiKey });
     } catch (err) {
         console.error('[user/keys] 生成失败', err);

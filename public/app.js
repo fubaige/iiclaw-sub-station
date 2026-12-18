@@ -48,7 +48,8 @@ const MODEL_NAME_DISPLAY_MAP = {
     'MiniMax-H3-DMC': 'MiniMax-H3-DMC',
     // MAGI-2（2026-11-28 新增；2026-12-17 上游完整替换为 airandian.com）
     'MAGI-2': 'MAGI-2',
-    // 即梦 5.5 / 5.0 Pro（星霸AI图片模型；2026-12-06：jimeng-5.0 → jimeng-5.5）
+    // 即梦 5.5 / 5.0 Pro（2026-12-18：即梦 5.5 统一模型名称为 doubao-seedream-5-5，迁移至字节跳动AI）
+    'doubao-seedream-5-5': '即梦 5.5',
     'jimeng-5.5': '即梦 5.5',
     'jimeng-5.0-pro': '即梦 5.0 Pro',
 };
@@ -571,8 +572,8 @@ async function fetchModels() {
         // ★ 2026-11-16：字节跳动AI Seedream 5.0 生图（按 1K/2K 展示 元/张 最终价）
         // ★ 2026-12-06：星霸AI 即梦 5.5 / 5.0 Pro 也按分辨率 + 输入图展示
         const seedreamImageModels = new Set([
-            'doubao-seedream-5-0-pro', 'doubao-seedream-5-0-flash',
-            'jimeng-5.5', 'jimeng-5.0-pro',
+            'doubao-seedream-5-0-pro', 'doubao-seedream-5-0-flash', 'doubao-seedream-5-5',
+            'jimeng-5.0-pro',
         ]);
 
         // ── 公开表格（首页，表格行）──────────────────────────
@@ -1602,6 +1603,28 @@ function renderRecentBillingRow(r, symbol) {
     `;
 }
 
+// API Key 脱敏展示：保留前缀 sk- 与首尾少量字符，中间段用 * 替代
+//   - 复制按钮仍复制完整明文（data-copy-key 传原始 k.apiKey），仅页面展示脱敏
+function maskApiKeyForDisplay(apiKey) {
+    const s = String(apiKey || '');
+    if (!s) return '';
+    if (s.length <= 12) return s.slice(0, 2) + '****' + s.slice(-2);
+    const headLen = s.startsWith('sk-') ? 11 : 6;   // sk- + 前 8 位
+    const tailLen = 8;
+    const middleLen = Math.max(4, s.length - headLen - tailLen);
+    return s.slice(0, headLen) + '*'.repeat(middleLen) + s.slice(-tailLen);
+}
+
+// 创建时间展示（毫秒时间戳 → YYYY-MM-DD HH:mm:ss；未知返回 ''）
+function formatKeyCreatedAt(ts) {
+    const n = Number(ts || 0);
+    if (!n) return '';
+    const d = new Date(n);
+    if (isNaN(d.getTime())) return '';
+    const p = (x) => String(x).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
 // 渲染 API Key
 function renderApiKeys(keys) {
     const tbody = document.getElementById('apiKeyList');
@@ -1628,10 +1651,17 @@ function renderApiKeys(keys) {
             `;
         }
 
+        const maskedKey = maskApiKeyForDisplay(k.apiKey);
+        const createdAtText = formatKeyCreatedAt(k.createdAt);
+        const keyName = String(k.label || '').trim();
+
         tbody.innerHTML += `
             <tr class="hover:bg-blue-50/50 transition-colors">
+                <td data-label="名称" class="py-4 px-5 text-sm uc-key-name-cell">
+                    <span class="uc-key-name${keyName ? '' : ' is-empty'}" title="${escapeHtml(keyName)}">${keyName ? escapeHtml(keyName) : '—'}</span>
+                </td>
                 <td data-label="API Key" class="py-4 px-5 font-mono text-sm text-slate-700 bg-slate-50/50 break-all uc-key-cell">
-                    <span class="uc-key-value">${escapeHtml(k.apiKey)}</span>
+                    <span class="uc-key-value">${escapeHtml(maskedKey)}</span>
                     <div class="uc-key-quota-mobile">
                         <div class="flex items-center justify-between gap-2 mt-1.5">
                             <span class="font-medium text-slate-600">${quotaText}</span>
@@ -1639,13 +1669,16 @@ function renderApiKeys(keys) {
                         ${progressHtml}
                     </div>
                 </td>
+                <td data-label="创建时间" class="py-4 px-5 text-sm uc-key-created-cell">
+                    <span class="uc-key-created">${createdAtText ? escapeHtml(createdAtText) : '—'}</span>
+                </td>
                 <td data-label="额度" class="py-4 px-5 text-sm uc-key-quota-cell">
                     <span class="font-medium text-slate-600">${quotaText}</span>
                     ${progressHtml}
                 </td>
                 <td data-label="操作" class="py-4 px-5 uc-key-actions-cell">
                     <div class="uc-key-actions">
-                        <button data-copy-key="${escapeHtml(k.apiKey)}" class="uc-key-btn uc-key-btn-copy" title="复制">
+                        <button data-copy-key="${escapeHtml(k.apiKey)}" class="uc-key-btn uc-key-btn-copy" title="复制完整密钥">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
                             <span>${t('btn_copy')}</span>
                         </button>
@@ -1669,18 +1702,135 @@ function renderApiKeys(keys) {
     tbody.querySelectorAll('[data-del-key]').forEach(btn => btn.addEventListener('click', () => removeApiKey(btn.dataset.delKey)));
 }
 
+// ────────── 创建 API 密钥：邮箱验证码（2026-12-18 新增） ──────────
+let _keyCodeTimer = null;
+let _keyCodeSeconds = 0;
+
+function _keyCodeHint(text, isError) {
+    const el = document.getElementById('newKeyEmailHint');
+    if (!el) return;
+    el.textContent = text;
+    el.classList.toggle('error', !!isError);
+}
+
+function _keyCodeResetSendBtn() {
+    const btn = document.getElementById('sendKeyCodeBtn');
+    if (!btn) return;
+    btn.disabled = false;
+    btn.textContent = '获取验证码';
+}
+
+function _keyCodeStartCountdown(seconds) {
+    const btn = document.getElementById('sendKeyCodeBtn');
+    if (!btn) return;
+    if (_keyCodeTimer) { clearInterval(_keyCodeTimer); _keyCodeTimer = null; }
+    _keyCodeSeconds = seconds;
+    btn.disabled = true;
+    btn.textContent = `${_keyCodeSeconds}s 后重发`;
+    _keyCodeTimer = setInterval(() => {
+        _keyCodeSeconds -= 1;
+        if (_keyCodeSeconds <= 0) {
+            clearInterval(_keyCodeTimer);
+            _keyCodeTimer = null;
+            _keyCodeResetSendBtn();
+            return;
+        }
+        btn.textContent = `${_keyCodeSeconds}s 后重发`;
+    }, 1000);
+}
+
 function openCreateKeyModal() {
     document.getElementById('createKeyModal').classList.remove('hidden');
+    const nameEl = document.getElementById('newKeyName');
+    if (nameEl) { nameEl.value = ''; nameEl.focus(); }
     document.getElementById('newKeyQuota').value = ''; // 默认留空无限制
+    const codeEl = document.getElementById('newKeyEmailCode');
+    if (codeEl) { codeEl.value = ''; if (!nameEl) codeEl.focus(); }
+    const email = currentUser || '';
+    _keyCodeHint(email ? `验证码将发送至 ${email}，5 分钟内有效` : '验证码将发送至当前账号绑定的邮箱，5 分钟内有效', false);
+    // 倒计时未结束时保留发送按钮的禁用状态
+    if (_keyCodeSeconds > 0 && _keyCodeTimer) {
+        const btn = document.getElementById('sendKeyCodeBtn');
+        if (btn) { btn.disabled = true; btn.textContent = `${_keyCodeSeconds}s 后重发`; }
+    } else {
+        _keyCodeResetSendBtn();
+    }
 }
 
 function closeCreateKeyModal() {
     document.getElementById('createKeyModal').classList.add('hidden');
 }
 
+async function sendCreateKeyCode() {
+    const btn = document.getElementById('sendKeyCodeBtn');
+    if (!btn || btn.disabled) return;
+    btn.disabled = true;
+    btn.textContent = '发送中...';
+    try {
+        const res = await fetch(`${API_BASE}/user/keys/send-code`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+        });
+        let data = {};
+        try { data = await res.json(); } catch (_) {}
+        if (!res.ok) {
+            const raw = data && data.error;
+            const msg = (raw && (raw.message || raw)) || '验证码发送失败，请稍后重试';
+            const text = typeof msg === 'string' ? msg : '验证码发送失败，请稍后重试';
+            _keyCodeResetSendBtn();
+            if (res.status === 429) {
+                // 冷却中：按服务端提示的秒数继续倒计时
+                const m = text.match(/(\d+)\s*秒/);
+                _keyCodeStartCountdown(m ? Math.min(60, Math.max(1, parseInt(m[1], 10))) : 60);
+            }
+            _keyCodeHint(text, true);
+            showToast(text);
+            return;
+        }
+        const sentEmail = (data && data.email) || currentUser || '';
+        _keyCodeHint(sentEmail ? `验证码已发送至 ${sentEmail}，5 分钟内有效` : '验证码已发送，5 分钟内有效', false);
+        showToast('验证码已发送，请查收邮箱');
+        _keyCodeStartCountdown(60);
+        const codeEl = document.getElementById('newKeyEmailCode');
+        if (codeEl) codeEl.focus();
+    } catch (err) {
+        _keyCodeResetSendBtn();
+        _keyCodeHint('网络异常，验证码发送失败', true);
+        showToast(t('msg_err_network'));
+    }
+}
+
+// 仅刷新 API Key 列表（不切换页签、不跳回仪表盘）
+async function refreshApiKeysOnly() {
+    if (!currentUser) return;
+    try {
+        const res = await fetch(`${API_BASE}/user/info?userId=${encodeURIComponent(currentUser)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.keys)) {
+            renderApiKeys(data.keys);
+            const keysStatEl = document.getElementById('ucStatKeys');
+            if (keysStatEl) keysStatEl.textContent = data.keys.length.toLocaleString();
+        }
+    } catch (_) {}
+}
+
 async function submitCreateKey(e) {
     e.preventDefault();
+    const nameEl = document.getElementById('newKeyName');
+    const labelVal = String((nameEl && nameEl.value) || '').trim().slice(0, 40);
     const quotaVal = document.getElementById('newKeyQuota').value;
+    const codeEl = document.getElementById('newKeyEmailCode');
+    const codeVal = String((codeEl && codeEl.value) || '').trim();
+    if (!/^\d{6}$/.test(codeVal)) {
+        _keyCodeHint('请输入 6 位邮箱验证码', true);
+        showToast('请输入 6 位邮箱验证码');
+        if (codeEl) codeEl.focus();
+        return;
+    }
+    const submitBtn = document.getElementById('newKeySubmitBtn');
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '创建中...'; }
 
     try {
         const res = await fetch(`${API_BASE}/user/keys`, {
@@ -1688,18 +1838,31 @@ async function submitCreateKey(e) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 userId: currentUser,
-                quota: quotaVal // 若为空字符串，则后端解析为 null
+                quota: quotaVal, // 若为空字符串，则后端解析为 null
+                label: labelVal,
+                code: codeVal
             })
         });
+        let data = {};
+        try { data = await res.json(); } catch (_) {}
         if (res.ok) {
+            if (codeEl) codeEl.value = '';
+            if (nameEl) nameEl.value = '';
             closeCreateKeyModal();
             showToast("密钥生成成功");
-            loadDashboard();
+            // 停留在当前页面，仅刷新密钥列表（不跳转到仪表盘）
+            await refreshApiKeysOnly();
         } else {
-            showToast('创建失败，请重试');
+            const raw = data && data.error;
+            const msg = (raw && (raw.message || raw)) || '创建失败，请重试';
+            const text = typeof msg === 'string' ? msg : '创建失败，请重试';
+            _keyCodeHint(text, true);
+            showToast(text);
         }
     } catch (err) {
         showToast(t('msg_err_network'));
+    } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '确认创建'; }
     }
 }
 
@@ -1713,7 +1876,7 @@ async function removeApiKey(apiKey) {
         });
         if (res.ok) {
             showToast(t('msg_del_success'));
-            loadDashboard();
+            await refreshApiKeysOnly();
         } else {
             showToast(t('msg_del_fail'));
         }

@@ -370,6 +370,8 @@ html[data-theme="light"] body.uc-console-active #dashboardView .uc-table-mobile-
     border-color: var(--dt-border) !important;
     color: #0F172A !important;
 }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-key-name { color: #0F172A !important; }
+html[data-theme="light"] body.uc-console-active #dashboardView .uc-key-name.is-empty { color: #94A3B8 !important; }
 html[data-theme="light"] body.uc-console-active #dashboardView .uc-stat {
     background: #FFFFFF !important;
     border-color: var(--dt-border) !important;
@@ -531,6 +533,10 @@ html[data-theme="light"] body.uc-console-active #authModal .bg-slate-100,
 html[data-theme="light"] body.uc-console-active #createKeyModal .bg-slate-50 { background: #F8FAFC !important; }
 html[data-theme="light"] body.uc-console-active #authModal .border-slate-200,
 html[data-theme="light"] body.uc-console-active #createKeyModal .border-slate-200 { border-color: #E2E8F0 !important; }
+html[data-theme="light"] body.uc-console-active #createKeyModal .uc-btn-secondary { background: #FFFFFF !important; color: #0F172A !important; border-color: var(--dt-border) !important; }
+html[data-theme="light"] body.uc-console-active #createKeyModal .uc-btn-secondary:hover { background: #F1F5F9 !important; }
+html[data-theme="light"] body.uc-console-active #createKeyModal .key-code-hint { color: #64748B !important; }
+html[data-theme="light"] body.uc-console-active #createKeyModal .key-code-hint.error { color: #EF4444 !important; }
 html[data-theme="light"] body.uc-console-active #toastContainer > div {
     background: #FFFFFF !important;
     border: 1px solid var(--dt-border) !important;
