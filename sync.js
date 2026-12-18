@@ -34,6 +34,8 @@ let _catalogRunning = false;
 let _docsRunning = false;
 let _versionChecking = false;
 let _docsVersionChecking = false;
+let _notifyRunning = false;
+let _notifyLastAttempt = 0;
 const DEFAULT_DOCS_FILES = ['index.html', 'playground.js', 'playground.css', 'dark-tech-docs.css'];
 
 async function fetchJson(url, headers) {
@@ -325,6 +327,44 @@ async function syncDocsNow(opts = {}) {
 }
 
 /**
+ * Pull system notifications published on the master.
+ * Cached in system_configs.station_notifications for the user console API.
+ */
+async function syncNotificationsNow() {
+    if (_notifyRunning) return { skipped: true };
+    // Avoid request storms when the master is unreachable (max one attempt / 4s).
+    if (Date.now() - _notifyLastAttempt < 4000) return { skipped: true };
+    _notifyLastAttempt = Date.now();
+    _notifyRunning = true;
+    try {
+        const cfg = await getMasterCreds(true);
+        const masterBase = cfg.baseUrl.replace(/\/+$/, '');
+        const data = await fetchJson(`${masterBase}/station/v1/notifications`, {
+            Authorization: `Bearer ${cfg.apiKey}`,
+        });
+        const raw = (data && Array.isArray(data.notifications)) ? data.notifications : [];
+        const list = raw
+            .filter(n => n && typeof n === 'object' && n.id)
+            .map(n => ({
+                id: String(n.id),
+                title: String(n.title || '').slice(0, 200),
+                content: String(n.content || '').slice(0, 5000),
+                createdAt: Number(n.createdAt || 0),
+            }))
+            .sort((a, b) => b.createdAt - a.createdAt)
+            .slice(0, 50);
+        const latest = list[0] || null;
+        const version = String((data && data.version) || (latest ? `${latest.id}:${latest.createdAt}` : ''));
+        await db.setConfig('station_notifications', JSON.stringify(list), 'json');
+        await db.setConfig('station_notifications_version', version, 'string');
+        await db.setConfig('station_notifications_at', String(Date.now()), 'string');
+        return { count: list.length, version };
+    } finally {
+        _notifyRunning = false;
+    }
+}
+
+/**
  * 轻量轮询主站文档版本；主站文档/静态资源有更新时自动全量同步。
  */
 async function syncDocsIfChanged() {
@@ -390,6 +430,11 @@ function startStationSync() {
         if (!cfg.configured) return;
         syncUsageNow().catch(() => {});
     };
+    const runNotify = async () => {
+        const cfg = await masterClient.getConfig();
+        if (!cfg.configured) return;
+        syncNotificationsNow().catch(() => {});
+    };
     const runCatalogCheck = async () => {
         const cfg = await masterClient.getConfig();
         if (!cfg.configured) return;
@@ -407,6 +452,7 @@ function startStationSync() {
         runUsage();
         runCatalogCheck();
         runDocsCheck();
+        runNotify();
     }, 5000);
 
     const usageTimer = setInterval(runUsage, interval);
@@ -414,14 +460,17 @@ function startStationSync() {
     const docsCheckTimer = setInterval(runDocsCheck, catalogCheckMs);
     const catalogTimer = setInterval(runCatalog, 5 * 60 * 1000);
     const docsTimer = setInterval(runDocs, 6 * 60 * 60 * 1000);
+    const notifyInterval = Math.max(2000, Number(env('STATION_NOTIFY_INTERVAL_MS', '10000')) || 10000);
+    const notifyTimer = setInterval(runNotify, notifyInterval);
 
     if (usageTimer.unref) usageTimer.unref();
     if (catalogCheckTimer.unref) catalogCheckTimer.unref();
     if (docsCheckTimer.unref) docsCheckTimer.unref();
     if (catalogTimer.unref) catalogTimer.unref();
     if (docsTimer.unref) docsTimer.unref();
+    if (notifyTimer.unref) notifyTimer.unref();
 
-    console.log(`[sync] started (usage every ${interval}ms, auto check every ${catalogCheckMs}ms, catalog fallback every 5min, docs every 6h)`);
+    console.log(`[sync] started (usage every ${interval}ms, auto check every ${catalogCheckMs}ms, notifications every ${notifyInterval}ms, catalog fallback every 5min, docs every 6h)`);
 }
 
-module.exports = { startStationSync, syncUsageNow, syncCatalogNow, syncCatalogIfChanged, syncDocsNow, syncDocsIfChanged, injectDocsSanitizer };
+module.exports = { startStationSync, syncUsageNow, syncCatalogNow, syncCatalogIfChanged, syncDocsNow, syncDocsIfChanged, syncNotificationsNow, injectDocsSanitizer };

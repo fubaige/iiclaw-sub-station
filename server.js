@@ -24,7 +24,7 @@ const playgroundRoutes = require('./playground-routes');
 const adminRoutes = require('./admin');
 const proxy = require('./proxy');
 const { consoleModels, openAiModels } = require('./models');
-const { startStationSync } = require('./sync');
+const { startStationSync, syncNotificationsNow } = require('./sync');
 const requireUserSession = require('./lib/require-user-session');
 
 const app = express();
@@ -246,6 +246,33 @@ app.get('/api/models/list', async (req, res) => {
         res.json({ models: await consoleModels(uid) });
     } catch (e) {
         res.status(500).json({ error: e.message });
+    }
+});
+
+// ── System notifications (synced from master) ──────────────
+app.get('/api/notifications', async (req, res) => {
+    try {
+        const lastAt = Number(await db.loadConfigFromDB('station_notifications_at', '0')) || 0;
+        if (Date.now() - lastAt > 5000) {
+            // Refresh near real-time; failures fall back to cached list.
+            // First read waits at most 2.5s so a cold cache can return fresh data quickly.
+            const p = syncNotificationsNow().catch(() => {});
+            if (!lastAt) {
+                await Promise.race([p, new Promise(r => setTimeout(r, 2500))]);
+            }
+        }
+        let list = [];
+        try {
+            const raw = await db.loadConfigFromDB('station_notifications', '[]');
+            list = JSON.parse(raw || '[]');
+        } catch (_) { list = []; }
+        if (!Array.isArray(list)) list = [];
+        const latest = list[0] || null;
+        const version = String(await db.loadConfigFromDB('station_notifications_version', '') || (latest ? `${latest.id}:${latest.createdAt}` : ''));
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({ ok: true, version, notifications: list });
+    } catch (e) {
+        res.status(500).json({ error: { message: '加载系统通知失败', type: 'server_error' } });
     }
 });
 

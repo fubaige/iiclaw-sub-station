@@ -1421,6 +1421,10 @@ async function loadDashboard() {
 
             // 登录完成 / 页面刷新后：若存在未确认到账的充值订单，立即主动对账
             resumePendingRecharge();
+
+            // 加载主站同步的系统通知（有新通知时自动弹窗）
+            fetchSystemNotices();
+            startSystemNoticePolling();
         } else {
             logout();
         }
@@ -3684,3 +3688,121 @@ logout = function () {
     if (nb) nb.classList.remove('hidden');
     ucCloseUserMenu();
 };
+
+// ═══════════════════════════════════════════════════════════
+//  系统通知（主站发布 → 分站用户控制台自动弹窗）
+//  - 关闭弹窗后记录已读通知 ID；只有出现新的通知 ID 才会再次自动弹窗
+//  - 点击铃铛可随时手动查看全部通知
+// ═══════════════════════════════════════════════════════════
+const SYSTEM_NOTICE_SEEN_KEY = 'sub_notice_seen_ids_v1';
+let _systemNotices = [];
+let _systemNoticeLoading = false;
+let _systemNoticePollTimer = null;
+
+function _getSeenNoticeIds() {
+    try {
+        const raw = localStorage.getItem(SYSTEM_NOTICE_SEEN_KEY) || '[]';
+        const arr = JSON.parse(raw);
+        return new Set(Array.isArray(arr) ? arr.map(String) : []);
+    } catch (_) { return new Set(); }
+}
+function _markNoticesSeen(list) {
+    try {
+        const seen = _getSeenNoticeIds();
+        (list || _systemNotices || []).forEach(n => { if (n && n.id) seen.add(String(n.id)); });
+        const arr = Array.from(seen).slice(-200);
+        localStorage.setItem(SYSTEM_NOTICE_SEEN_KEY, JSON.stringify(arr));
+    } catch (_) {}
+}
+function refreshNoticeBadge(list) {
+    const dot = document.getElementById('ucNoticeDot');
+    if (!dot) return;
+    const seen = _getSeenNoticeIds();
+    const unread = (list || []).filter(n => n && n.id && !seen.has(String(n.id))).length;
+    if (unread > 0) {
+        dot.textContent = unread > 99 ? '99+' : String(unread);
+        dot.style.display = '';
+    } else {
+        dot.textContent = '0';
+        dot.style.display = 'none';
+    }
+    const btn = document.getElementById('ucNoticeBtn');
+    if (btn) btn.title = unread > 0 ? `系统通知（${unread} 条未读）` : '系统通知';
+}
+function _isSystemNoticeModalOpen() {
+    const modal = document.getElementById('systemNoticeModal');
+    return !!(modal && modal.style.display !== 'none' && modal.style.display !== '');
+}
+function renderSystemNotices(list, auto) {
+    const modal = document.getElementById('systemNoticeModal');
+    const listEl = document.getElementById('systemNoticeList');
+    const subEl = document.getElementById('systemNoticeModalSub');
+    if (!modal || !listEl) return;
+    const seen = _getSeenNoticeIds();
+    const notices = Array.isArray(list) ? list : [];
+    const unseen = notices.filter(n => n && n.id && !seen.has(String(n.id))).length;
+    if (subEl) subEl.textContent = auto && unseen > 0 ? `有 ${unseen} 条新的系统通知` : `共 ${notices.length} 条通知`;
+    if (!notices.length) {
+        listEl.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:24px 0;font-size:13px;">暂无系统通知</div>';
+    } else {
+        listEl.innerHTML = notices.map(n => {
+            const isNew = n && n.id && !seen.has(String(n.id));
+            const time = Number(n.createdAt || 0) > 0 ? new Date(Number(n.createdAt)).toLocaleString('zh-CN', { hour12: false }) : '';
+            return `<div style="border:1px solid ${isNew ? '#bfdbfe' : '#e2e8f0'};background:${isNew ? '#eff6ff' : '#f8fafc'};border-radius:12px;padding:14px 16px;">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                    <b style="font-size:14px;color:#0f172a;word-break:break-word;">${escapeHtml(n.title || '系统通知')}</b>
+                    ${isNew ? '<span style="font-size:10px;font-weight:700;color:#fff;background:#3b82f6;border-radius:999px;padding:2px 7px;">新</span>' : ''}
+                    <span style="margin-left:auto;font-size:11px;color:#94a3b8;white-space:nowrap;">${escapeHtml(time)}</span>
+                </div>
+                <div style="font-size:13px;line-height:1.75;color:#334155;white-space:pre-wrap;word-break:break-word;">${escapeHtml(n.content || '')}</div>
+            </div>`;
+        }).join('');
+    }
+    modal.style.display = 'flex';
+    modal.classList.add('show');
+}
+function closeSystemNotices() {
+    // 关闭后记录当前全部通知为已读，下次有新通知发送前不再自动弹窗
+    _markNoticesSeen(_systemNotices);
+    refreshNoticeBadge(_systemNotices);
+    const modal = document.getElementById('systemNoticeModal');
+    if (modal) {
+        modal.style.display = 'none';
+        modal.classList.remove('show');
+    }
+}
+async function fetchSystemNotices() {
+    if (_systemNoticeLoading) return;
+    _systemNoticeLoading = true;
+    try {
+        const res = await fetch('/api/notifications', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = (data && Array.isArray(data.notifications)) ? data.notifications : [];
+        _systemNotices = list;
+        refreshNoticeBadge(list);
+        if (!list.length) return;
+        const seen = _getSeenNoticeIds();
+        const hasNew = list.some(n => n && n.id && !seen.has(String(n.id)));
+        if (hasNew && !_isSystemNoticeModalOpen()) {
+            renderSystemNotices(list, true);
+        }
+    } catch (_) {
+        // Silently ignore network errors; keep cached UI state.
+    } finally {
+        _systemNoticeLoading = false;
+    }
+}
+async function openSystemNotices() {
+    await fetchSystemNotices();
+    renderSystemNotices(_systemNotices, false);
+}
+function startSystemNoticePolling() {
+    if (_systemNoticePollTimer) return;
+    _systemNoticePollTimer = setInterval(() => {
+        if (currentUser && document.visibilityState !== 'hidden') fetchSystemNotices();
+    }, 15000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && currentUser) fetchSystemNotices();
+    });
+}
