@@ -370,23 +370,31 @@ async function buildMasterStatus() {
         apiKey: '',
         keyPrefix: cfg.keyPrefix,
         stationId: cfg.stationId,
+        // Current sub-station usable balance (presented to the sub admin as 分站余额).
+        // Master account identity / raw account object is intentionally NOT exposed.
+        balance: 0,
         error: '',
     };
     if (!cfg.configured) {
-        out.error = '尚未配置主站 API 密钥';
+        out.error = '尚未配置接入密钥';
         return out;
     }
     try {
         const { data, cfg: c2 } = await masterClient.testConnection({ persist: true });
         out.ok = true;
         out.stationId = (data.station && data.station.id) || c2.stationId || out.stationId;
-        out.station = data.station || null;
-        out.account = data.account || null;
+        out.station = data.station ? {
+            id: data.station.id || '',
+            name: data.station.name || '',
+            domain: data.station.domain || '',
+            status: Number(data.station.status || 1),
+        } : null;
+        out.balance = Number((data.account && data.account.balance) || 0);
         out.models = data.models || null;
         out.protocolVersion = data.protocol_version || 1;
     } catch (e) {
         out.ok = false;
-        out.error = e.message || '连接主站失败';
+        out.error = e.message || '连接上游失败';
     }
     return out;
 }

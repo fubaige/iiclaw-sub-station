@@ -372,33 +372,32 @@
         <!-- Online Recharge (master balance) -->
         <section class="page" data-page="recharge">
           <div class="page-head">
-            <div><h1>在线充值</h1><p>为主站账户充值，直接对接主站微信支付接口</p></div>
+            <div><h1>在线充值</h1><p>充值当前分站余额，支付成功后自动到账</p></div>
             <div class="page-actions"><button class="btn btn-ghost" id="masterRechargeRefreshBtn"><svg class="icon"><use href="#i-refresh"/></svg>刷新</button></div>
           </div>
           <div class="card">
             <div class="card-head">
-              <div><h2>主站账户</h2><p>分站调用主站接口时从该账户扣费，支付成功后自动到账</p></div>
+              <div><h2>当前分站余额</h2><p>分站调用模型时从该余额扣费，支付成功后自动到账</p></div>
               <span class="pill" id="mrConnPill">检测中...</span>
             </div>
             <div class="master-recharge-body">
               <div class="master-recharge-left">
                 <div class="master-balance-row">
                   <div>
-                    <span class="muted small">主站账户余额</span>
+                    <span class="muted small">当前分站余额</span>
                     <div class="master-balance" id="mrBalance">¥0.00</div>
                   </div>
                   <div class="master-account-meta">
                     <span>分站：<b id="mrStationName">-</b></span>
-                    <span>账户：<code id="mrOwner">-</code></span>
                     <span>密钥：<code id="mrKeyPrefix">-</code></span>
                   </div>
                 </div>
                 <div id="mrUnconfiguredTip" class="notice hidden" style="margin:12px 0 0;">
-                  主站尚未完成对接，请先前往
+                  尚未完成对接，请先前往
                   <button type="button" class="link-btn" data-goto="config">系统配置</button>
-                  填写主站 API 密钥，或到
+                  填写接入密钥，或到
                   <button type="button" class="link-btn" data-goto="apikeys">创建API密钥</button>
-                  向主站申请。
+                  申请。
                 </div>
                 <div class="master-recharge-form">
                   <label>充值金额（元）</label>
@@ -413,7 +412,7 @@
                     <input id="mrAmount" class="input" type="number" min="0.01" step="0.01" value="100" placeholder="请输入充值金额">
                     <button class="btn btn-primary" id="mrCreateBtn"><svg class="icon"><use href="#i-cart"/></svg>生成微信支付二维码</button>
                   </div>
-                  <p class="muted small" style="margin:8px 0 0;">微信支付由主站统一收款并自动入账，充值明细会同步记录到主站后台。</p>
+                  <p class="muted small" style="margin:8px 0 0;">微信支付成功后自动入账到当前分站余额，充值明细可在下方查看。</p>
                 </div>
               </div>
               <div class="master-recharge-right">
@@ -444,7 +443,7 @@
             </div>
           </div>
           <div class="card" style="margin-top:16px;">
-            <div class="card-head"><div><h2>最近充值记录</h2><p>通过主站微信支付完成的充值明细</p></div></div>
+            <div class="card-head"><div><h2>最近充值记录</h2><p>分站余额充值明细</p></div></div>
             <div class="table-wrap">
               <table class="table">
                 <thead><tr><th>时间</th><th>订单号</th><th class="right">金额</th><th>状态</th><th>微信交易号</th><th>到账时间</th></tr></thead>
@@ -480,7 +479,7 @@
             </div>
           </div>
           <div class="card" style="margin-top:16px;">
-            <div class="card-head"><div><h2>对接状态</h2><p>主站账户、模型目录与同步连接情况</p></div></div>
+            <div class="card-head"><div><h2>对接状态</h2><p>分站接入、模型目录与同步连接情况</p></div></div>
             <div class="master-status-grid" id="apiKeyStatusGrid"></div>
           </div>
         </section>

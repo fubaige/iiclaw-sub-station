@@ -920,10 +920,9 @@
       else { pill.textContent = '对接失败'; pill.className = 'pill demo'; pill.title = status.error || ''; }
     }
     const balanceEl = $('#mrBalance');
-    if (balanceEl) balanceEl.textContent = status.ok ? money(status.account && status.account.balance, 4) : '¥0.00';
+    if (balanceEl) balanceEl.textContent = status.ok ? money(status.balance, 4) : '¥0.00';
     const setText = (sel, text) => { const el = $(sel); if (el) el.textContent = text || '-'; };
     setText('#mrStationName', status.station && status.station.name);
-    setText('#mrOwner', status.account && status.account.userId);
     setText('#mrKeyPrefix', status.keyPrefix || (status.apiKey ? String(status.apiKey).slice(0, 12) + '…' : '-'));
     const tip = $('#mrUnconfiguredTip');
     if (tip) tip.classList.toggle('hidden', !!status.ok);
@@ -939,8 +938,7 @@
       ['主站地址', status.baseUrl || '-'],
       ['分站名称', (status.station && status.station.name) || '-'],
       ['分站 ID', status.stationId || '-'],
-      ['归属账户', (status.account && status.account.userId) || '-'],
-      ['账户余额', status.ok ? money(status.account && status.account.balance, 4) : '-'],
+      ['当前分站余额', status.ok ? money(status.balance, 4) : '-'],
       ['可用模型', status.models && status.models.count != null ? num(status.models.count) + ' 个' : '-'],
       ['密钥前缀', status.keyPrefix || '-'],
     ];
@@ -1084,7 +1082,7 @@
       if (st === 'success') {
         stopRechargePolling();
         markMasterRechargePaid();
-        toast('充值成功，主站账户余额已到账', 'ok');
+        toast('充值成功，分站余额已到账', 'ok');
         loadMasterStatus().catch(() => {});
         loadMasterRechargeRecords();
       } else if (st === 'closed') {
@@ -1181,7 +1179,7 @@
     const ms = state.masterStatus;
     if (!ms) { box.textContent = '正在读取对接状态...'; return; }
     if (ms.ok) {
-      box.innerHTML = `已对接成功 · 主站账户余额 <b>${money(ms.account && ms.account.balance, 4)}</b> · 模型 ${num((ms.models && ms.models.count) || 0)} 个`;
+      box.innerHTML = `已对接成功 · 模型 ${num((ms.models && ms.models.count) || 0)} 个`;
     } else if (ms.configured) {
       box.textContent = '对接失败：' + (ms.error || '请检查主站地址与 API 密钥');
     } else {

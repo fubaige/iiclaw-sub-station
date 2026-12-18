@@ -662,18 +662,30 @@ async function getEndpoints() {
 }
 
 async function getModelPricing(modelAlias) {
+    const key = String(modelAlias == null ? '' : modelAlias).trim();
+    if (!key) return null;
     const endpoints = await getEndpoints();
-    const ep = endpoints.find(e => e && e.alias === modelAlias);
+    // Master usage rows may carry the raw upstream model name while local
+    // endpoints store the public alias (and vice versa), so match all of them.
+    const keyLower = key.toLowerCase();
+    const ep = endpoints.find(e => {
+        if (!e) return false;
+        const alias = String(e.alias || '').trim().toLowerCase();
+        const model = String(e.model || '').trim().toLowerCase();
+        const raw = String(e.rawModel || '').trim().toLowerCase();
+        return alias === keyLower || model === keyLower || raw === keyLower;
+    });
     if (!ep) return null;
-    const modelExempt = Number(ep.fixedCostExempt || 0) === 1;
+    // 分站加价完全由分站后台的 fixedCost 决定，不随主站 fixedCostExempt 归零，
+    // 否则会出现「前端展示价含分站加价、实际结算未加分站加价」的不一致。
     return {
         basePrice: Number(ep.basePrice || 0),
-        fixedCost: modelExempt ? 0 : Number(ep.fixedCost || 0),
+        fixedCost: Number(ep.fixedCost || 0),
         prepaidCost: Number(ep.prepaidCost || 0),
         pricingType: String(ep.pricingType || ''),
         inputPrice: Number(ep.inputPrice || 0),
         outputPrice: Number(ep.outputPrice || 0),
-        fixedCostExempt: modelExempt ? 1 : 0,
+        fixedCostExempt: Number(ep.fixedCostExempt || 0) === 1 ? 1 : 0,
         isEmbedding: !!(ep.isEmbedding || ep.category === 'embedding'),
         // 向量 / 重排等按输入 tokens 计费的模型：加价作用于输入 tokens。
         // 普通文本对话模型则只作用于输出 tokens。
@@ -867,11 +879,16 @@ async function applyStationUsage(payload = {}) {
     if (!user) return { ok: false, reason: 'user_not_found' };
 
     let addon = 0;
-    if (Number(user.pricingExempt || 0) !== 1 && masterCost > 0) {
+    // 仅在模型调用成功且用户未开加价豁免时计算分站加价。
+    // 不要求 masterCost > 0：主站成本为 0（免费/活动模型/主站豁免）时，分站仍可按自己的加价收费。
+    if (status === 'success' && Number(user.pricingExempt || 0) !== 1) {
         try {
-            const pricing = await getModelPricing(model);
-            const modelExempt = !!(pricing && Number(pricing.fixedCostExempt || 0) === 1);
-            const fixed = modelExempt ? 0 : Number((pricing && pricing.fixedCost) || 0);
+            let pricing = await getModelPricing(model);
+            if (!pricing && log.model && log.model !== model) {
+                pricing = await getModelPricing(log.model);
+            }
+            // 分站加价以本地 fixedCost 为准（不因主站 fixedCostExempt 归零）
+            const fixed = Number((pricing && pricing.fixedCost) || 0);
             const type = String((pricing && pricing.pricingType) || '').toLowerCase();
             if (fixed > 0) {
                 if (type === 'token' || type === 'per_token') {
