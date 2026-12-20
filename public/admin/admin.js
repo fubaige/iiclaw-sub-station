@@ -810,9 +810,9 @@
     if (c === 'audio' || c === 'music') return 'audio';
     return 'other';
   }
-  // 2026-12-19：与主站一致的预扣口径判定
-  //   - 文本对话 token 模型（无按分辨率/分档/生图定价）与画质增强 eh-*：沿用主站同步的固定预扣成本 prepaidCost
-  //   - 其余模型：按 (基础价（已含主站加价）+ 分站加价) × 本次计费数量 动态校验余额
+  // 2026-12-19：预扣口径判定
+  //   - 文本对话 token 模型（无按分辨率/分档/生图定价）与画质增强 eh-*：沿用固定预扣成本 prepaidCost
+  //   - 其余模型：按 (基础价 + 分站加价) × 本次计费数量 动态校验余额
   function isFixedPrepaidModel(m) {
     const a = String((m && m.alias) || '').toLowerCase();
     if (a.startsWith('eh-')) return true;
@@ -864,20 +864,20 @@
     return `动态校验：(${money(m.displayPrice, 4)} + ${money(addon, 4)}) × 计费数量（${unit}）`;
   }
   function prepaidPreviewTitle(m) {
-    if (isFixedPrepaidModel(m)) return '由主站自动同步的固定预扣成本（仅文本对话 token 模型 / 画质增强保留固定门槛）';
+    if (isFixedPrepaidModel(m)) return '提交前固定余额门槛（仅文本对话 token 模型 / 画质增强保留固定门槛）';
     if (m && m.resolutionPricing && Array.isArray(m.resolutionPricing.rows) && m.resolutionPricing.rows.length) {
       if (String(m.pricingType || '').toLowerCase() === 'per_token' || String(m.pricingType || '').toLowerCase() === 'token') {
-        return '按「火山引擎价格 / 字节跳动AI价格」页各分辨率黄色预扣金额（元/秒，已含主站加价）+ 分站加价换算（元/秒）× 计费秒数动态校验余额（计费秒数 = 生成秒数 + 参考视频总秒数；无参考视频时仅生成秒数）';
+        return '按所选分辨率每秒价（基础价 + 分站加价）× 计费秒数动态校验余额（计费秒数 = 生成秒数 + 参考视频总秒数；无参考视频时仅生成秒数）';
       }
-      return '按所选分辨率每秒价（基础价（已含主站加价）+ 分站加价）× 输出秒数动态校验余额；happywan / PixVerse 有参考视频时改按「参考视频实测秒数 × 含视频每秒价」校验（不再叠加输出秒）；wan3.0 仅按输出秒数';
+      return '按所选分辨率每秒价（基础价 + 分站加价）× 输出秒数动态校验余额；happywan / PixVerse 有参考视频时改按「参考视频实测秒数 × 含视频每秒价」校验（不再叠加输出秒）；wan3.0 仅按输出秒数';
     }
     if (m && m.seedreamPricing && Array.isArray(m.seedreamPricing.rows) && m.seedreamPricing.rows.length) {
-      return '按所选分辨率每张价（基础价（已含主站加价）+ 分站加价）× 张数（及计费输入图）动态校验余额';
+      return '按所选分辨率每张价（基础价 + 分站加价）× 张数（及计费输入图）动态校验余额';
     }
     if (m && m.tierPricing && Array.isArray(m.tierPricing.rows) && m.tierPricing.rows.length) {
-      return '按所选时长/模式的档位总价（基础价（已含主站加价）+ 分站加价）动态校验余额';
+      return '按所选时长/模式的档位总价（基础价 + 分站加价）动态校验余额';
     }
-    return '按 (基础价（已含主站加价）+ 分站加价) × 本次计费数量动态校验余额';
+    return '按 (基础价 + 分站加价) × 本次计费数量动态校验余额';
   }
   function pricingDetailHtml(m) {
     const lines = [];
@@ -887,7 +887,6 @@
       const op = dp.offpeak || {};
       if (pk.input != null) lines.push(`高峰：输入 ¥${Number(pk.input).toFixed(2)} / 输出 ¥${Number(pk.output || 0).toFixed(2)} / 缓存命中 ¥${Number(pk.inputCached || 0).toFixed(3)}（元/M tokens）`);
       if (op.input != null) lines.push(`空闲：输入 ¥${Number(op.input).toFixed(2)} / 输出 ¥${Number(op.output || 0).toFixed(2)} / 缓存命中 ¥${Number(op.inputCached || 0).toFixed(3)}（元/M tokens）`);
-      if (dp.addon != null) lines.push(`输出加价：¥${Number(dp.addon).toFixed(2)} / M tokens`);
     }
     if (m.seedreamPricing && Array.isArray(m.seedreamPricing.rows) && m.seedreamPricing.rows.length) {
       lines.push('分辨率价：' + m.seedreamPricing.rows.map(r => `${r.label} ¥${Number(r.total || 0).toFixed(4)}/张`).join(' · '));
@@ -907,14 +906,8 @@
       }).join(' · '));
       if (m.pricingType === 'per_token') {
         const r0 = m.resolutionPricing.rows.find(r => r.unitPrice != null);
-        if (r0) lines.push(`按 tokens 计费：单价 ¥${Number(r0.unitPrice).toFixed(2)}/百万tokens × 每秒 ${Number(r0.tokensPerSecond || 0).toFixed(0)} tokens ÷ 100万` + (r0.addonPerSecond != null ? ` + 分辨率加价 ¥${Number(r0.addonPerSecond).toFixed(4)}/秒` : ''));
+        if (r0) lines.push(`按 tokens 计费：单价 ¥${Number(r0.unitPrice).toFixed(2)}/百万tokens × 每秒 ${Number(r0.tokensPerSecond || 0).toFixed(0)} tokens ÷ 100万`);
       }
-    }
-    if (m.note) lines.push(m.note);
-    if (isFixedPrepaidModel(m)) {
-      lines.push(`预扣成本 ¥${Number(m.prepaidCost || 0).toFixed(4)}（提交前固定余额门槛；在模型计费页按主站同步值参考）`);
-    } else {
-      lines.push('预扣校验：按 (基础价 + 分站加价) × 本次计费数量动态计算（happywan / PixVerse 有参考视频时按 参考实测秒 × 含视频每秒价；wan3.0 仅按输出秒；sd-* / rd-* 计费秒数 = 生成秒数 + 参考视频总秒数），余额不足直接拒绝提交');
     }
     if (!lines.length) return '';
     return `<div class="model-price-detail">${lines.map(x => `<div>${esc(x)}</div>`).join('')}</div>`;
@@ -966,21 +959,17 @@
         <div class="model-fields">
           <div class="model-field">
             <label>计费方式</label>
-            <div class="readonly" title="由主站自动同步">${esc(pricingTypeLabel(m.pricingType))}</div>
+            <div class="readonly" title="自动同步">${esc(pricingTypeLabel(m.pricingType))}</div>
           </div>
           <div class="model-field">
             <label>基础价</label>
-            <div class="readonly mono price-value" title="${esc(priceText(m))}（由主站自动同步）">${esc(priceText(m))}</div>
+            <div class="readonly mono price-value" title="${esc(priceText(m))}">${esc(priceText(m))}</div>
           </div>
           <div class="model-field">
             <label>分站加价 <em>${esc(markupUnit(m))}</em></label>
             <div class="markup-wrap">
               <input class="markup" data-alias="${esc(m.alias)}" type="number" min="0" step="0.0001" value="${Number(m.fixedCost || 0).toFixed(4)}">
             </div>
-          </div>
-          <div class="model-field">
-            <label>预扣成本</label>
-            <div class="readonly mono" title="${esc(prepaidPreviewTitle(m))}">${esc(prepaidPreviewHtml(m))}</div>
           </div>
         </div>
         ${pricingDetailHtml(m)}
