@@ -11,6 +11,8 @@
 - 仓库地址：<https://github.com/fubaige/iiclaw-sub-station>
 - 问题反馈：<https://github.com/fubaige/iiclaw-sub-station/issues>
 - 分站演示：<https://sub.iiclaw.cn>
+<img width="1912" height="914" alt="Snipaste_12-20_13-02-33" src="https://github.com/user-attachments/assets/a9480c2d-b473-43eb-adfa-983b562377e0" />
+<img width="1912" height="914" alt="Snipaste_12-20_13-02-11" src="https://github.com/user-attachments/assets/5bb89542-63c7-4eb4-ae75-2c2d2068a515" />
 
 > 本项目只包含分站功能，不包含任何上游渠道适配器、主站管理、主站数据库或上游 Key。
 
@@ -291,7 +293,8 @@ pm2 start sub-station
 - 请遵守所在地区法律法规以及上游服务条款，不得用于违法违规用途。
 
 ## 交流微信号：
-<img width="860" height="1087" alt="a1732d5dcbd20738dc6943be697685a9" src="https://github.com/user-attachments/assets/99dd9f11-8efa-4b6d-8936-a79afcc218a9" />
+<img width="300" height="379" alt="微信图片_20261220125911_743_164" src="https://github.com/user-attachments/assets/b6fbd70f-d9cd-40a0-aa9a-4272128a6e35" />
+
 
 ## 许可证
 
