@@ -11,8 +11,12 @@
 - 仓库地址：<https://github.com/fubaige/iiclaw-sub-station>
 - 问题反馈：<https://github.com/fubaige/iiclaw-sub-station/issues>
 - 分站演示：<https://sub.iiclaw.cn>
-<img width="1912" height="914" alt="Snipaste_12-20_13-02-33" src="https://github.com/user-attachments/assets/a9480c2d-b473-43eb-adfa-983b562377e0" />
-<img width="1912" height="914" alt="Snipaste_12-20_13-02-11" src="https://github.com/user-attachments/assets/5bb89542-63c7-4eb4-ae75-2c2d2068a515" />
+
+<img width="900" height="430" alt="Snipaste_12-20_13-02-33" src="https://github.com/user-attachments/assets/b300019a-dac9-462d-9d0d-aba9651b1bdd" />
+
+<img width="900" height="430" alt="Snipaste_12-20_13-02-11" src="https://github.com/user-attachments/assets/59ead8df-c23a-46fd-8a64-6d6be17398be" />
+
+<img width="900" height="430" alt="Snipaste_12-20_13-04-01" src="https://github.com/user-attachments/assets/40612574-6ae7-4322-804b-ba3cca647ffe" />
 
 > 本项目只包含分站功能，不包含任何上游渠道适配器、主站管理、主站数据库或上游 Key。
 
