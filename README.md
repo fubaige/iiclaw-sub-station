@@ -290,6 +290,9 @@ pm2 start sub-station
 - 生产环境请使用 HTTPS，并设置强随机 `ADMIN_PASSWORD`。
 - 请遵守所在地区法律法规以及上游服务条款，不得用于违法违规用途。
 
+## 交流微信号：
+<img width="860" height="1087" alt="a1732d5dcbd20738dc6943be697685a9" src="https://github.com/user-attachments/assets/99dd9f11-8efa-4b6d-8936-a79afcc218a9" />
+
 ## 许可证
 
 [MIT](./LICENSE) © 2026 fubaige
