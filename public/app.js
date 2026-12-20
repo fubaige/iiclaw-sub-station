@@ -48,10 +48,11 @@ const MODEL_NAME_DISPLAY_MAP = {
     'MiniMax-H3-DMC': 'MiniMax-H3-DMC',
     // MAGI-2（2026-11-28 新增；2026-12-17 上游完整替换为 airandian.com）
     'MAGI-2': 'MAGI-2',
-    // 即梦 5.5 / 5.0 Pro（2026-12-18：即梦 5.5 统一模型名称为 doubao-seedream-5-5，迁移至字节跳动AI）
-    'doubao-seedream-5-5': '即梦 5.5',
-    'jimeng-5.5': '即梦 5.5',
-    'jimeng-5.0-pro': '即梦 5.0 Pro',
+    // PixVerse V7 视频生成（2026-12-19 新增，字节跳动AI/airandian 上游）
+    'pixverse-video-v7-y': 'PixVerse V7',
+    // Seedream 5.5 / 即梦 5.5（2026-12-18：统一模型名称为 doubao-seedream-5-5，迁移至字节跳动AI）
+    'doubao-seedream-5-5': 'Seedream 5.5',
+    'jimeng-5.5': 'Seedream 5.5',
 };
 // 反向映射：前台传入友好名称 → 后台原始名称（用于 API 调用）
 const MODEL_NAME_TO_RAW = {
@@ -565,15 +566,16 @@ async function fetchModels() {
         const perTokenModels = new Set(['per_token', 'token']);
         const doubaoVideoModels = new Set(['sd-2.0-fast', 'sd-2.0-full', 'sd-2.0-mini', 'sd-2.5', 'video-SD-human']);
         // ★ 2026-11-13：字节跳动AI模型（rd-*）与豆包视频同结构展示（按分辨率区分不含/含视频每秒价）
-        const randianVideoModels = new Set(['rd-2.0-fast', 'rd-2.0-full', 'rd-2.0-mini', 'rd-2.5', 'rd-2.5-flash']);
+        const randianVideoModels = new Set(['rd-2.0-fast', 'rd-2.0-full', 'rd-2.0-mini', 'rd-2.5', 'rd-2.5-flash', 'rd-2.6', 'rd-2.6-flash']);
         // ★ 2026-12-10：特价版api happywan 三款同样按分辨率展示（480P/720P/1080P，prime 含参考视频价）
         const happywanVideoModels = new Set(['happywan', 'happywan-deal', 'happywan-prime']);
-        const doubaoStyleVideoModels = new Set([...doubaoVideoModels, ...randianVideoModels, ...happywanVideoModels, 'image-human', 'wan3.0-video-prime', 'wan3.0-video']);
+        // ★ 2026-12-19：PixVerse V7（pixverse-video-v7-y）按分辨率展示（480P/720P/1080P/2K）
+        const pixverseVideoModels = new Set(['pixverse-video-v7-y']);
+        const doubaoStyleVideoModels = new Set([...doubaoVideoModels, ...randianVideoModels, ...happywanVideoModels, ...pixverseVideoModels, 'image-human', 'wan3.0-video-prime', 'wan3.0-video']);
         // ★ 2026-11-16：字节跳动AI Seedream 5.0 生图（按 1K/2K 展示 元/张 最终价）
         // ★ 2026-12-06：星霸AI 即梦 5.5 / 5.0 Pro 也按分辨率 + 输入图展示
         const seedreamImageModels = new Set([
             'doubao-seedream-5-0-pro', 'doubao-seedream-5-0-flash', 'doubao-seedream-5-5',
-            'jimeng-5.0-pro',
         ]);
 
         // ── 公开表格（首页，表格行）──────────────────────────
@@ -787,6 +789,7 @@ async function fetchModels() {
                 const badgeLabel = isDoubaoVideo ? (m.alias === 'video-SD-human' ? '数字人视频'
                     : randianVideoModels.has(m.alias) ? '字节跳动Seedance'
                     : happywanVideoModels.has(m.alias) ? '特价版api'
+                    : pixverseVideoModels.has(m.alias) ? 'PixVerse'
                     : '豆包视频')
                     : (m.tierPricing && Array.isArray(m.tierPricing.rows) && m.tierPricing.rows.length) ? '分档计费'
                     : isRhPersecMode ? '按秒'
@@ -1574,6 +1577,8 @@ function renderRecentBillingRow(r, symbol) {
     let badge;
     if (r.type === 'recharge') {
         badge = `<span class="uc-badge uc-badge-success">在线充值</span>`;
+    } else if (r.type === 'refund') {
+        badge = `<span class="uc-badge uc-badge-success">任务失败退费</span>`;
     } else if (r.type === 'adjust') {
         badge = `<span class="uc-badge uc-badge-info">管理员调整</span>`;
     } else {
@@ -1585,7 +1590,7 @@ function renderRecentBillingRow(r, symbol) {
     if (r.type === 'recharge') {
         desc = r.transaction_id ? `微信交易号 ${String(r.transaction_id).slice(-10)}` : (r.description || '微信支付充值');
     } else {
-        desc = r.description || (r.type === 'adjust' ? '管理员调整余额' : 'API 调用扣费');
+        desc = r.description || (r.type === 'adjust' ? '管理员调整余额' : (r.type === 'refund' ? '任务失败自动退费' : 'API 调用扣费'));
     }
 
     const operator = r.operator ? ` · ${r.operator === 'admin' ? '管理员' : r.operator}` : '';

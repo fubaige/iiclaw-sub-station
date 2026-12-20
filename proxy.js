@@ -14,6 +14,7 @@ const crypto = require('crypto');
 const { URL } = require('url');
 const db = require('./db');
 const masterClient = require('./master-client');
+const prepaidCalc = require('./lib/station-prepaid-calc');
 
 const MAX_JSON_BYTES = Number(process.env.STATION_PROXY_JSON_MAX || 100 * 1024 * 1024);
 
@@ -99,10 +100,12 @@ module.exports = function createStationProxy() {
         let bodyBuf = null;
         let model = '';
         let taskParams = '';
+        let parsedBody = null;
         if (isWrite && isJson) {
             try {
                 bodyBuf = await readBody(req, MAX_JSON_BYTES);
                 const parsed = JSON.parse(bodyBuf.toString('utf8') || '{}');
+                parsedBody = parsed;
                 model = String(parsed.model || '');
                 const params = {
                     prompt: parsed.prompt || '',
@@ -129,6 +132,42 @@ module.exports = function createStationProxy() {
                     });
                 }
             } catch (_) {}
+        }
+
+        // 2026-12-19：提交前预扣校验（与主站逻辑一致）
+        //   - 文本对话 token 模型 / eh-* 画质增强：沿用主站同步的固定预扣成本 prepaidCost
+        //   - 其余模型：按 (基础价 + 分站加价) × 本次计费数量 动态计算（sd-*/rd-* 按分辨率预扣价 × 秒数）
+        //   - 用户级加价豁免（pricingExempt=1）跳过校验
+        if (isWrite && isJson && model && parsedBody && Number(userRecord.pricingExempt || 0) !== 1) {
+            try {
+                const ctx = await prepaidCalc.resolvePrepaidContext({
+                    getStationCatalog: db.getStationCatalog,
+                    getEndpoints: db.getEndpoints,
+                }, model);
+                if (ctx) {
+                    const result = prepaidCalc.estimatePrepaidRequired({
+                        model: ctx.model,
+                        alias: ctx.alias,
+                        addon: ctx.addon,
+                        body: parsedBody,
+                    });
+                    const required = Number(result && result.required || 0);
+                    const balance = Number(userRecord.balance || 0);
+                    if (required > 0 && balance < required) {
+                        return res.status(403).json({
+                            error: {
+                                message: `抱歉！本次预估费用 ¥${required.toFixed(4)}，当前余额 ¥${balance.toFixed(4)} 不足，请联系管理员充值后调用模型。`,
+                                type: 'billing_error',
+                                code: 'INSUFFICIENT_BALANCE',
+                                balance,
+                                required,
+                            },
+                        });
+                    }
+                }
+            } catch (e) {
+                console.warn('[proxy] 预扣校验失败（跳过）:', e.message);
+            }
         }
 
         // 每用户并发上限：余额只在用量同步后才扣减，限制并发可显著缩小

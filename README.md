@@ -1,4 +1,4 @@
-# iiclaw-sub-station · 一站式开源中转服务，让 Claude、Openai 、Gemini、DeepSeek、字节跳动、通义万相、magi-2订阅统一接入-分站独立版
+# iiclaw-sub-station · 分站独立版
 
 [![Node](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](./Dockerfile)
@@ -214,6 +214,17 @@ server {
   - `per_hour`：加价 × 小时
   - 其他（按次 / 按张 / 按千页 / 按万字）：每次加价
 - 用户实扣 = 主站批发成本 + 分站加价。
+- **预扣校验（与主站一致）**：提交请求前按 `lib/station-prepaid-calc.js` 计算余额门槛，不足直接返回 403 `INSUFFICIENT_BALANCE`，不转发主站：
+  - 文本对话 token 模型（无按分辨率/分档/生图定价）与画质增强 `eh-*`：沿用主站同步的固定预扣成本 `prepaidCost`；
+  - `sd-*` / `rd-*` 按 token 计费的视频模型：「火山引擎价格 / 字节跳动AI价格」各分辨率预扣金额（元/秒，已含主站加价）+ 分站加价换算（元/秒）× 预扣估算秒数；
+    - **全能参考生视频上传参考视频时**：预扣估算秒数 = 参考视频总秒数 + 生成视频秒数（主站按请求 `referenceVideos[].duration` 求和）；无参考视频时 = 生成视频秒数；
+    - 主站实扣：计费 tokens 直接采用上游任务响应 `usage.completion_tokens`（平台不另行计算），单价取对应分辨率「含视频参考单价」（无参考视频取普通单价）；加价按分辨率（元/秒）× **生成视频时长**（参考视频时长不计入加价）；仅当上游未返回 usage 时才按「(参考视频总秒数 + 生成视频秒数) × 对应分辨率每秒 tokens」兜底估算；任务失败自动退费（退费流水类型 `refund`「任务失败退费」）；
+  - `happywan*` / `pixverse-video-v7-y`（默认 480p）：无参考视频 = (所选分辨率输出单价 + 分站加价) × 输出秒数；有参考视频 = (含视频参考每秒价 + 分站加价) × 参考视频实测秒数（分站按请求内 `duration` 求和，未带时以输出秒数兜底；不再叠加输出秒数 × 输出单价）；
+  - `wan3.0-video*`：只按 输出秒数 × 分辨率每秒价，参考视频不额外计费；
+  - Seedream / 即梦 5.0 Pro：所选分辨率每张最终价（基础价 + 分站加价）× 张数（+ 计费输入图）；
+  - 可灵-Omni：所选时长/模式档位总价（+ 分站加价）；
+  - 按秒 / 按分钟 / 按小时 / 按次模型：`(基础价 + 分站加价) × 本次计费数量`；
+  - 用户级加价豁免（`pricingExempt=1`）跳过预扣与加价。
 
 ## 同步机制
 

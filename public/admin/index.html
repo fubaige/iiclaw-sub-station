@@ -327,8 +327,9 @@
           </div>
           <div class="card pricing-card-wrap">
             <div class="notice">
-              基础价、计费方式、预扣成本由主站自动同步，<b>分站只能设置加价</b>。<br>
-              文本对话模型：加价只作用于<b>输出 tokens</b>，单位 <b>元/M</b>；向量/重排模型作用于输入 tokens；其他模型按各自计费单位加价。
+              基础价、计费方式由主站自动同步，<b>分站只能设置加价</b>；加价实时生效于余额预扣与最终扣费。<br>
+              文本对话模型：加价只作用于<b>输出 tokens</b>，单位 <b>元/M</b>；向量/重排模型作用于输入 tokens；其他模型按各自计费单位加价。<br>
+              <b>预扣校验：</b>文本对话 token 模型与画质增强沿用主站同步的固定预扣成本；其余模型按「(基础价 + 分站加价) × 本次计费数量」动态校验余额（happywan / PixVerse 有参考视频时按 参考实测秒 × 含视频每秒价，wan3.0 仅按输出秒；sd-* / rd-* 计费秒数 = 生成秒数 + 参考视频总秒数，与主站一致）。
             </div>
             <div class="pricing-toolbar">
               <div class="field-inline pricing-search">

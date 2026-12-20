@@ -810,6 +810,75 @@
     if (c === 'audio' || c === 'music') return 'audio';
     return 'other';
   }
+  // 2026-12-19：与主站一致的预扣口径判定
+  //   - 文本对话 token 模型（无按分辨率/分档/生图定价）与画质增强 eh-*：沿用主站同步的固定预扣成本 prepaidCost
+  //   - 其余模型：按 (基础价（已含主站加价）+ 分站加价) × 本次计费数量 动态校验余额
+  function isFixedPrepaidModel(m) {
+    const a = String((m && m.alias) || '').toLowerCase();
+    if (a.startsWith('eh-')) return true;
+    const pt = String((m && m.pricingType) || '').toLowerCase();
+    if (pt !== 'token' && pt !== 'per_token') return false;
+    if (m && (m.resolutionPricing || m.tierPricing || m.seedreamPricing)) return false;
+    return true;
+  }
+  function prepaidPreviewHtml(m) {
+    if (isFixedPrepaidModel(m)) {
+      return money(m.prepaidCost, 4);
+    }
+    const addon = Number(m.fixedCost || 0);
+    const pt = String(m.pricingType || '').toLowerCase();
+    if (m.resolutionPricing && Array.isArray(m.resolutionPricing.rows) && m.resolutionPricing.rows.length) {
+      const fmtNum = (n) => '¥' + Number(n || 0).toFixed(4);
+      if (pt === 'per_token' || pt === 'token') {
+        const parts = m.resolutionPricing.rows.map(r => {
+          const tps = Number(r.tokensPerSecond || 0);
+          const subPerSec = (tps > 0 && addon > 0) ? (addon * tps / 1000000) : 0;
+          const base = Number(r.totalPerSecond || 0) + subPerSec;
+          let s = `${r.label || r.resolution} ${fmtNum(base)}/秒`;
+          const withVideo = Number(r.totalPerSecondWithVideo || 0);
+          if (withVideo > 0 && withVideo !== Number(r.totalPerSecond || 0)) s += `（含参考视频 ${fmtNum(withVideo + subPerSec)}/秒）`;
+          return s;
+        });
+        return `动态校验：${parts.join(' · ')} ×（生成秒数 + 参考视频总秒数；无参考视频仅生成秒数）`;
+      }
+      const parts = m.resolutionPricing.rows.map(r => {
+        let s = `${r.label || r.resolution} ${fmtNum(Number(r.totalPerSecond != null ? r.totalPerSecond : (r.total || 0)) + addon)}/秒`;
+        const withVideo = Number(r.totalPerSecondWithVideo || 0);
+        const isRefVideoPack = ['happywan', 'happywan-deal', 'happywan-prime', 'pixverse-video-v7-y'].includes(String(m.alias || '').toLowerCase());
+        if (withVideo > 0 && withVideo !== Number(r.totalPerSecond || 0)) s += isRefVideoPack
+          ? `（有参考视频：参考秒 ${fmtNum(withVideo + addon)}/秒，仅按参考实测秒计）`
+          : `（含参考视频 ${fmtNum(withVideo + addon)}/秒）`;
+        return s;
+      });
+      return `动态校验：${parts.join(' · ')} × 秒数`;
+    }
+    if (m.seedreamPricing && Array.isArray(m.seedreamPricing.rows) && m.seedreamPricing.rows.length) {
+      const parts = m.seedreamPricing.rows.map(r => `${r.label || r.resolution} ¥${(Number(r.total || 0) + addon).toFixed(4)}/张`);
+      return `动态校验：${parts.join(' · ')} × 张数`;
+    }
+    if (m.tierPricing && Array.isArray(m.tierPricing.rows) && m.tierPricing.rows.length) {
+      return `动态校验：按所选时长/模式档位价（+ 分站加价）`;
+    }
+    let unit = markupUnit(m);
+    if (pt === 'per_token') unit = '元/M tokens';
+    return `动态校验：(${money(m.displayPrice, 4)} + ${money(addon, 4)}) × 计费数量（${unit}）`;
+  }
+  function prepaidPreviewTitle(m) {
+    if (isFixedPrepaidModel(m)) return '由主站自动同步的固定预扣成本（仅文本对话 token 模型 / 画质增强保留固定门槛）';
+    if (m && m.resolutionPricing && Array.isArray(m.resolutionPricing.rows) && m.resolutionPricing.rows.length) {
+      if (String(m.pricingType || '').toLowerCase() === 'per_token' || String(m.pricingType || '').toLowerCase() === 'token') {
+        return '按「火山引擎价格 / 字节跳动AI价格」页各分辨率黄色预扣金额（元/秒，已含主站加价）+ 分站加价换算（元/秒）× 计费秒数动态校验余额（计费秒数 = 生成秒数 + 参考视频总秒数；无参考视频时仅生成秒数）';
+      }
+      return '按所选分辨率每秒价（基础价（已含主站加价）+ 分站加价）× 输出秒数动态校验余额；happywan / PixVerse 有参考视频时改按「参考视频实测秒数 × 含视频每秒价」校验（不再叠加输出秒）；wan3.0 仅按输出秒数';
+    }
+    if (m && m.seedreamPricing && Array.isArray(m.seedreamPricing.rows) && m.seedreamPricing.rows.length) {
+      return '按所选分辨率每张价（基础价（已含主站加价）+ 分站加价）× 张数（及计费输入图）动态校验余额';
+    }
+    if (m && m.tierPricing && Array.isArray(m.tierPricing.rows) && m.tierPricing.rows.length) {
+      return '按所选时长/模式的档位总价（基础价（已含主站加价）+ 分站加价）动态校验余额';
+    }
+    return '按 (基础价（已含主站加价）+ 分站加价) × 本次计费数量动态校验余额';
+  }
   function pricingDetailHtml(m) {
     const lines = [];
     if (m.deepseekPricing) {
@@ -842,7 +911,11 @@
       }
     }
     if (m.note) lines.push(m.note);
-    if (m.prepaidCost > 0) lines.push(`预扣成本 ¥${Number(m.prepaidCost).toFixed(4)}（仅提交前预估校验参考，不按此扣费）`);
+    if (isFixedPrepaidModel(m)) {
+      lines.push(`预扣成本 ¥${Number(m.prepaidCost || 0).toFixed(4)}（提交前固定余额门槛；在模型计费页按主站同步值参考）`);
+    } else {
+      lines.push('预扣校验：按 (基础价 + 分站加价) × 本次计费数量动态计算（happywan / PixVerse 有参考视频时按 参考实测秒 × 含视频每秒价；wan3.0 仅按输出秒；sd-* / rd-* 计费秒数 = 生成秒数 + 参考视频总秒数），余额不足直接拒绝提交');
+    }
     if (!lines.length) return '';
     return `<div class="model-price-detail">${lines.map(x => `<div>${esc(x)}</div>`).join('')}</div>`;
   }
@@ -907,7 +980,7 @@
           </div>
           <div class="model-field">
             <label>预扣成本</label>
-            <div class="readonly mono" title="由主站自动同步">${money(m.prepaidCost, 4)}</div>
+            <div class="readonly mono" title="${esc(prepaidPreviewTitle(m))}">${esc(prepaidPreviewHtml(m))}</div>
           </div>
         </div>
         ${pricingDetailHtml(m)}

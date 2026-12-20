@@ -889,6 +889,7 @@ async function collectStationModels(userExempt = false) {
             if (m.resolutionPricing && Array.isArray(m.resolutionPricing.rows)) {
                 for (const row of m.resolutionPricing.rows) {
                     if (row.totalPerSecond != null) row.totalPerSecond = Number((Number(row.totalPerSecond) + addon).toFixed(6));
+                    if (row.totalPerSecondWithVideo != null) row.totalPerSecondWithVideo = Number((Number(row.totalPerSecondWithVideo) + addon).toFixed(6));
                     if (row.total != null) row.total = Number((Number(row.total) + addon).toFixed(6));
                 }
             }
