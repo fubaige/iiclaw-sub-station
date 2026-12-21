@@ -271,9 +271,9 @@ function updateDOMTexts() {
     const dict = i18nDict[currentLang];
     document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
-        // 浏览器标签页标题优先使用数据库中的控制台标题 site_title，其次回退品牌名称
+        // page_title 必须从数据库读取品牌名称，不再使用字典里的硬编码
         if (key === 'page_title') {
-            el.textContent = __siteTitle || __brandName || '';
+            el.textContent = __brandName || '';
             return;
         }
         if (dict[key]) el.innerHTML = dict[key];
@@ -297,7 +297,6 @@ let isLoginMode = true;
 let currentUser = null;
 let currentCaptchaId = '';
 let __brandName = '';
-let __siteTitle = '';
 let __publicConfig = {};
 
 // 从 /api/public/config 加载品牌名称（唯一来源，数据库），并注入到带有 data-brand 标记的元素
@@ -319,21 +318,17 @@ function loadBrandName() {
         .then(r => r.json())
         .then(cfg => {
             __brandName = (cfg && cfg.brand_name) || '';
-            __siteTitle = (cfg && cfg.site_title) || '';
             // 微信支付开关 + 充值客服微信号（后端关闭支付时前端隐藏支付按钮改为加微信提示）
             __publicConfig = cfg || {};
             applyBrandToDOM();
-            updateDOMTexts();
             applyWxpaySwitchToDOM();
             applyIcpToDOM();
             return __brandName;
         })
         .catch(() => {
             __brandName = '';
-            __siteTitle = '';
             __publicConfig = {};
             applyBrandToDOM();
-            updateDOMTexts();
             applyWxpaySwitchToDOM();
             applyIcpToDOM();
             return '';
@@ -566,12 +561,13 @@ async function fetchModels() {
         const perTokenModels = new Set(['per_token', 'token']);
         const doubaoVideoModels = new Set(['sd-2.0-fast', 'sd-2.0-full', 'sd-2.0-mini', 'sd-2.5', 'video-SD-human']);
         // ★ 2026-11-13：字节跳动AI模型（rd-*）与豆包视频同结构展示（按分辨率区分不含/含视频每秒价）
+        // 2026-12-20：rd-2.6 / rd-2.6-flash 已并入字节跳动AI tokens 计费，与 rd-2.5 / rd-2.5-flash 同组展示
         const randianVideoModels = new Set(['rd-2.0-fast', 'rd-2.0-full', 'rd-2.0-mini', 'rd-2.5', 'rd-2.5-flash', 'rd-2.6', 'rd-2.6-flash']);
         // ★ 2026-12-10：特价版api happywan 三款同样按分辨率展示（480P/720P/1080P，prime 含参考视频价）
         const happywanVideoModels = new Set(['happywan', 'happywan-deal', 'happywan-prime']);
         // ★ 2026-12-19：PixVerse V7（pixverse-video-v7-y）按分辨率展示（480P/720P/1080P/2K）
         const pixverseVideoModels = new Set(['pixverse-video-v7-y']);
-        const doubaoStyleVideoModels = new Set([...doubaoVideoModels, ...randianVideoModels, ...happywanVideoModels, ...pixverseVideoModels, 'image-human', 'wan3.0-video-prime', 'wan3.0-video']);
+        const doubaoStyleVideoModels = new Set([...doubaoVideoModels, ...randianVideoModels, ...happywanVideoModels, ...pixverseVideoModels]);
         // ★ 2026-11-16：字节跳动AI Seedream 5.0 生图（按 1K/2K 展示 元/张 最终价）
         // ★ 2026-12-06：星霸AI 即梦 5.5 / 5.0 Pro 也按分辨率 + 输入图展示
         const seedreamImageModels = new Set([
@@ -788,8 +784,8 @@ async function fetchModels() {
                     : isPer10kChars ? 'request' : 'default';
                 const badgeLabel = isDoubaoVideo ? (m.alias === 'video-SD-human' ? '数字人视频'
                     : randianVideoModels.has(m.alias) ? '字节跳动Seedance'
-                    : happywanVideoModels.has(m.alias) ? '特价版api'
                     : pixverseVideoModels.has(m.alias) ? 'PixVerse'
+                    : happywanVideoModels.has(m.alias) ? '特价版api'
                     : '豆包视频')
                     : (m.tierPricing && Array.isArray(m.tierPricing.rows) && m.tierPricing.rows.length) ? '分档计费'
                     : isRhPersecMode ? '按秒'
@@ -1356,6 +1352,38 @@ async function refreshBalanceSilently() {
     } catch (_) {}
 }
 
+// 2026-12-14：控制台余额/流水自动轮询
+//   背景：用户反馈「调用一直扣费，但页面上余额始终不变」。
+//   旧实现只在「进页面」和「充值成功」时读一次 /user/info，用户开着控制台跑任务时
+//   余额数字永远停在上一次进入页面的时刻，看着像「扣费没生效」。
+//   现在：登录态下每 15 秒静默刷新一次余额+最近流水；页面隐藏时暂停，回到前台立即补一次。
+let _balancePollTimer = null;
+
+function startBalancePolling(intervalMs = 15000) {
+    stopBalancePolling();
+    if (!currentUser) return;
+    _balancePollTimer = setInterval(() => {
+        // 页面在后台时跳过，避免无意义的请求堆积（回到前台会立刻补一次）
+        if (typeof document !== 'undefined' && document.hidden) return;
+        refreshBalanceSilently();
+    }, Math.max(5000, Number(intervalMs) || 15000));
+}
+
+function stopBalancePolling() {
+    if (_balancePollTimer) {
+        clearInterval(_balancePollTimer);
+        _balancePollTimer = null;
+    }
+}
+
+// 从后台切回前台时立即刷新一次，避免用户看到十几秒前的旧余额
+if (typeof document !== 'undefined' && !window.__balancePollVisibleBound) {
+    window.__balancePollVisibleBound = true;
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && currentUser) refreshBalanceSilently();
+    });
+}
+
 // 加载仪表盘数据
 async function loadDashboard() {
     // 切换为"已登录"侧栏 SPA：隐藏 landing + 顶导航，展示 dashboardView 整体容器
@@ -1423,12 +1451,11 @@ async function loadDashboard() {
             loadLogs();
             loadRecentBilling();
 
+            // 2026-12-14：进入控制台后开启余额/流水自动刷新（15s），避免余额长期显示旧值
+            startBalancePolling(15000);
+
             // 登录完成 / 页面刷新后：若存在未确认到账的充值订单，立即主动对账
             resumePendingRecharge();
-
-            // 加载主站同步的系统通知（有新通知时自动弹窗）
-            fetchSystemNotices();
-            startSystemNoticePolling();
         } else {
             logout();
         }
@@ -1609,6 +1636,7 @@ function renderRecentBillingRow(r, symbol) {
 }
 
 // API Key 脱敏展示：保留前缀 sk- 与首尾少量字符，中间段用 * 替代
+//   - 例：sk-f1b7bf6ca…d2a336c4 → sk-f1b7bf6ca********************d2a336c4
 //   - 复制按钮仍复制完整明文（data-copy-key 传原始 k.apiKey），仅页面展示脱敏
 function maskApiKeyForDisplay(apiKey) {
     const s = String(apiKey || '');
@@ -1970,6 +1998,8 @@ function renderUrlBadge(url) {
 }
 
 function logout() {
+    // 2026-12-14：退出登录时停掉余额轮询，避免已登出还在后台打接口
+    try { stopBalancePolling(); } catch (_) {}
     localStorage.removeItem('userId');
     localStorage.removeItem('userToken');
     location.reload();
@@ -3856,121 +3886,3 @@ logout = function () {
     if (nb) nb.classList.remove('hidden');
     ucCloseUserMenu();
 };
-
-// ═══════════════════════════════════════════════════════════
-//  系统通知（主站发布 → 分站用户控制台自动弹窗）
-//  - 关闭弹窗后记录已读通知 ID；只有出现新的通知 ID 才会再次自动弹窗
-//  - 点击铃铛可随时手动查看全部通知
-// ═══════════════════════════════════════════════════════════
-const SYSTEM_NOTICE_SEEN_KEY = 'sub_notice_seen_ids_v1';
-let _systemNotices = [];
-let _systemNoticeLoading = false;
-let _systemNoticePollTimer = null;
-
-function _getSeenNoticeIds() {
-    try {
-        const raw = localStorage.getItem(SYSTEM_NOTICE_SEEN_KEY) || '[]';
-        const arr = JSON.parse(raw);
-        return new Set(Array.isArray(arr) ? arr.map(String) : []);
-    } catch (_) { return new Set(); }
-}
-function _markNoticesSeen(list) {
-    try {
-        const seen = _getSeenNoticeIds();
-        (list || _systemNotices || []).forEach(n => { if (n && n.id) seen.add(String(n.id)); });
-        const arr = Array.from(seen).slice(-200);
-        localStorage.setItem(SYSTEM_NOTICE_SEEN_KEY, JSON.stringify(arr));
-    } catch (_) {}
-}
-function refreshNoticeBadge(list) {
-    const dot = document.getElementById('ucNoticeDot');
-    if (!dot) return;
-    const seen = _getSeenNoticeIds();
-    const unread = (list || []).filter(n => n && n.id && !seen.has(String(n.id))).length;
-    if (unread > 0) {
-        dot.textContent = unread > 99 ? '99+' : String(unread);
-        dot.style.display = '';
-    } else {
-        dot.textContent = '0';
-        dot.style.display = 'none';
-    }
-    const btn = document.getElementById('ucNoticeBtn');
-    if (btn) btn.title = unread > 0 ? `系统通知（${unread} 条未读）` : '系统通知';
-}
-function _isSystemNoticeModalOpen() {
-    const modal = document.getElementById('systemNoticeModal');
-    return !!(modal && modal.style.display !== 'none' && modal.style.display !== '');
-}
-function renderSystemNotices(list, auto) {
-    const modal = document.getElementById('systemNoticeModal');
-    const listEl = document.getElementById('systemNoticeList');
-    const subEl = document.getElementById('systemNoticeModalSub');
-    if (!modal || !listEl) return;
-    const seen = _getSeenNoticeIds();
-    const notices = Array.isArray(list) ? list : [];
-    const unseen = notices.filter(n => n && n.id && !seen.has(String(n.id))).length;
-    if (subEl) subEl.textContent = auto && unseen > 0 ? `有 ${unseen} 条新的系统通知` : `共 ${notices.length} 条通知`;
-    if (!notices.length) {
-        listEl.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:24px 0;font-size:13px;">暂无系统通知</div>';
-    } else {
-        listEl.innerHTML = notices.map(n => {
-            const isNew = n && n.id && !seen.has(String(n.id));
-            const time = Number(n.createdAt || 0) > 0 ? new Date(Number(n.createdAt)).toLocaleString('zh-CN', { hour12: false }) : '';
-            return `<div style="border:1px solid ${isNew ? '#bfdbfe' : '#e2e8f0'};background:${isNew ? '#eff6ff' : '#f8fafc'};border-radius:12px;padding:14px 16px;">
-                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-                    <b style="font-size:14px;color:#0f172a;word-break:break-word;">${escapeHtml(n.title || '系统通知')}</b>
-                    ${isNew ? '<span style="font-size:10px;font-weight:700;color:#fff;background:#3b82f6;border-radius:999px;padding:2px 7px;">新</span>' : ''}
-                    <span style="margin-left:auto;font-size:11px;color:#94a3b8;white-space:nowrap;">${escapeHtml(time)}</span>
-                </div>
-                <div style="font-size:13px;line-height:1.75;color:#334155;white-space:pre-wrap;word-break:break-word;">${escapeHtml(n.content || '')}</div>
-            </div>`;
-        }).join('');
-    }
-    modal.style.display = 'flex';
-    modal.classList.add('show');
-}
-function closeSystemNotices() {
-    // 关闭后记录当前全部通知为已读，下次有新通知发送前不再自动弹窗
-    _markNoticesSeen(_systemNotices);
-    refreshNoticeBadge(_systemNotices);
-    const modal = document.getElementById('systemNoticeModal');
-    if (modal) {
-        modal.style.display = 'none';
-        modal.classList.remove('show');
-    }
-}
-async function fetchSystemNotices() {
-    if (_systemNoticeLoading) return;
-    _systemNoticeLoading = true;
-    try {
-        const res = await fetch('/api/notifications', { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        const list = (data && Array.isArray(data.notifications)) ? data.notifications : [];
-        _systemNotices = list;
-        refreshNoticeBadge(list);
-        if (!list.length) return;
-        const seen = _getSeenNoticeIds();
-        const hasNew = list.some(n => n && n.id && !seen.has(String(n.id)));
-        if (hasNew && !_isSystemNoticeModalOpen()) {
-            renderSystemNotices(list, true);
-        }
-    } catch (_) {
-        // Silently ignore network errors; keep cached UI state.
-    } finally {
-        _systemNoticeLoading = false;
-    }
-}
-async function openSystemNotices() {
-    await fetchSystemNotices();
-    renderSystemNotices(_systemNotices, false);
-}
-function startSystemNoticePolling() {
-    if (_systemNoticePollTimer) return;
-    _systemNoticePollTimer = setInterval(() => {
-        if (currentUser && document.visibilityState !== 'hidden') fetchSystemNotices();
-    }, 15000);
-    document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && currentUser) fetchSystemNotices();
-    });
-}

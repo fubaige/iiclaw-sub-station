@@ -551,7 +551,7 @@ const DOCS = {
         <div class="card" onclick="navigateTo('glm-chat')">
           <div class="card-icon">🤖</div>
           <div class="card-title">智谱 GLM 文本对话</div>
-          <div class="card-desc">智谱 GLM：glm-5.3 / glm-5.3-flash / glm-5.3-flashx / glm-5.4 · Function Calling · 结构化输出 · 流式 · 上下文缓存</div>
+          <div class="card-desc">智谱 GLM：glm-5.3 / glm-5.3-flash / glm-5.3-flashx / glm-5.4 · glm-5.3-flash / glm-5.3-flashx / glm-5.4 支持图片输入 · Function Calling · 结构化输出 · 流式 · 上下文缓存</div>
           <div class="card-arrow">→</div>
         </div>
         <div class="card" onclick="navigateTo('router-api-img')">
@@ -1170,7 +1170,7 @@ main();</code></pre>
     title: '文本对话（七）智谱GLM 文本对话',
     content: `
       <h1>智谱GLM 文本对话</h1>
-      <p>通过 <code>POST /v1/chat/completions</code> 调用 4 个智谱 GLM 文本对话模型，标准 OpenAI 格式接入，支持 <strong>Function Calling、结构化输出（json_object / json_schema）、流式返回（SSE）与上下文缓存</strong>。</p>
+      <p>通过 <code>POST /v1/chat/completions</code> 调用 4 个智谱 GLM 文本对话模型，标准 OpenAI 格式接入，支持 <strong>Function Calling、结构化输出（json_object / json_schema）、流式返回（SSE）与上下文缓存</strong>；其中 <code>glm-5.3-flash</code> / <code>glm-5.3-flashx</code> / <code>glm-5.4</code> 额外支持<strong>图片输入</strong>（<code>image_url</code>，data URL 与公网 URL 均可），<code>glm-5.3</code> 为纯文本模型。</p>
       <blockquote>
         <p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p>
         <p><strong>端点：</strong><code>POST https://{{BASE_HOST}}/v1/chat/completions</code>（同步返回 / <code>stream: true</code> 流式输出）</p>
@@ -1182,9 +1182,9 @@ main();</code></pre>
         <thead><tr><th>模型名称（请求时传）</th><th>定位</th><th>最大输出 tokens</th></tr></thead>
         <tbody>
           <tr><td><code>glm-5.3</code></td><td>GLM-5.3 标准版，综合能力强，始终思考</td><td>131072</td></tr>
-          <tr><td><code>glm-5.3-flash</code></td><td>GLM-5.3 轻量极速版，速度快、成本低，始终思考</td><td>393216</td></tr>
-          <tr><td><code>glm-5.3-flashx</code></td><td>GLM-5.3 超高速版，低延迟，始终思考</td><td>131072</td></tr>
-          <tr><td><code>glm-5.4</code></td><td>GLM-5.4 新一代旗舰，支持关闭思考（<code>thinking.type=disabled</code> / <code>reasoning_effort=none</code>）</td><td>393216</td></tr>
+          <tr><td><code>glm-5.3-flash</code></td><td>GLM-5.3 轻量极速版，速度快、成本低，始终思考，支持图片输入</td><td>393216</td></tr>
+          <tr><td><code>glm-5.3-flashx</code></td><td>GLM-5.3 超高速版，低延迟，始终思考，支持图片输入</td><td>131072</td></tr>
+          <tr><td><code>glm-5.4</code></td><td>GLM-5.4 新一代旗舰，支持图片输入，支持关闭思考（<code>thinking.type=disabled</code> / <code>reasoning_effort=none</code>）</td><td>393216</td></tr>
         </tbody>
       </table>
 
@@ -1218,7 +1218,7 @@ main();</code></pre>
         <thead><tr><th>参数名</th><th>类型</th><th>是否必填</th><th>说明</th></tr></thead>
         <tbody>
           <tr><td><code>model</code></td><td>string</td><td>是</td><td><code>glm-5.3</code> / <code>glm-5.3-flash</code> / <code>glm-5.3-flashx</code> / <code>glm-5.4</code></td></tr>
-          <tr><td><code>messages</code></td><td>array</td><td>是</td><td>消息数组，角色支持 <code>system</code> / <code>developer</code> / <code>user</code> / <code>assistant</code> / <code>tool</code>；纯文本模型，不支持图片 / 视频 / 音频内容块（传入媒体返回 400）</td></tr>
+          <tr><td><code>messages</code></td><td>array</td><td>是</td><td>消息数组，角色支持 <code>system</code> / <code>developer</code> / <code>user</code> / <code>assistant</code> / <code>tool</code>；<code>glm-5.3-flash</code> / <code>glm-5.3-flashx</code> / <code>glm-5.4</code> 支持图片内容块 <code>{"type":"image_url","image_url":{"url":"..."}}</code>（data URL / 公网 URL），不支持视频 / 音频；<code>glm-5.3</code> 为纯文本模型，传入图片 / 视频 / 音频内容块返回 400</td></tr>
           <tr><td><code>stream</code></td><td>boolean</td><td>否</td><td>是否启用 SSE 流式输出，默认 false</td></tr>
           <tr><td><code>stream_options</code></td><td>object</td><td>否</td><td>流式时服务端自动使用 <code>{"include_usage":true}</code>，最后一个 chunk 携带完整 usage</td></tr>
           <tr><td><code>temperature</code></td><td>float</td><td>否</td><td>采样温度，范围 0～2</td></tr>
@@ -1283,6 +1283,52 @@ main();</code></pre>
     "stream_options": { "include_usage": true }
   }'</code></pre>
       <p>流式响应以 SSE 返回，每条增量 chunk 形如 <code>data: {"id":"...","object":"chat.completion.chunk","model":"glm-5.3-flash","choices":[{"index":0,"delta":{"content":"..."}}]}</code>；思考过程在 <code>delta.reasoning_content</code>，工具调用在 <code>delta.tool_calls</code>（按 <code>index</code> 拼装）；最后一个携带 <code>usage</code> 的 chunk 会被注入 <code>x_costs</code>；以 <code>data: [DONE]</code> 结束。</p>
+
+      <h2>请求示例（图片输入）</h2>
+      <p>仅 <code>glm-5.3-flash</code> / <code>glm-5.3-flashx</code> / <code>glm-5.4</code> 支持图片输入：<code>messages[].content</code> 传内容块数组，图片用 <code>{"type":"image_url","image_url":{"url":"..."}}</code>，<code>url</code> 支持<strong>公网可访问的图片 URL</strong>（推荐）或 <code>data:image/jpeg;base64,...</code> 内联；<code>image_url.detail</code> 可选 <code>low</code> / <code>high</code> / <code>auto</code>（默认 <code>auto</code>）。<code>glm-5.3</code> 为纯文本模型，传图片会返回 400。</p>
+      <h3>1. curl（公网图片 URL）</h3>
+      <pre><code>curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
+  -H "Authorization: Bearer 你的_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "glm-5.3-flash",
+    "messages": [{
+      "role": "user",
+      "content": [
+        {"type": "text", "text": "请描述这张图片的内容，并转写其中的文字。"},
+        {"type": "image_url", "image_url": {"url": "https://example.com/image.jpg", "detail": "high"}}
+      ]
+    }],
+    "stream": false
+  }'</code></pre>
+      <h3>2. curl（base64 data URL）</h3>
+      <pre><code># 本地图片：url 传 data:image/jpeg;base64,<图片base64>
+curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
+  -H "Authorization: Bearer 你的_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "glm-5.3-flash",
+    "messages": [{
+      "role": "user",
+      "content": [
+        {"type": "text", "text": "描述这张图片"},
+        {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD..."}}
+      ]
+    }]
+  }'</code></pre>
+      <h3>3. 请求体（JSON）</h3>
+      <pre><code>{
+  "model": "glm-5.3-flash",
+  "messages": [{
+    "role": "user",
+    "content": [
+      {"type": "text", "text": "描述这张图片"},
+      {"type": "image_url", "image_url": {"url": "https://example.com/image.jpg", "detail": "high"}}
+    ]
+  }],
+  "stream": false
+}</code></pre>
+      <p>💡 图片地址必须是服务端可访问的公网 <code>https://</code> URL 或内联 data URL；浏览器内存地址 <code>blob:</code> 仅当前页面会话有效，服务端无法读取，会返回 400/502 错误。图片支持 <code>jpeg</code> / <code>png</code> / <code>webp</code> / <code>gif</code> 等常见格式；不支持视频 / 音频内容块（传入 <code>video_url</code> / <code>audio_url</code> / <code>input_audio</code> 返回 400）。</p>
 
       <h2>Function Calling</h2>
       <pre><code>{
@@ -1356,7 +1402,7 @@ main();</code></pre>
         <tbody>
           <tr><td>400</td><td>model_error</td><td>模型名称不在支持列表</td></tr>
           <tr><td>400</td><td>invalid_request_error</td><td>参数不合法（如始终思考模型传 <code>thinking.disabled</code> / <code>reasoning_effort=none</code>、<code>max_tokens</code> 超上限、<code>json_schema</code> 缺少 schema 等）</td></tr>
-          <tr><td>400</td><td>param_error</td><td>纯文本模型传入图片 / 视频 / 音频内容块</td></tr>
+          <tr><td>400</td><td>param_error</td><td>纯文本模型传入图片 / 视频 / 音频内容块，或支持图片的 GLM 模型传入视频 / 音频内容块</td></tr>
           <tr><td>401</td><td>auth_error</td><td>API Key 无效或缺失</td></tr>
           <tr><td>403</td><td>billing_error</td><td>余额不足</td></tr>
           <tr><td>502</td><td>upstream_error</td><td>上游连接失败或返回异常</td></tr>
@@ -7819,10 +7865,10 @@ curl https://{{BASE_HOST}}/v1/generate \\
       <div class="callout">
         <p><strong>⚠️ 参考素材提交方式按模型区分（务必按下表选择，传错格式会直接失败）</strong></p>
         <ul>
-          <li><strong>rd-2.0-mini / rd-2.0-fast</strong>：必须使用 <code>asset://素材ID</code> 引用素材库；直接传公网 URL 会被上游拒绝（<em>AiToken reference asset is unavailable or failed review</em>）。</li>
+          <li><strong>rd-2.0-mini / rd-2.0-fast / rd-2.6 / rd-2.6-flash</strong>：必须使用 <code>asset://素材ID</code> 引用素材库；直接传公网 URL 会被上游拒绝（<em>AiToken reference asset is unavailable or failed review</em>）。</li>
           <li><strong>rd-2.0-full / rd-2.5 / rd-2.5-flash</strong>：<mark>必须直接传公网 <code>https://</code> URL</mark>（图片、视频、音频均可）；传 <code>asset://</code> 会返回 <code>素材或素材组不存在或不属于当前账号</code>。</li>
           <li>为兼容老调用，向 full / 2.5 / 2.5-flash 传 <code>asset://</code> 时平台会自动还原为素材原始公网地址；若该素材没有可还原的公网地址则报错。</li>
-          <li>平台会自动为 mini / fast 完成「素材中转存储 → 内容审核 → asset:// 引用」；full / 2.5 / 2.5-flash 则直接透传公网地址，不做入库。</li>
+          <li>平台会自动为 mini / fast / 2.6 / 2.6-flash 完成「素材中转存储 → 内容审核 → asset:// 引用」；full / 2.5 / 2.5-flash 则直接透传公网地址，不做入库。</li>
         </ul>
       </div>
       <blockquote><p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p></blockquote>
@@ -7833,6 +7879,8 @@ curl https://{{BASE_HOST}}/v1/generate \\
         <tbody>
           <tr><td><code>rd-2.5</code></td><td><strong>字节跳动Seedance2.5版</strong></td><td><mark>4~30秒</mark></td><td>480p / 720p / 1080p</td><td><mark>参考任务自动跟随素材</mark> / 文生任务具体比例</td><td><mark>50个（图30张+视频10个+音频10段）</mark></td><td><mark>公网 URL 直传</mark></td></tr>
           <tr><td><code>rd-2.5-flash</code></td><td><strong>字节跳动Seedance2.5 Flash版</strong></td><td><mark>4~30秒</mark></td><td>480p / 720p</td><td><mark>参考任务自动跟随素材</mark> / 文生任务具体比例</td><td><mark>20个（图10张+视频5个+音频5段）</mark></td><td><mark>公网 URL 直传</mark></td></tr>
+          <tr><td><code>rd-2.6</code></td><td><strong>字节跳动Seedance2.6版</strong></td><td><mark>4~30秒（-1 自动）</mark></td><td><mark>720p / 1080p / 4k</mark></td><td><mark>参考任务自动跟随素材</mark> / 文生任务具体比例</td><td><mark>50个（图30张+视频10个+音频10段）</mark></td><td><mark>必须 asset:// 素材库</mark></td></tr>
+          <tr><td><code>rd-2.6-flash</code></td><td><strong>字节跳动Seedance2.6 Flash版</strong></td><td><mark>4~30秒（-1 自动）</mark></td><td><mark>720p / 1080p</mark></td><td><mark>参考任务自动跟随素材</mark> / 文生任务具体比例</td><td><mark>20个（图10张+视频5个+音频5段）</mark></td><td><mark>必须 asset:// 素材库</mark></td></tr>
           <tr><td><code>rd-2.0-full</code></td><td><strong>字节跳动Seedance满血版</strong></td><td>4~15秒</td><td>480p / 720p / 1080p / 4k</td><td><strong>必须具体比例</strong></td><td>图9张 / 视频3个 / 音频3段</td><td><mark>公网 URL 直传</mark></td></tr>
           <tr><td><code>rd-2.0-fast</code></td><td><strong>字节跳动Seedance极速版</strong></td><td>4~15秒</td><td>480p / 720p</td><td><strong>必须具体比例</strong></td><td>图9张 / 视频3个 / 音频3段</td><td><mark>必须 asset:// 素材库</mark></td></tr>
           <tr><td><code>rd-2.0-mini</code></td><td><strong>字节跳动Seedance迷你版</strong></td><td>4~15秒</td><td>480p / 720p</td><td><strong>必须具体比例</strong></td><td>图9张 / 视频3个 / 音频3段</td><td><mark>必须 asset:// 素材库</mark></td></tr>
@@ -7843,7 +7891,7 @@ curl https://{{BASE_HOST}}/v1/generate \\
         <ul>
           <li><strong>图片写法</strong>：<code>{"url":"...","role":"..."}</code> 与 <code>{"type":"image_url","role":"...","image_url":{"url":"..."}}</code> 均可，<code>role</code> 决定用途（first_frame / last_frame / reference_image）。</li>
           <li><strong>ratio</strong>：<code>adaptive</code> 用于首帧/首尾帧、视频编辑（edit）、视频延长（extend）（所有模型）；文生视频与全能参考必须具体比例（21:9 / 16:9 / 4:3 / 1:1 / 3:4 / 9:16；rd-2.0 系列不含 21:9）。</li>
-          <li><strong>duration</strong>：<code>-1</code> 为自动时长（编辑任务必须 -1）；否则按模型区间：rd-2.5 / 2.5-flash 4~30 秒，rd-2.0-* 4~15 秒。</li>
+          <li><strong>duration</strong>：<code>-1</code> 为自动时长（编辑任务必须 -1）；否则按模型区间：rd-2.5 / 2.5-flash / rd-2.6 / rd-2.6-flash 4~30 秒，rd-2.0-* 4~15 秒。</li>
           <li><strong>frames</strong>：可与 duration 二选一，须满足 <code>25+4n</code>（29~289）。</li>
           <li><strong>首/尾帧</strong>不能与参考视频、参考音频混用（返回 400 FRAME_MIX_REFERENCE_NOT_ALLOWED）。</li>
           <li><strong>参考图</strong>宽高比 0.4~2.5、宽度 300~6000px，否则素材入库审核失败（422）。</li>
@@ -7867,25 +7915,25 @@ curl https://{{BASE_HOST}}/v1/generate \\
       <table>
         <thead><tr><th>参数名</th><th>类型</th><th>是否必填</th><th>默认值</th><th>说明</th></tr></thead>
         <tbody>
-          <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td>模型名称：rd-2.5 / rd-2.5-flash / rd-2.0-full / rd-2.0-fast / rd-2.0-mini</td></tr>
+          <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td>模型名称：rd-2.5 / rd-2.5-flash / rd-2.6 / rd-2.6-flash / rd-2.0-full / rd-2.0-fast / rd-2.0-mini</td></tr>
           <tr><td><code>prompt</code></td><td>string</td><td>是</td><td>-</td><td>文本提示词，描述画面内容、风格、运镜、动作等</td></tr>
-          <tr><td><code>resolution</code></td><td>string</td><td><strong>是</strong></td><td>-</td><td>视频分辨率：480p / 720p / 1080p / 4k。按模型支持档位：rd-2.5-flash 仅 <mark>480p / 720p</mark>；rd-2.0-mini / rd-2.0-fast 仅 480p / 720p；rd-2.5 支持 480p / 720p / 1080p；rd-2.0-full 支持 480p / 720p / 1080p / 4k</td></tr>
+          <tr><td><code>resolution</code></td><td>string</td><td><strong>是</strong></td><td>-</td><td>视频分辨率：480p / 720p / 1080p / 4k。按模型支持档位：rd-2.5-flash 仅 <mark>480p / 720p</mark>；rd-2.0-mini / rd-2.0-fast 仅 480p / 720p；rd-2.5 支持 480p / 720p / 1080p；rd-2.6 支持 <mark>720p / 1080p / 4k</mark>；rd-2.6-flash 仅 720p / 1080p；rd-2.0-full 支持 480p / 720p / 1080p / 4k</td></tr>
           <tr><td><code>ratio</code></td><td>string</td><td>否</td><td>16:9</td><td>视频宽高比：21:9 / 16:9 / 4:3 / 1:1 / 3:4 / 9:16 / <mark>adaptive</mark>。<strong>adaptive 用于首帧/首尾帧、视频编辑、视频延长；文生视频与全能参考必须具体比例（rd-2.0 系列不含 21:9）。</strong></td></tr>
           <tr><td><code>duration</code></td><td>number</td><td>否</td><td>-</td><td>视频时长（秒）：rd-2.5 / 2.5-flash 4~30，rd-2.0-* 4~15。首帧/首尾帧可传 <code>-1</code>（智能判断）；编辑固定 <code>-1</code>；延长可传 <code>-1</code>。与 <code>frames</code> 二选一（传合法 frames 时 duration 可省略）。</td></tr>
           <tr><td><code>frames</code></td><td>number</td><td>否</td><td>-</td><td>生成帧数，须满足 <code>25+4n</code>（范围 29~289，如 29 / 33 / 37 … 289），与 <code>duration</code> 二选一。</td></tr>
           <tr><td><code>watermark</code></td><td>boolean</td><td>否</td><td>false</td><td>是否在成片中叠加水印。</td></tr>
           <tr><td><code>return_last_frame</code></td><td>boolean</td><td>否</td><td>true</td><td>是否返回尾帧图片地址（<code>last_frame_url</code>）。</td></tr>
-          <tr><td><code>referenceImages</code></td><td>array</td><td>否</td><td>[]</td><td>参考图片数组，<code>role</code> 决定用途：first_frame / last_frame / reference_image。支持 <code>{"url":"...","role":"..."}</code> 或 <code>{"type":"image_url","role":"...","image_url":{"url":"..."}}</code>。<strong>地址格式按模型区分：</strong>rd-2.0-full / rd-2.5 / rd-2.5-flash 传公网 <code>https://</code> URL；rd-2.0-mini / rd-2.0-fast 传 <code>asset://素材ID</code>。上限：rd-2.5 30 张；rd-2.5-flash 10 张；rd-2.0-* 9 张。首尾帧需 first_frame + last_frame，且不得混视频/音频。</td></tr>
+          <tr><td><code>referenceImages</code></td><td>array</td><td>否</td><td>[]</td><td>参考图片数组，<code>role</code> 决定用途：first_frame / last_frame / reference_image。支持 <code>{"url":"...","role":"..."}</code> 或 <code>{"type":"image_url","role":"...","image_url":{"url":"..."}}</code>。<strong>地址格式按模型区分：</strong>rd-2.0-full / rd-2.5 / rd-2.5-flash 传公网 <code>https://</code> URL；rd-2.0-mini / rd-2.0-fast / rd-2.6 / rd-2.6-flash 传 <code>asset://素材ID</code>。上限：rd-2.5 30 张；rd-2.5-flash / rd-2.6-flash 10 张；rd-2.6 30 张；rd-2.0-* 9 张。首尾帧需 first_frame + last_frame，且不得混视频/音频。</td></tr>
           <tr><td><code>omni_reference_task_type</code></td><td>string</td><td>否</td><td>auto</td><td>全能参考任务类型：<code>auto</code>（默认）/ <code>edit</code>（视频编辑，需参考视频，duration=-1）/ <code>extend</code>（视频延长，需参考视频）。</td></tr>
-          <tr><td><code>referenceVideos</code></td><td>array</td><td>否</td><td>[]</td><td>参考视频对象数组： <code>[{"url": "...", "role": "reference_video"}]</code>。<strong>地址格式按模型区分：</strong>rd-2.0-full / rd-2.5 / rd-2.5-flash 传公网 <code>https://</code> URL；rd-2.0-mini / rd-2.0-fast 传 <code>asset://素材ID</code>。上限：rd-2.5 最多 10 个；<mark>rd-2.5-flash 最多 5 个</mark>；其它模型最多 3 个</td></tr>
-          <tr><td><code>referenceAudios</code></td><td>array</td><td>否</td><td>[]</td><td>参考音频对象数组： <code>[{"url": "...", "role": "reference_audio"}]</code>。<strong>地址格式按模型区分：</strong>rd-2.0-full / rd-2.5 / rd-2.5-flash 传公网 <code>https://</code> URL；rd-2.0-mini / rd-2.0-fast 传 <code>asset://素材ID</code>。上限：rd-2.5 最多 10 段；<mark>rd-2.5-flash 最多 5 段</mark>；其它模型最多 3 段</td></tr>
+          <tr><td><code>referenceVideos</code></td><td>array</td><td>否</td><td>[]</td><td>参考视频对象数组： <code>[{"url": "...", "role": "reference_video"}]</code>。<strong>地址格式按模型区分：</strong>rd-2.0-full / rd-2.5 / rd-2.5-flash 传公网 <code>https://</code> URL；rd-2.0-mini / rd-2.0-fast / rd-2.6 / rd-2.6-flash 传 <code>asset://素材ID</code>。上限：rd-2.5 / rd-2.6 最多 10 个；<mark>rd-2.5-flash / rd-2.6-flash 最多 5 个</mark>；其它模型最多 3 个</td></tr>
+          <tr><td><code>referenceAudios</code></td><td>array</td><td>否</td><td>[]</td><td>参考音频对象数组： <code>[{"url": "...", "role": "reference_audio"}]</code>。<strong>地址格式按模型区分：</strong>rd-2.0-full / rd-2.5 / rd-2.5-flash 传公网 <code>https://</code> URL；rd-2.0-mini / rd-2.0-fast / rd-2.6 / rd-2.6-flash 传 <code>asset://素材ID</code>。上限：rd-2.5 / rd-2.6 最多 10 段；<mark>rd-2.5-flash / rd-2.6-flash 最多 5 段</mark>；其它模型最多 3 段</td></tr>
           <tr><td><code>generate_audio</code></td><td>boolean</td><td>否</td><td>true</td><td>生成的视频是否包含与画面同步的声音</td></tr>
         </tbody>
       </table>
       <blockquote>
         <p><strong>参考素材说明（按模型区分，必读）：</strong></p>
         <ul>
-          <li><strong>rd-2.0-mini / rd-2.0-fast</strong>：平台自动完成「公网 URL 中转存储 → 内容审核 → <code>asset://</code> 引用」（图片宽高比 0.4~2.5、宽度 300~6000px），审核未通过返回 HTTP 422。这两种模型<strong>只能</strong>用 <code>asset://</code>，直接传公网 URL 上游会报 <code>AiToken reference asset is unavailable or failed review</code>。</li>
+          <li><strong>rd-2.0-mini / rd-2.0-fast / rd-2.6 / rd-2.6-flash</strong>：平台自动完成「公网 URL 中转存储 → 内容审核 → <code>asset://</code> 引用」（图片宽高比 0.4~2.5、宽度 300~6000px），审核未通过返回 HTTP 422。这几种模型<strong>只能</strong>用 <code>asset://</code>，直接传公网 URL 上游会报 <code>AiToken reference asset is unavailable or failed review</code>。</li>
           <li><strong>rd-2.0-full / rd-2.5 / rd-2.5-flash</strong>：<mark>直接传公网 <code>https://</code> URL</mark>（图片 / 视频 / 音频都支持），平台原样透传，不做入库审核。这三种模型<strong>不能</strong>用 <code>asset://</code>，否则上游返回 <code>素材或素材组不存在或不属于当前账号</code>。平台对误传的 <code>asset://</code> 会自动还原成素材原始公网地址（无原始地址时报错）。</li>
           <li>公网素材 URL 需可被上游访问（建议 HTTPS，保持 24 小时内有效），否则上游拉取失败。</li>
         </ul>
@@ -8185,11 +8233,12 @@ curl https://{{BASE_HOST}}/v1/generate \\
         <tbody>
           <tr><td><code>rd-2.0-mini</code><br><code>rd-2.0-fast</code></td><td><code>asset://素材ID</code></td><td>传公网 URL 时自动完成：中转存储 → 内容审核 → 生成 <code>asset://</code> 引用</td><td>直接传公网 URL → 上游报 <code>AiToken reference asset is unavailable or failed review</code></td></tr>
           <tr><td><code>rd-2.0-full</code><br><code>rd-2.5</code><br><code>rd-2.5-flash</code></td><td><mark>公网 <code>https://</code> URL</mark></td><td>原样透传给上游，不做入库审核（图/视频/音频均支持）</td><td>传 <code>asset://</code> → 上游报 <code>素材或素材组不存在或不属于当前账号</code></td></tr>
+          <tr><td><code>rd-2.6</code><br><code>rd-2.6-flash</code></td><td><code>asset://素材ID</code></td><td>传公网 URL 时自动完成：中转存储 → 内容审核 → 生成 <code>asset://</code> 引用（AiToken 通道，与 mini / fast 一致）</td><td>直接传公网 URL → 上游报 <code>AiToken reference asset is unavailable or failed review</code></td></tr>
         </tbody>
       </table>
       <ul>
-        <li><strong>mini / fast 的审核时长</strong>：一般 <strong>1~5 分钟</strong>；未通过返回 HTTP 422 与具体原因（如宽高比超限、内容违规）。</li>
-        <li><strong>mini / fast 复用已审核素材</strong>：可直接用 <code>asset://素材ID</code> 引用，无需重复入库；同一素材重复提交会自动复用审核结果。</li>
+        <li><strong>mini / fast / 2.6 / 2.6-flash 的审核时长</strong>：一般 <strong>1~5 分钟</strong>；未通过返回 HTTP 422 与具体原因（如宽高比超限、内容违规）。</li>
+        <li><strong>mini / fast / 2.6 / 2.6-flash 复用已审核素材</strong>：可直接用 <code>asset://素材ID</code> 引用，无需重复入库；同一素材重复提交会自动复用审核结果。</li>
         <li><strong>full / 2.5 / 2.5-flash 素材要求</strong>：URL 必须能被上游访问（建议 HTTPS，至少保持 24 小时有效），否则上游拉取失败；图片宽高比 0.4~2.5、宽度 300~6000px。</li>
         <li><strong>素材组与素材接口</strong>：素材统一入库到平台的<strong>公共素材组</strong>，第三方平台不用建组；素材组详情 / 素材状态查询 / 手动入库等接口见左侧菜单「<strong>字节跳动素材组与素材管理（Asset Group）</strong>」（紧挨本页下方）。</li>
         <li><strong>兼容处理</strong>：若向 full / 2.5 / 2.5-flash 误传了 <code>asset://素材ID</code>，平台会自动从素材库还原其原始公网地址后再提交；素材库中无原始地址时返回明确错误提示。</li>
@@ -8207,7 +8256,7 @@ curl https://{{BASE_HOST}}/v1/generate \\
         <span class="method post">POST</span> https://{{BASE_HOST}}/v1/generate
       </div>
 
-      <p>对应对接上游 <code>airandian.com</code> 的 <code>/v1/videos</code> 接口（复用「字节跳动AI配置」中的 Base URL / API Key），支持 <strong>文生视频</strong>、<strong>首尾帧</strong> 与 <strong>全能参考（图 + 视频 + 音频混合参考）</strong>。任务失败自动退费。</p>
+      <p>2026-12-20 起，<code>rd-2.6</code> / <code>rd-2.6-flash</code> 已并入<strong>字节跳动AI（airandian）Seedance 主链路</strong>，上游模型为 <code>doubao-seedance-2-6</code> / <code>doubao-seedance-2-6-flash</code>，<strong>按 tokens 计费</strong>；请求参数、轮询、扣费与 <code>rd-2.5</code> / <code>rd-2.5-flash</code> 一致，参考素材与 <code>rd-2.0-mini</code> / <code>rd-2.0-fast</code> 一样走<strong>素材库 <code>asset://</code></strong>（AiToken 通道）。</p>
 
       <blockquote><p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code> · 提交：<code>POST /v1/generate</code>（<code>model</code> 传 <code>rd-2.6</code> 或 <code>rd-2.6-flash</code>）· 查询：<code>GET /v1/generate/{task_id}</code></p></blockquote>
 
@@ -8215,18 +8264,20 @@ curl https://{{BASE_HOST}}/v1/generate \\
       <table>
         <thead><tr><th>模型</th><th>上游模型</th><th>时长</th><th>分辨率</th><th>参考素材上限</th></tr></thead>
         <tbody>
-          <tr><td><code>rd-2.6</code></td><td>seedance-2.6</td><td><mark>4~30 整数秒</mark>（默认 4，<strong>不支持 -1</strong>）</td><td>720p / 1080p / <mark>4k</mark></td><td>图 ≤30 ・ 视频 ≤10 ・ 音频 ≤10</td></tr>
-          <tr><td><code>rd-2.6-flash</code></td><td>seedance-2.6-flash</td><td><mark>4~30 整数秒</mark>（默认 4，<strong>不支持 -1</strong>）</td><td>720p / 1080p</td><td>图 ≤10 ・ 视频 ≤5 ・ 音频 ≤5</td></tr>
+          <tr><td><code>rd-2.6</code></td><td>doubao-seedance-2-6</td><td>4~30 秒（<code>-1</code> 自动时长）</td><td>720p / 1080p / <mark>4k</mark></td><td>图 ≤30 ・ 视频 ≤10 ・ 音频 ≤10（合计 ≤50）</td></tr>
+          <tr><td><code>rd-2.6-flash</code></td><td>doubao-seedance-2-6-flash</td><td>4~30 秒（<code>-1</code> 自动时长）</td><td>720p / 1080p</td><td>图 ≤10 ・ 视频 ≤5 ・ 音频 ≤5（合计 ≤20）</td></tr>
         </tbody>
       </table>
 
-      <h2>支持模式（mode 可省略，系统按素材自动推断）</h2>
+      <h2>支持模式</h2>
       <table>
         <thead><tr><th>模式</th><th>请求字段</th><th>说明</th></tr></thead>
         <tbody>
-          <tr><td><strong>文生视频</strong></td><td><code>model</code> + <code>prompt</code> + <code>seconds</code> + <code>resolution</code> + <code>ratio</code>（不传素材，不传 mode）</td><td>纯文本生成视频</td></tr>
-          <tr><td><strong>首尾帧</strong></td><td><code>mode: "first_last_frames"</code>（可省略）+ <code>first_frame_image_url</code>（必填）+ <code>last_frame_image_url</code>（可选，必须与首帧成对）；也可用 <code>referenceImages: [{"url":"...","role":"first_frame"},{"url":"...","role":"last_frame"}]</code></td><td>首帧生视频 / 首尾帧生视频，不可与全能参考素材混用</td></tr>
-          <tr><td><strong>全能参考</strong></td><td><code>mode: "omni_reference"</code>（可省略）+ <code>reference_image_url: [...]</code> / <code>reference_video_url: [...]</code> / <code>reference_audio_url: [...]</code>（顶层数组，即使 1 个也传数组）</td><td>图 / 视频 / 音频混合参考；参考音频可单独使用</td></tr>
+          <tr><td><strong>文生视频</strong></td><td><code>model</code> + <code>prompt</code> + <code>duration</code> + <code>resolution</code> + <code>ratio</code></td><td>纯文本生成视频，ratio 传具体比例</td></tr>
+          <tr><td><strong>首帧 / 首尾帧</strong></td><td><code>referenceImages: [{"url":"...","role":"first_frame"},{"url":"...","role":"last_frame"}]</code></td><td>ratio 必须 <code>adaptive</code>；duration 可传 <code>-1</code> 或 4~30 秒</td></tr>
+          <tr><td><strong>全能参考（参考生视频）</strong></td><td><code>referenceImages</code>（role=<code>reference_image</code>）+ <code>referenceVideos</code> + <code>referenceAudios</code></td><td>ratio 传具体比例（禁止 adaptive）；duration 4~30 秒</td></tr>
+          <tr><td><strong>视频编辑（edit）</strong></td><td><code>omni_reference_task_type: "edit"</code> + 1 段参考视频</td><td>ratio 必须 <code>adaptive</code>，duration 必须 <code>-1</code></td></tr>
+          <tr><td><strong>视频延长（extend）</strong></td><td><code>omni_reference_task_type: "extend"</code> + 1 段参考视频</td><td>ratio 必须 <code>adaptive</code>，duration 可传 <code>-1</code> 或具体秒数</td></tr>
         </tbody>
       </table>
 
@@ -8235,28 +8286,18 @@ curl https://{{BASE_HOST}}/v1/generate \\
         <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>默认</th><th>说明</th></tr></thead>
         <tbody>
           <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td><code>rd-2.6</code> 或 <code>rd-2.6-flash</code></td></tr>
-          <tr><td><code>prompt</code></td><td>string</td><td>是</td><td>-</td><td>非空提示词，最长 15,000 字符；所有模式必填</td></tr>
-          <tr><td><code>resolution</code></td><td>string</td><td>否</td><td>720p</td><td><code>rd-2.6</code>：720p / 1080p / 4k；<code>rd-2.6-flash</code>：720p / 1080p（不区分大小写）</td></tr>
-          <tr><td><code>seconds</code></td><td>integer</td><td>否</td><td>4</td><td>生成时长，<strong>整数 4~30</strong>，<strong>不支持自动时长 -1</strong>（也兼容 <code>duration</code> 字段，同义）</td></tr>
-          <tr><td><code>ratio</code></td><td>string</td><td>否</td><td>16:9</td><td>21:9 / 16:9 / 4:3 / 1:1 / 3:4 / 9:16；<strong>不支持 adaptive</strong></td></tr>
-          <tr><td><code>mode</code></td><td>string</td><td>否</td><td>自动推断</td><td><code>first_last_frames</code> 或 <code>omni_reference</code>，须与所传素材一致</td></tr>
-          <tr><td><code>first_frame_image_url</code></td><td>string</td><td>否</td><td>-</td><td>首尾帧模式必填：首帧图片公网 HTTPS 直链（不可与全能参考素材混用）</td></tr>
-          <tr><td><code>last_frame_image_url</code></td><td>string</td><td>否</td><td>-</td><td>首尾帧模式可选：尾帧图片公网 HTTPS 直链，必须与 <code>first_frame_image_url</code> 成对使用</td></tr>
-          <tr><td><code>reference_image_url</code></td><td>string[]</td><td>否</td><td>[]</td><td>全能参考图片 URL 数组：rd-2.6 最多 30 张；rd-2.6-flash 最多 10 张</td></tr>
-          <tr><td><code>reference_video_url</code></td><td>string[]</td><td>否</td><td>[]</td><td>全能参考视频 URL 数组：rd-2.6 最多 10 段；rd-2.6-flash 最多 5 段；单文件 ≤ 50 MiB，总时长 ≤ 30.2 秒</td></tr>
-          <tr><td><code>reference_audio_url</code></td><td>string[]</td><td>否</td><td>[]</td><td>全能参考音频 URL 数组：rd-2.6 最多 10 段；rd-2.6-flash 最多 5 段；可单独使用</td></tr>
+          <tr><td><code>prompt</code></td><td>string</td><td>是</td><td>-</td><td>文本提示词，最长 15,000 字符</td></tr>
+          <tr><td><code>resolution</code></td><td>string</td><td>是</td><td>-</td><td><code>rd-2.6</code>：720p / 1080p / 4k；<code>rd-2.6-flash</code>：720p / 1080p</td></tr>
+          <tr><td><code>ratio</code></td><td>string</td><td>否</td><td>16:9</td><td>21:9 / 16:9 / 4:3 / 1:1 / 3:4 / 9:16 / adaptive（adaptive 用于首帧/首尾帧、编辑、延长）</td></tr>
+          <tr><td><code>duration</code></td><td>number</td><td>否</td><td>-</td><td>4~30 秒；<code>-1</code> 为自动时长（首帧/首尾帧、编辑、延长可用）。与 <code>frames</code> 二选一</td></tr>
+          <tr><td><code>frames</code></td><td>number</td><td>否</td><td>-</td><td>生成帧数，须满足 <code>25+4n</code>（29~289），与 <code>duration</code> 二选一</td></tr>
+          <tr><td><code>referenceImages</code></td><td>array</td><td>否</td><td>[]</td><td>参考图片数组，<code>role</code>：first_frame / last_frame / reference_image；<strong>必须传 <code>asset://素材ID</code></strong>（传公网 URL 时平台自动中转 OSS → 字节跳动素材审核 → 转成 <code>asset://</code>；直接传公网 URL 会被上游拒绝）</td></tr>
+          <tr><td><code>referenceVideos</code></td><td>array</td><td>否</td><td>[]</td><td>参考视频数组，<code>[{"url":"asset://...","role":"reference_video"}]</code>，<strong>必须传 <code>asset://素材ID</code></strong></td></tr>
+          <tr><td><code>referenceAudios</code></td><td>array</td><td>否</td><td>[]</td><td>参考音频数组，<code>[{"url":"asset://...","role":"reference_audio"}]</code>，<strong>必须传 <code>asset://素材ID</code></strong></td></tr>
+          <tr><td><code>omni_reference_task_type</code></td><td>string</td><td>否</td><td>auto</td><td>auto / edit / extend</td></tr>
+          <tr><td><code>generate_audio</code></td><td>boolean</td><td>否</td><td>true</td><td>是否生成同步声音</td></tr>
         </tbody>
       </table>
-
-      <div class="callout">
-        <p><strong>素材要求</strong></p>
-        <ul>
-          <li>参考素材仅支持<strong>公网 HTTPS 直链</strong>（不支持 <code>asset://</code>、Base64 / data URI、内网地址），平台原样透传给上游，不做素材库审核。</li>
-          <li>参考视频单文件 ≤ 50 MiB，参考视频<strong>总时长 ≤ 30.2 秒</strong>；服务端会用 ffprobe 实测每段参考视频秒数（也可在 <code>referenceVideos[].duration</code> 预传时长）。</li>
-          <li>首尾帧模式不可与全能参考素材混用；参考音频可单独使用（全能参考用音频）。</li>
-          <li>multipart 提交时支持本地上传：<code>first_frame_file</code> / <code>last_frame_file</code>（各 1 个）、<code>image_files[]</code>、<code>video_files[]</code>、<code>audio_files[]</code>（自动上传 OSS 后转为公网 HTTPS 直链）。</li>
-        </ul>
-      </div>
 
       <h2>请求示例</h2>
       <h3>1. 文生视频</h3>
@@ -8266,7 +8307,7 @@ curl https://{{BASE_HOST}}/v1/generate \\
   -d '{
     "model": "rd-2.6-flash",
     "prompt": "雨夜霓虹街道，镜头平稳向前推进。",
-    "seconds": 5,
+    "duration": 5,
     "resolution": "720p",
     "ratio": "16:9"
   }'</code></pre>
@@ -8277,13 +8318,14 @@ curl https://{{BASE_HOST}}/v1/generate \\
   -H "Content-Type: application/json" \\
   -d '{
     "model": "rd-2.6",
-    "mode": "first_last_frames",
     "prompt": "画面从清晨缓慢过渡到黄昏。",
-    "first_frame_image_url": "https://example.com/first.jpg",
-    "last_frame_image_url": "https://example.com/last.jpg",
-    "seconds": 6,
     "resolution": "1080p",
-    "ratio": "16:9"
+    "ratio": "adaptive",
+    "duration": 6,
+    "referenceImages": [
+      {"url": "asset://asset-20261220113353-cwrqr", "role": "first_frame"},
+      {"url": "asset://asset-20261220113355-l75fv", "role": "last_frame"}
+    ]
   }'</code></pre>
 
       <h3>3. 全能参考（图 + 视频 + 音频）</h3>
@@ -8292,48 +8334,111 @@ curl https://{{BASE_HOST}}/v1/generate \\
   -H "Content-Type: application/json" \\
   -d '{
     "model": "rd-2.6",
-    "mode": "omni_reference",
     "prompt": "参考图中角色造型与视频运镜，配合音频节奏生成。",
-    "reference_image_url": ["https://example.com/ref.jpg"],
-    "reference_video_url": ["https://example.com/ref.mp4"],
-    "reference_audio_url": ["https://example.com/ref.mp3"],
-    "seconds": 5,
     "resolution": "720p",
-    "ratio": "16:9"
+    "ratio": "16:9",
+    "duration": 5,
+    "referenceImages": [{"url": "asset://asset-20261220113353-cwrqr", "role": "reference_image"}],
+    "referenceVideos": [{"url": "asset://asset-20261220113355-l75fv", "role": "reference_video"}],
+    "referenceAudios": [{"url": "asset://asset-20261220113358-audio1", "role": "reference_audio"}]
   }'</code></pre>
 
-      <h3>4. 提交成功响应（HTTP 200）</h3>
-      <pre><code>{
-  "task_id": "Ab3dEf7hIj",
-  "status": "pending",
-  "model": "rd-2.6",
-  "category": "video",
-  "mode": "text",
-  "log_id": 5231,
-  "row_id": "Ab3dEf7hIj",
-  "deduped": false,
-  "router_task_id": "",
-  "created": 1797656800,
-  "poll_url": "/v1/generate/Ab3dEf7hIj"
-}</code></pre>
+      <blockquote><p><strong>参考素材说明：</strong><code>rd-2.6</code> / <code>rd-2.6-flash</code> 走 AiToken 通道，上游<strong>只接受 <code>asset://</code> 素材引用</strong>（直接传公网 URL 会报 <code>AiToken reference asset is unavailable or failed review</code>）。可先调素材接口入库拿 <code>asset://</code>，或直接传公网 URL 由平台自动完成「OSS 中转 → 内容审核 → <code>asset://</code> 引用」；审核未通过返回 HTTP 422。</p></blockquote>
 
-      <h3>5. 查询任务结果（GET /v1/generate/{task_id}）</h3>
+      <h2>提交成功响应（HTTP 200）</h2>
       <pre><code>{
-  "task_id": "Ab3dEf7hIj",
+  "task_id": "cgt-20261220143025-a8c3e",
+  "status": "running",
+  "model": "rd-2.6",
+  "log_id": 42186,
+  "row_id": 5,
+  "created": 1797747025,
+  "poll_url": "/v1/generate/cgt-20261220143025-a8c3e"
+}</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>task_id</code></td><td>string</td><td>平台任务 ID（<code>cgt-</code> 前缀，与上游任务号一致），全局唯一。用此 ID 调用轮询接口获取结果。</td></tr>
+          <tr><td><code>status</code></td><td>string</td><td>提交后固定返回 <code>"running"</code></td></tr>
+          <tr><td><code>model</code></td><td>string</td><td>实际调用的模型别名（<code>rd-2.6</code> / <code>rd-2.6-flash</code>）</td></tr>
+          <tr><td><code>log_id</code></td><td>number</td><td>占位日志 ID</td></tr>
+          <tr><td><code>row_id</code></td><td>number</td><td>平台任务主键 ID</td></tr>
+          <tr><td><code>created</code></td><td>number</td><td>提交时间戳（秒）</td></tr>
+          <tr><td><code>poll_url</code></td><td>string</td><td>轮询 URL，等价于 <code>GET /v1/generate/:taskId</code></td></tr>
+        </tbody>
+      </table>
+
+      <h2>提交失败响应</h2>
+      <table>
+        <thead><tr><th>HTTP 状态码</th><th>error.type / code</th><th>触发条件</th></tr></thead>
+        <tbody>
+          <tr><td>400</td><td>param_error</td><td>prompt / resolution / duration 缺失，或分辨率 / ratio / duration / 参考素材数量超出模型支持范围</td></tr>
+          <tr><td>401</td><td>auth_error</td><td>未携带 API Key 或 Key 无效</td></tr>
+          <tr><td>403</td><td>INSUFFICIENT_BALANCE</td><td>余额不足（按模型 + 分辨率预扣成本 × 时长校验）</td></tr>
+          <tr><td>403</td><td>model_disabled</td><td>模型已被平台禁用</td></tr>
+          <tr><td>429</td><td>rate_limited</td><td>单用户并发任务数达上限</td></tr>
+          <tr><td>502</td><td>upstream_error</td><td>字节跳动AI任务提交失败（上游繁忙 / 参数被上游拒绝）</td></tr>
+          <tr><td>503</td><td>global_concurrency_exceeded</td><td>服务器并发已满，请稍后重试</td></tr>
+          <tr><td>500</td><td>server_error</td><td>服务器平台异常</td></tr>
+        </tbody>
+      </table>
+
+      <h2>任务结果轮询（GET /v1/generate/:taskId）</h2>
+      <p>视频生成通常需要 1 ~ 5 分钟。建议<strong>每 5 秒轮询一次</strong>，最长 120 分钟未完成自动判定失败。</p>
+      <p>任务状态机：<code>queued</code>（排队中）→ <code>running</code>（生成中）→ <code>succeeded</code>（成功）/ <code>failed</code>（失败）/ <code>cancelled</code>（已取消）/ <code>expired</code>（已过期）。</p>
+
+      <h3>任务成功（succeeded）</h3>
+      <pre><code>{
+  "task_id": "cgt-20261220143025-a8c3e",
   "status": "succeeded",
   "model": "rd-2.6",
-  "router_task_id": "task_01jxxxxxx",
-  "video_url": "https://cdn.example.com/output.mp4",
-  "result_url": "https://cdn.example.com/output.mp4",
+  "video_url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/.../xxx.mp4",
+  "cost": 6.526,
+  "finalCost": 6.526,
   "duration": 5,
-  "cost": 0,
-  "finalCost": 0,
-  "finished_at": 1797656920000
+  "prompt": "雨夜霓虹街道，镜头平稳向前推进。",
+  "resolution": "720p",
+  "ratio": "16:9",
+  "referenceImages": [],
+  "referenceVideos": [],
+  "referenceAudios": [],
+  "finished_at": 1797747185300,
+  "created": 1797747025000
 }</code></pre>
-      <ul>
-        <li>任务状态：<code>pending</code> / <code>running</code> → <code>succeeded</code> / <code>failed</code>；成片链接由上游返回（带签名直链，保留 24 小时，请及时转存）。</li>
-        <li>任务失败自动退费。</li>
-      </ul>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>video_url</code></td><td>string</td><td>生成视频的访问 URL（24 小时内有效，请尽快下载保存）</td></tr>
+          <tr><td><code>cost</code> / <code>finalCost</code></td><td>number</td><td>本次实际扣费（元，保留 4 位小数）= 上游 <code>usage.completion_tokens</code> × 对应分辨率单价 / 1M + 分辨率加价（元/秒）× 生成视频秒数</td></tr>
+          <tr><td><code>duration</code></td><td>number</td><td>视频时长（秒）</td></tr>
+          <tr><td><code>prompt</code></td><td>string</td><td>提交时的文本提示词（原样回显）</td></tr>
+          <tr><td><code>resolution</code></td><td>string</td><td>提交时的视频分辨率（720p / 1080p / 4k）</td></tr>
+          <tr><td><code>ratio</code></td><td>string</td><td>提交时的画面比例（首帧/首尾帧、编辑、延长任务回显 <code>adaptive</code>）</td></tr>
+          <tr><td><code>referenceImages</code></td><td>array</td><td>提交时的参考图数组（<code>{url, role}</code> 对象格式），未传时返回空数组</td></tr>
+          <tr><td><code>referenceVideos</code></td><td>array</td><td>提交时的参考视频数组（<code>{url, role}</code> 对象格式），未传时返回空数组</td></tr>
+          <tr><td><code>referenceAudios</code></td><td>array</td><td>提交时的参考音频数组（<code>{url, role}</code> 对象格式），未传时返回空数组</td></tr>
+          <tr><td><code>finished_at</code></td><td>number</td><td>完成时间戳（毫秒）</td></tr>
+          <tr><td><code>created</code></td><td>number</td><td>提交时间戳（毫秒）</td></tr>
+        </tbody>
+      </table>
+
+      <h3>任务进行中（queued / running）</h3>
+      <pre><code>{
+  "task_id": "cgt-20261220143025-a8c3e",
+  "status": "running",
+  "model": "rd-2.6",
+  "created": 1797747025000
+}</code></pre>
+
+      <h3>任务失败（failed / cancelled / expired）</h3>
+      <pre><code>{
+  "task_id": "cgt-20261220143025-a8c3e",
+  "status": "failed",
+  "model": "rd-2.6",
+  "error": "任务失败：内容安全审核未通过"
+}</code></pre>
+
+      <blockquote><p>以上响应结构与 <a href="#Randian">字节跳动Seedance2.0/2.5/2.5 Flash·推荐</a> 完全一致：提交返回 <code>task_id</code>，轮询 <code>GET /v1/generate/{task_id}</code> 返回 <code>status</code> / <code>video_url</code> / <code>cost</code> / <code>duration</code> 等字段。</p></blockquote>
     `
   },
 
@@ -17019,7 +17124,7 @@ const SIDEBAR_STRUCTURE = [
     { id: 'router-seedance-2.0-full', label: '特价seedance-2.0满血版（720P）' },
     { id: 'Seedance', label: '火山引擎Seedance2.0/2.5(已下架)' },
     { id: 'Randian', label: '字节跳动Seedance2.0/2.5/2.5 Flash·推荐' },
-    { id: 'seedance-2.6', label: 'Seedance 2.6 / 2.6 Flash' },
+    { id: 'seedance-2.6', label: 'Seedance 2.6 / 2.6 Flash（按 tokens）' },
     { id: 'randian-asset', label: '字节跳动素材组与素材管理（Asset Group）' },
     { id: 'crunai-video-1.5', label: 'crunai-video-1.5' },
     { id: 'kling-v3-omni-cankao', label: '可灵-Omni（文+图生视频）' },
@@ -17793,7 +17898,7 @@ window.addEventListener('hashchange', () => {
   if (id && DOCS[id] && id !== currentDoc) navigateTo(id);
 });
 </script>
-<script src="playground.js?v=20261219a"></script>
+<script src="playground.js?v=20261221a"></script>
 
 <script>
 /* 站点域名统一取自 .env（BASE_URL）：静态文件不硬编码域名，{{BASE_HOST}} 在运行时替换为当前访问域名 */

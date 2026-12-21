@@ -516,6 +516,7 @@ var STORYBOARD_STYLE_OPTS = [
       fields: [
         f('system', '系统提示词', 'textarea', { placeholder: '你是一个简洁专业的技术助手。' }),
         f('prompt', '用户消息', 'textarea', { required: true, placeholder: '用三句话介绍什么是 Prompt Caching。' }),
+        f('images', '参考图片', 'images', { max: 5, desc: '选填，glm-5.3-flash / glm-5.3-flashx / glm-5.4 支持图片输入（data URL / 公网 URL）；glm-5.3 为纯文本' }),
         f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'glm-5.3-flash' }),
         f('reasoning_effort', '思考强度（reasoning_effort）', 'select', {
           options: ['', 'low', 'medium', 'high', 'xhigh', 'max', 'none'],
@@ -532,9 +533,21 @@ var STORYBOARD_STYLE_OPTS = [
         f('stream', '流式输出', 'switch', { default: false, desc: 'SSE 流式返回，最后一条 chunk 携带 usage 与 x_costs' })
       ],
       build: function (v) {
+        var model = String(v.model || '');
+        var hasImages = ((v.images || []).length > 0);
+        if (hasImages && model === 'glm-5.3') {
+          throw new Error('glm-5.3 为纯文本模型，不支持图片输入；请切换 glm-5.3-flash / glm-5.3-flashx / glm-5.4，或改用 gpt-6.3-astra-high / gpt-6.3-astra-max / Gemini 系列');
+        }
         var msgs = [];
         if (v.system) msgs.push({ role: 'system', content: v.system });
-        msgs.push({ role: 'user', content: v.prompt });
+        if (hasImages) {
+          var content = [];
+          if (v.prompt) content.push({ type: 'text', text: v.prompt });
+          (v.images || []).forEach(function (u) { if (u) content.push({ type: 'image_url', image_url: { url: u } }); });
+          msgs.push({ role: 'user', content: content });
+        } else {
+          msgs.push({ role: 'user', content: v.prompt });
+        }
         var body = { model: v.model, messages: msgs, stream: !!v.stream };
         if (v.reasoning_effort) body.reasoning_effort = v.reasoning_effort;
         if (v.response_format) body.response_format = { type: v.response_format };
@@ -1083,109 +1096,6 @@ var STORYBOARD_STYLE_OPTS = [
       }
     },
 
-    // 2026-12-20：Seedance 2.6 / Seedance 2.6 Flash 视频生成（字节跳动AI/airandian 上游 /v1/videos）
-    //   支持 文生视频 / 首尾帧 / 全能参考（图+视频+音频）；只按秒计费（参考视频总秒数 + 生成视频秒数）
-    //   seconds 整数 4~30（默认 4，不支持 -1）；ratio 不支持 adaptive；rd-2.6 支持 720p/1080p/4k；rd-2.6-flash 支持 720p/1080p
-    'seedance-2.6': {
-      method: 'POST', path: '/v1/generate', kind: 'async', poll: '/v1/generate/',
-      model: 'rd-2.6',
-      modelOpts: ['rd-2.6', 'rd-2.6-flash'],
-      assetAudit: { images: 'Image', videos: 'Video', audios: 'Audio' },
-      assetAuditChannel: 'randian',
-      fields: [
-        f('prompt', '提示词', 'textarea', { required: true, placeholder: '雨夜霓虹街道，镜头平稳向前推进。', desc: '所有模式必填，非空，最长 15,000 字符' }),
-        f('mode', '生成模式', 'select', {
-          options: [
-            { value: 'text', label: '文生视频（无素材）' },
-            { value: 'first_last_frames', label: '首尾帧（首帧 / 首帧+尾帧）' },
-            { value: 'omni_reference', label: '全能参考（图 + 视频 + 音频）' }
-          ],
-          default: 'text', desc: '按所传素材选择对应模式；首尾帧与全能参考素材不可混用'
-        }),
-        f('first_frame', '首帧图片', 'images', {
-          max: 1, desc: '首尾帧模式必填 1 张首帧图片（公网 HTTPS 直链；上传走素材库审核会还原为原始公网地址）',
-          visibleWhen: function (v) { return v.mode === 'first_last_frames'; }
-        }),
-        f('last_frame', '尾帧图片（可选）', 'images', {
-          max: 1, desc: '可选 1 张尾帧图片，必须与首帧成对使用',
-          visibleWhen: function (v) { return v.mode === 'first_last_frames'; }
-        }),
-        f('images', '参考图', 'images', {
-          max: 30, desc: '全能参考图片（rd-2.6 最多 30 张；rd-2.6-flash 最多 10 张）',
-          visibleWhen: function (v) { return v.mode === 'omni_reference'; }
-        }),
-        f('videos', '参考视频', 'videos', {
-          max: 10, desc: '全能参考视频（rd-2.6 最多 10 段；rd-2.6-flash 最多 5 段；单文件 ≤ 50MB、总时长 ≤ 30.2 秒；计入计费秒数）',
-          visibleWhen: function (v) { return v.mode === 'omni_reference'; }
-        }),
-        f('audios', '参考音频', 'audios', {
-          max: 10, desc: '全能参考音频（rd-2.6 最多 10 段；rd-2.6-flash 最多 5 段；可单独使用）',
-          visibleWhen: function (v) { return v.mode === 'omni_reference'; }
-        }),
-        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'rd-2.6' }),
-        f('resolution', '分辨率', 'select', { options: ['720p', '1080p', '4k'], default: '720p', desc: 'rd-2.6 支持 720p / 1080p / 4k；rd-2.6-flash 仅支持 720p / 1080p' }),
-        f('ratio', '画面比例', 'select', { options: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'], default: '16:9', desc: '具体比例（不支持 adaptive）' }),
-        f('duration', '时长（秒）', 'number', { default: 5, min: 4, max: 30, desc: '整数 4~30；默认 4；不支持自动时长 -1' })
-      ],
-      fieldOnChange: function (cfg, key, newValue) {
-        if (key === 'mode') {
-          var v0 = state.values;
-          if (newValue !== 'omni_reference') { v0.videos = []; v0.audios = []; v0.images = []; }
-          if (newValue !== 'first_last_frames') { v0.first_frame = []; v0.last_frame = []; }
-        } else if (key === 'model') {
-          var v1 = state.values;
-          if (newValue === 'rd-2.6-flash' && v1.resolution === '4k') v1.resolution = '1080p';
-        }
-        renderFields();
-      },
-      build: function (v) {
-        var model = v.model || 'rd-2.6';
-        var isFlash = (model === 'rd-2.6-flash');
-        var prompt = String(v.prompt || '').trim();
-        if (!prompt) throw new Error(model + ' 提示词必填');
-        if (prompt.length > 15000) throw new Error(model + ' 提示词最长 15,000 字符（当前 ' + prompt.length + ' 字符）');
-        var seconds = Number(v.duration);
-        if (!isFinite(seconds) || Math.floor(seconds) !== seconds || seconds < 4 || seconds > 30) {
-          throw new Error(model + ' seconds 必须是 4~30 的整数（不支持自动时长 -1）');
-        }
-        var resolution = v.resolution || '720p';
-        var allowedRes = isFlash ? ['720p', '1080p'] : ['720p', '1080p', '4k'];
-        if (allowedRes.indexOf(resolution) < 0) throw new Error(model + ' resolution 仅支持 ' + allowedRes.join(' / '));
-        var ratios = ['21:9', '16:9', '4:3', '1:1', '3:4', '9:16'];
-        var ratio = v.ratio || '16:9';
-        if (ratios.indexOf(ratio) < 0) throw new Error(model + ' ratio 不支持 adaptive，请选择具体比例');
-        var mode = v.mode || 'text';
-        var mapUrls = function (arr) {
-          return (arr || []).map(function (u) { return String(u || '').trim(); }).filter(Boolean);
-        };
-        var body = { model: model, prompt: prompt, seconds: seconds, resolution: resolution, ratio: ratio };
-        if (mode === 'first_last_frames') {
-          var ff = mapUrls(v.first_frame);
-          var lf = mapUrls(v.last_frame);
-          if (ff.length !== 1) throw new Error(model + ' 首尾帧模式必须上传 1 张首帧图片');
-          if (lf.length > 1) throw new Error(model + ' 尾帧图片最多 1 张');
-          body.mode = 'first_last_frames';
-          body.first_frame_image_url = ff[0];
-          if (lf.length) body.last_frame_image_url = lf[0];
-        } else if (mode === 'omni_reference') {
-          var imgs = mapUrls(v.images);
-          var vids = mapUrls(v.videos);
-          var auds = mapUrls(v.audios);
-          if (!imgs.length && !vids.length && !auds.length) throw new Error('全能参考模式至少需要 1 项参考素材（图 / 视频 / 音频）');
-          var maxImg = isFlash ? 10 : 30;
-          var maxVid = isFlash ? 5 : 10;
-          var maxAud = isFlash ? 5 : 10;
-          if (imgs.length > maxImg) throw new Error(model + ' 参考图最多 ' + maxImg + ' 张');
-          if (vids.length > maxVid) throw new Error(model + ' 参考视频最多 ' + maxVid + ' 段');
-          if (auds.length > maxAud) throw new Error(model + ' 参考音频最多 ' + maxAud + ' 段');
-          body.mode = 'omni_reference';
-          if (imgs.length) body.reference_image_url = imgs;
-          if (vids.length) body.reference_video_url = vids;
-          if (auds.length) body.reference_audio_url = auds;
-        }
-        return { path: '/v1/generate', body: body };
-      }
-    },
 
     // 字节跳动AI 视频生成（2026-11-13 新增）：独立上游，支持文生/首帧/首尾帧/全能参考
     //   参考素材走字节跳动AI国内素材接口审核（素材经本系统 OSS 中转，24h 自动清理）
@@ -1195,7 +1105,7 @@ var STORYBOARD_STYLE_OPTS = [
     'Randian': {
       method: 'POST', path: '/v1/generate', kind: 'async', poll: '/v1/generate/',
       model: 'rd-2.0-mini',
-      modelOpts: ['rd-2.0-mini', 'rd-2.0-fast', 'rd-2.0-full', 'rd-2.5', 'rd-2.5-flash'],
+      modelOpts: ['rd-2.0-mini', 'rd-2.0-fast', 'rd-2.0-full', 'rd-2.5', 'rd-2.5-flash', 'rd-2.6', 'rd-2.6-flash'],
       // 字节跳动渠道：参考素材强制走字节跳动国内素材接口审核（OSS 中转 24h 清理），asset:// 引用
       assetAudit: { images: 'Image', videos: 'Video', audios: 'Audio' },
       assetAuditChannel: 'randian',
@@ -1234,15 +1144,15 @@ var STORYBOARD_STYLE_OPTS = [
           visibleWhen: function (v) { return v.scene === 'first_last'; }
         }),
         f('images', '参考图', 'images', {
-          max: 30, desc: '选填：角色 / 主体 / 风格参考（rd-2.5 最多 30 张；rd-2.5-flash 最多 10 张；其它模型最多 9 张）；上传后自动提交字节跳动AI素材审核',
+          max: 30, desc: '选填：角色 / 主体 / 风格参考（rd-2.5 / rd-2.6 最多 30 张；rd-2.5-flash / rd-2.6-flash 最多 10 张；其它模型最多 9 张）；上传后自动提交字节跳动AI素材审核',
           visibleWhen: function (v) { return v.scene === 'omni_auto'; }
         }),
         f('videos', '参考视频', 'videos', {
-          max: 10, desc: '选填：动作 / 运镜参考（rd-2.5 最多 10 个；rd-2.5-flash 最多 5 个；其它模型最多 3 个）',
+          max: 10, desc: '选填：动作 / 运镜参考（rd-2.5 / rd-2.6 最多 10 个；rd-2.5-flash / rd-2.6-flash 最多 5 个；其它模型最多 3 个）',
           visibleWhen: function (v) { return v.scene === 'omni_auto'; }
         }),
         f('audios', '参考音频', 'audios', {
-          max: 10, desc: '选填：配音 / 音效 / 背景音乐参考（rd-2.5 最多 10 段；rd-2.5-flash 最多 5 段；其它模型最多 3 段）',
+          max: 10, desc: '选填：配音 / 音效 / 背景音乐参考（rd-2.5 / rd-2.6 最多 10 段；rd-2.5-flash / rd-2.6-flash 最多 5 段；其它模型最多 3 段）',
           visibleWhen: function (v) { return v.scene === 'omni_auto'; }
         }),
         f('videos', '待编辑视频', 'videos', {
@@ -1267,7 +1177,7 @@ var STORYBOARD_STYLE_OPTS = [
           options: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9', 'adaptive'], default: '16:9',
           desc: '首帧/首尾帧、视频编辑、视频延长必须 adaptive；文生视频/全能参考必须具体比例'
         }),
-        f('duration', '时长（秒）', 'number', { default: 5, min: -1, max: 30, desc: '-1 为自动时长（仅 rd-2.0-* / rd-2.5 支持；编辑必须 -1）；rd-2.6 / rd-2.6-flash：4~30 整数秒（默认 4，不支持 -1）；rd-2.5 / 2.5-flash 4~30 秒，rd-2.0-* 4~15 秒。与 frames 二选一' }),
+        f('duration', '时长（秒）', 'number', { default: 5, min: -1, max: 30, desc: '-1 为自动时长（仅 rd-2.0-* / rd-2.5 / rd-2.5-flash / rd-2.6 / rd-2.6-flash 支持；编辑必须 -1）；rd-2.5 / 2.5-flash / rd-2.6 / rd-2.6-flash 4~30 秒，rd-2.0-* 4~15 秒。与 frames 二选一' }),
         f('frames', '帧数（可选）', 'number', { default: '', min: 29, max: 289, desc: '与 duration 二选一；须满足 25+4n（29/33/37 … 289）。填写后优先使用帧数控制时长' }),
         f('watermark', '水印', 'switch', { default: false }),
         f('return_last_frame', '返回尾帧', 'switch', { default: true }),
@@ -1301,15 +1211,8 @@ var STORYBOARD_STYLE_OPTS = [
           // 切换模型时按当前场景重新校正 ratio / duration
           var v1 = state.values;
           var scene1 = v1.scene || 'text';
-          var isSeedance26m = newValue === 'rd-2.6' || newValue === 'rd-2.6-flash';
-          var isSd25m = newValue === 'rd-2.5' || newValue === 'rd-2.5-flash';
-          if (isSeedance26m) {
-            // 2026-12-20：rd-2.6 / rd-2.6-flash：首尾帧/全能参考/文生均用具体比例（不支持 adaptive）；不支持 -1 / 编辑 / 延长
-            if (v1.ratio === 'adaptive') v1.ratio = '16:9';
-            if (Number(v1.duration) === -1 || !(Number(v1.duration) >= 4 && Number(v1.duration) <= 30)) v1.duration = 4;
-            if (scene1 === 'omni_edit' || scene1 === 'omni_extend') { v1.scene = 'text'; }
-            if (newValue === 'rd-2.6-flash' && (v1.resolution === '4k' || !v1.resolution)) { v1.resolution = '720p'; }
-          } else if (scene1 === 'first_frame' || scene1 === 'first_last') {
+          var isSd25m = newValue === 'rd-2.5' || newValue === 'rd-2.5-flash' || newValue === 'rd-2.6' || newValue === 'rd-2.6-flash';
+          if (scene1 === 'first_frame' || scene1 === 'first_last') {
             v1.ratio = 'adaptive';
             v1.duration = 5;
           } else if (scene1 === 'omni_edit' || scene1 === 'omni_extend') {
@@ -1320,9 +1223,9 @@ var STORYBOARD_STYLE_OPTS = [
             if (Number(v1.duration) === -1) v1.duration = 5;
           }
           // 切换模型后秒数超出新模型区间时回落到 5 秒（rd-2.6 系列 4~30 秒）
-          var mx = (isSd25m || isSeedance26m) ? 30 : 15;
+          var mx = isSd25m ? 30 : 15;
           var dv = Number(v1.duration);
-          if (!isSeedance26m && dv !== -1 && (dv < 4 || dv > mx)) v1.duration = 5;
+          if (dv !== -1 && (dv < 4 || dv > mx)) v1.duration = 5;
         }
         renderFields();
       },
@@ -1330,9 +1233,6 @@ var STORYBOARD_STYLE_OPTS = [
       renderFieldExtra: function (fd, values) {
         if (fd.key === 'ratio') {
           var scene = values.scene || 'text';
-          if (values.model === 'rd-2.6' || values.model === 'rd-2.6-flash') {
-            return '<div class="pg-field-desc" style="color:#d97706;">⚠ Seedance 2.6 / 2.6 Flash：ratio 不支持 adaptive，必须选择具体比例（21:9 / 16:9 / 4:3 / 1:1 / 3:4 / 9:16）；秒数为 4~30 整数（默认 4，不支持 -1）</div>';
-          }
           // 2026-12-14 官方口径：首帧/首尾帧、编辑、延长 → adaptive（所有模型）
           if (scene === 'first_frame' || scene === 'first_last') {
             return '<div class="pg-field-desc" style="color:#d97706;">🔒 首帧/首尾帧：ratio 必须为 adaptive（输出比例跟随首帧图）；duration 可传 -1 或模型区间内秒数</div>';
@@ -1346,82 +1246,6 @@ var STORYBOARD_STYLE_OPTS = [
       build: function (v) {
         var scene = v.scene || 'text';
 
-        // ★ 2026-12-20：Seedance 2.6 / Seedance 2.6 Flash（rd-2.6 / rd-2.6-flash）专属构建：
-        //   只支持 文生视频 / 首尾帧 / 全能参考（不支持 编辑 edit、延长 extend）；
-        //   seconds 整数 4~30（默认 4，不支持 -1）；ratio 不支持 adaptive；
-        //   rd-2.6 支持 720p/1080p/4k；rd-2.6-flash 支持 720p/1080p；参考素材上限 30/10/10 或 10/5/5
-        //   远程素材仅支持公网 HTTPS 直链（不支持 asset://），不走字节跳动素材审核
-        var isS26 = (v.model === 'rd-2.6' || v.model === 'rd-2.6-flash');
-        if (isS26) {
-          // 2026-12-20：参考视频支持：videos 字段（仅 omni_auto 场景可见）中允许 asset:// → 由服务端还原为
-          //   原始公网地址；纯公网 https 原样透传；其余（http / 非链接）直接报错提示
-          var s26RawVids = (Array.isArray(v.videos) ? v.videos : []).map(function (u) { return String(u || '').trim(); }).filter(Boolean);
-          var s26RawImgs = (Array.isArray(v.images) ? v.images : []).map(function (u) { return String(u || '').trim(); }).filter(Boolean);
-          var s26RawAuds = (Array.isArray(v.audios) ? v.audios : []).map(function (u) { return String(u || '').trim(); }).filter(Boolean);
-          var s26Flash = (v.model === 'rd-2.6-flash');
-          if (scene === 'omni_edit' || scene === 'omni_extend') {
-            throw new Error(v.model + ' 仅支持 文生视频 / 首尾帧 / 全能参考 三种模式，不支持视频编辑 / 视频延长，请切换任务场景');
-          }
-          var s26Dur = Number(v.duration);
-          if (!isFinite(s26Dur) || Math.floor(s26Dur) !== s26Dur || s26Dur < 4 || s26Dur > 30) {
-            throw new Error(v.model + ' 时长必须是 4~30 的整数秒（不支持自动时长 -1，当前: ' + v.duration + '）');
-          }
-          var s26AllowedRes = s26Flash ? ['720p', '1080p'] : ['720p', '1080p', '4k'];
-          if (s26AllowedRes.indexOf(v.resolution) < 0) {
-            throw new Error(v.model + ' 分辨率仅支持 ' + s26AllowedRes.join(' / ') + '（当前: ' + v.resolution + '）');
-          }
-          var s26Ratios = ['21:9', '16:9', '4:3', '1:1', '3:4', '9:16'];
-          if (s26Ratios.indexOf(v.ratio) < 0) {
-            throw new Error(v.model + ' 画面比例仅支持 ' + s26Ratios.join(' / ') + '（不支持 adaptive，当前: ' + v.ratio + '）');
-          }
-          var s26Prompt = String(v.prompt || '').trim();
-          if (!s26Prompt) throw new Error(v.model + ' 提示词必填');
-          if (s26Prompt.length > 15000) throw new Error(v.model + ' 提示词最长 15,000 字符（当前 ' + s26Prompt.length + ' 字符）');
-          var s26Imgs = s26RawImgs;
-          var s26Vids = s26RawVids;
-          var s26Auds = s26RawAuds;
-          var s26MaxImg = s26Flash ? 10 : 30;
-          var s26MaxVid = s26Flash ? 5 : 10;
-          var s26MaxAud = s26Flash ? 5 : 10;
-          var s26CheckUrl = function (u, label) {
-            if (/^asset:\/\//i.test(u)) {
-              // 上传走字节跳动素材审核产生的 asset:// 引用：服务端会还原为素材原始公网地址再提交上游
-              return;
-            }
-            if (!/^https:\/\//i.test(u)) throw new Error(v.model + ' ' + label + ' 必须是公网可访问的 HTTPS 直链：' + u.slice(0, 60));
-          };
-          s26Imgs.forEach(function (u) { s26CheckUrl(u, '参考图'); });
-          s26Vids.forEach(function (u) { s26CheckUrl(u, '参考视频'); });
-          s26Auds.forEach(function (u) { s26CheckUrl(u, '参考音频'); });
-          var s26Body = { model: v.model, prompt: s26Prompt, seconds: s26Dur, resolution: v.resolution, ratio: v.ratio };
-          if (scene === 'text') {
-            if (s26Imgs.length || s26Vids.length || s26Auds.length) {
-              throw new Error('文生视频场景不需要参考素材，请切换到首尾帧 / 全能参考场景或清空素材');
-            }
-          } else if (scene === 'first_frame') {
-            if (s26Imgs.length !== 1) throw new Error(v.model + ' 首尾帧模式必须且只能上传 1 张首帧图片（当前 ' + s26Imgs.length + ' 张）');
-            if (s26Vids.length || s26Auds.length) throw new Error(v.model + ' 首尾帧模式不可与参考视频 / 参考音频混用，请切换到全能参考场景');
-            s26Body.mode = 'first_last_frames';
-            s26Body.first_frame_image_url = s26Imgs[0];
-          } else if (scene === 'first_last') {
-            if (s26Imgs.length !== 2) throw new Error(v.model + ' 首尾帧模式必须且只能上传 2 张图片（第 1 张首帧、第 2 张尾帧，当前 ' + s26Imgs.length + ' 张）');
-            if (s26Vids.length || s26Auds.length) throw new Error(v.model + ' 首尾帧模式不可与参考视频 / 参考音频混用，请切换到全能参考场景');
-            s26Body.mode = 'first_last_frames';
-            s26Body.first_frame_image_url = s26Imgs[0];
-            s26Body.last_frame_image_url = s26Imgs[1];
-          } else if (scene === 'omni_auto') {
-            if (!s26Imgs.length && !s26Vids.length && !s26Auds.length) throw new Error('全能参考场景必须至少提供 1 项参考素材（图 / 视频 / 音频）');
-            if (s26Imgs.length > s26MaxImg) throw new Error(v.model + ' 参考图最多 ' + s26MaxImg + ' 张（当前 ' + s26Imgs.length + ' 张）');
-            if (s26Vids.length > s26MaxVid) throw new Error(v.model + ' 参考视频最多 ' + s26MaxVid + ' 段（当前 ' + s26Vids.length + ' 段）');
-            if (s26Auds.length > s26MaxAud) throw new Error(v.model + ' 参考音频最多 ' + s26MaxAud + ' 段（当前 ' + s26Auds.length + ' 段）');
-            s26Body.mode = 'omni_reference';
-            if (s26Imgs.length) s26Body.reference_image_url = s26Imgs;
-            if (s26Vids.length) s26Body.reference_video_url = s26Vids;
-            if (s26Auds.length) s26Body.reference_audio_url = s26Auds;
-          }
-          return { path: '/v1/generate', body: s26Body };
-        }
-
         var imgs = onlyAssetUrls(v.images, '参考图');
         var vids = onlyAssetUrls(v.videos, '参考视频');
         var auds = onlyAssetUrls(v.audios, '参考音频');
@@ -1431,12 +1255,26 @@ var STORYBOARD_STYLE_OPTS = [
         //   rd-2.5-flash：时长 4~30、仅 480p/720p、参考素材总数≤20（图10+视频5+音频5）
         var isSd25Model = (v.model === 'rd-2.5');
         var isSd25FlashModel = (v.model === 'rd-2.5-flash');
-        var isSd25FamilyModel = isSd25Model || isSd25FlashModel;
+        var isSd26Model = (v.model === 'rd-2.6');
+        var isSd26FlashModel = (v.model === 'rd-2.6-flash');
+        var isSd25FamilyModel = isSd25Model || isSd25FlashModel || isSd26Model || isSd26FlashModel;
         if (isSd25FamilyModel) {
           var dur = Number(v.duration || 0);
           if (dur !== -1 && (dur < 4 || dur > 30)) throw new Error(v.model + ' 时长需在 4~30 秒之间（当前: ' + dur + '）');
           var totalRefs = imgs.length + vids.length + auds.length;
-          if (isSd25Model) {
+          if (isSd26Model) {
+            if (v.resolution !== '720p' && v.resolution !== '1080p' && v.resolution !== '4k') throw new Error('rd-2.6 仅支持 720p / 1080p / 4k 分辨率');
+            if (imgs.length > 30) throw new Error('rd-2.6 参考图最多 30 张（当前 ' + imgs.length + ' 张）');
+            if (vids.length > 10) throw new Error('rd-2.6 参考视频最多 10 个（当前 ' + vids.length + ' 个）');
+            if (auds.length > 10) throw new Error('rd-2.6 参考音频最多 10 段（当前 ' + auds.length + ' 段）');
+            if (totalRefs > 50) throw new Error('rd-2.6 参考素材总数最多 50 个（图30+视频10+音频10），当前共 ' + totalRefs + ' 个');
+          } else if (isSd26FlashModel) {
+            if (v.resolution !== '720p' && v.resolution !== '1080p') throw new Error('rd-2.6-flash 仅支持 720p / 1080p 分辨率');
+            if (imgs.length > 10) throw new Error('rd-2.6-flash 参考图最多 10 张（当前 ' + imgs.length + ' 张）');
+            if (vids.length > 5) throw new Error('rd-2.6-flash 参考视频最多 5 个（当前 ' + vids.length + ' 个）');
+            if (auds.length > 5) throw new Error('rd-2.6-flash 参考音频最多 5 段（当前 ' + auds.length + ' 段）');
+            if (totalRefs > 20) throw new Error('rd-2.6-flash 参考素材总数最多 20 个（图10+视频5+音频5），当前共 ' + totalRefs + ' 个');
+          } else if (isSd25Model) {
             if (v.resolution === '4k') throw new Error('rd-2.5 不支持 4k 分辨率（仅支持 480p / 720p / 1080p）');
             if (imgs.length > 30) throw new Error('rd-2.5 参考图最多 30 张（当前 ' + imgs.length + ' 张）');
             if (vids.length > 10) throw new Error('rd-2.5 参考视频最多 10 个（当前 ' + vids.length + ' 个）');
@@ -2672,6 +2510,8 @@ var STORYBOARD_STYLE_OPTS = [
       var s = String(u || '').trim();
       if (!s) return;
       if (s.indexOf('asset://') === 0) { out.push(s); return; }
+      // 2026-12-21：直传公网 URL 按模型能力判定（full / 2.5 / 2.5-flash 图/视频/音频均可直传；
+      //   mini / fast / 2.6 / 2.6-flash 必须 asset:// 素材库）
       var allowPublic = cfgChannel === 'randian' && canDirectUploadAsset(modelAlias, 'Image');
       if (allowPublic && /^https?:\/\//i.test(s)) { out.push(s); return; }
       setStatus('err', (label || '参考素材') + '尚未通过素材审核，已阻止提交公网地址——请删除后重新上传/加入，审核通过会自动换成 asset:// 引用（' + s.slice(0, 60) + '）');
@@ -3663,8 +3503,8 @@ var STORYBOARD_STYLE_OPTS = [
   function canDirectUploadAsset(modelAlias, assetType) {
     if (state.assetAuditMode === 'force_off') return true;
     if (state.assetAuditMode !== 'auto') return false;
-    // 官方仅声明「图片」在 full / 2.5 通道可直传；视频/音频仍走素材库更稳
-    if (String(assetType || '').toLowerCase() !== 'image') return false;
+    // 2026-12-21：按模型能力直传公网 URL（full / 2.5 / 2.5-flash 的图/视频/音频均支持；
+    //   mini / fast / 2.6 / 2.6-flash 走 asset:// 素材库，不在 publicUrlModels 中）
     return (state.assetAuditPublicModels || []).indexOf(modelAlias) >= 0;
   }
 
@@ -3770,7 +3610,7 @@ var STORYBOARD_STYLE_OPTS = [
           fdForm.append('file', file);
           if (auditType) fdForm.append('asset_type', auditType);
           if (auditType && auditChannel === 'randian') fdForm.append('channel', 'randian');
-          // 2026-12-20：递交当前模型别名（服务端据此判断该模型是否直传公网 URL，如 rd-2.6 / rd-2.6-flash 仅支持 HTTPS 直链）
+          // 2026-12-21：递交当前模型别名（服务端据此判断该模型走素材库 asset:// 还是直传公网 URL：rd-2.6 / rd-2.6-flash 走素材库）
           if (auditType && auditChannel === 'randian' && state.values && state.values.model) {
             fdForm.append('model', String(state.values.model));
           }
@@ -3940,7 +3780,7 @@ var STORYBOARD_STYLE_OPTS = [
         return fetch(API_BASE + '/api/playground/asset-audit', {
           method: 'POST',
           headers: { 'Authorization': 'Bearer ' + state.apiKey, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: u, asset_type: auditType, channel: auditChannel })
+          body: JSON.stringify({ url: u, asset_type: auditType, channel: auditChannel, model: (state.values && state.values.model) || '' })
         }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
           .then(function (res) {
             if (!res.ok || !res.j || !res.j.asset_url) {
