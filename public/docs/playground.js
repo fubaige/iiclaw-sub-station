@@ -4003,10 +4003,20 @@ var STORYBOARD_STYLE_OPTS = [
     }
     if (picked) {
       state.apiKey = picked;
+      state.apiKeyBroken = false;
       try { localStorage.setItem(LS_KEY, picked); } catch (e) {}
+    } else {
+      // 2026-12-21：账号有 Key 但全部无法解密（服务端 data/.api_key_secret 已更换），
+      //   或账号还没有 Key。必须显式标记，否则 run() 会在 !state.apiKey 分支静默失败，
+      //   表现为「点击发送请求无反应」。
+      state.apiKeyBroken = (keys.length > 0);
     }
     if (manual) {
-      setStatus('ok', (balance != null ? ('余额 ¥' + Number(balance).toFixed(4)) : '') + (picked ? '，已读取 API Key' : ''));
+      var keySuffix = '';
+      if (picked) keySuffix = '，已读取 API Key';
+      else if (keys.length > 0) keySuffix = '，⚠ API Key 无法解密读取（服务端密钥文件已更换），请到管理后台重新生成 Key 后重试';
+      else keySuffix = '，⚠ 该账号还没有 API Key，请到管理后台生成后重试';
+      setStatus('ok', (balance != null ? ('余额 ¥' + Number(balance).toFixed(4)) : '') + keySuffix);
     }
   }
 
@@ -4055,8 +4065,12 @@ var STORYBOARD_STYLE_OPTS = [
       return;
     }
     if (!state.apiKey) {
-      setStatus('err', '正在读取该账号的 API Key，请稍候');
+      // 2026-12-21：不再静默重试 —— Key 读不到（未生成/无法解密）时明确提示并停止，
+      //   否则点击「发送请求」看起来毫无反应
       loadUserInfo(true);
+      setStatus('err', state.apiKeyBroken
+        ? 'API Key 无法解密读取（服务端密钥文件已更换），请到管理后台重新生成 Key 后重试'
+        : '该账号还没有可用的 API Key，请到管理后台生成后重试');
       return;
     }
     // 素材上传中：禁止提交（按钮此时应已锁定显示「上传中…」）
@@ -4534,6 +4548,27 @@ var STORYBOARD_STYLE_OPTS = [
   }
 
   /* URL / 媒体识别 */
+
+  // ★ 2026-12-21：视频预览兼容代理
+  //   背景：short-video-download 等模型返回的成片直链（抖音 CDN 等）常为 HEVC（H.265）编码，
+  //   浏览器 <video> 无法解码 → 「能读时长、画面全黑」。改为走服务端
+  //   /api/playground/media-preview（HEVC 自动转码 H.264；可播放编码 302 直链），
+  //   代理失败时 onerror 回退原地址（见下方 document 捕获监听）。
+  function pgVideoProxyUrl(url) {
+    var u = String(url || '');
+    if (!/^https?:\/\//i.test(u)) return u;                 // data: 等内联地址不代理
+    if (!state.sessionToken) return u;                      // 未登录无从鉴权，直链兜底
+    return '/api/playground/media-preview?token=' + encodeURIComponent(state.sessionToken) +
+      '&url=' + encodeURIComponent(u);
+  }
+  // 视频加载失败回退原地址（error 事件不冒泡，用捕获阶段监听，整个面板只需装一次）
+  document.addEventListener('error', function (e) {
+    var el = e.target;
+    if (el && el.tagName === 'VIDEO' && el.dataset && el.dataset.fallback && el.src !== el.dataset.fallback) {
+      el.src = el.dataset.fallback;
+    }
+  }, true);
+
   function mediaType(url) {
     var u = String(url).split('?')[0].toLowerCase();
     // 2026-11-28：DMC 上游成片地址为无扩展名的 /artifacts/video/content，
@@ -4605,10 +4640,15 @@ var STORYBOARD_STYLE_OPTS = [
     list.forEach(function (m) {
       html += '<div class="pg-media-item">';
       if (m.type === 'image') html += '<img src="' + esc(m.url) + '" alt="结果图片" onerror="this.style.display=\'none\'">';
-      else if (m.type === 'video') html += '<video src="' + esc(m.url) + '" controls preload="metadata"></video>';
+      else if (m.type === 'video') {
+        // 2026-12-21：视频预览走服务端兼容代理（HEVC 转码），失败回退原地址
+        html += '<video src="' + esc(pgVideoProxyUrl(m.url)) + '" data-fallback="' + esc(m.url) + '" controls preload="metadata"></video>';
+      }
       else html += '<audio src="' + esc(m.url) + '" controls preload="metadata"></audio>';
       var urlLabel = /^data:/.test(String(m.url || '')) ? 'data URL（OSS 不可用）' : String(m.url || '').slice(0, 120);
-      html += '<div class="pg-media-cap">' + esc(m.key || m.type) + ' · ' + esc(urlLabel) + '</div></div>';
+      html += '<div class="pg-media-cap">' + esc(m.key || m.type) + ' · ' + esc(urlLabel) +
+        (m.type === 'video' ? '<br><a href="' + esc(m.url) + '" target="_blank" rel="noopener" style="color:#2563eb;word-break:break-all">原地址 / 下载</a>' : '') +
+        '</div></div>';
     });
     html += '</div></div>';
     return html;
@@ -4664,7 +4704,10 @@ var STORYBOARD_STYLE_OPTS = [
       if (!url) return;
       html += '<div class="pg-media-item">';
       if (it.type === 'image') html += '<img src="' + esc(url) + '" alt="' + esc(it.alt || '产物图片') + '" onerror="this.style.display=\'none\'">';
-      else if (it.type === 'video') html += '<video src="' + esc(url) + '" controls preload="metadata"></video>';
+      else if (it.type === 'video') {
+        // 2026-12-21：同 renderMedia —— 视频预览走服务端兼容代理（HEVC 转码），失败回退原地址
+        html += '<video src="' + esc(pgVideoProxyUrl(url)) + '" data-fallback="' + esc(url) + '" controls preload="metadata"></video>';
+      }
       else html += '<audio src="' + esc(url) + '" controls preload="metadata"></audio>';
       var label = String(url);
       if (/^data:/.test(label)) label = label.slice(0, 40) + '…（内联 ' + label.length + ' 字符）';

@@ -2,6 +2,8 @@
  * Sub-station docs "在线体验" (Playground) API.
  *
  * - login / session / userinfo are handled locally with the sub-station users DB.
+ * - media-preview (docs playground video preview proxy) is handled locally with the
+ *   same playground session + SSRF guard (lib/media-preview-proxy.js).
  * - upload / cleanup / asset-audit / asset-audit-mode / asset-status are forwarded
  *   to the master station with the station key, so the docs playground behaves
  *   exactly like the master (same storage, OSS, audit flow and URLs).
@@ -16,6 +18,7 @@ const { URL } = require('url');
 const db = require('./db');
 const pgSession = require('./playground-session');
 const masterClient = require('./master-client');
+const { createMediaPreviewHandler } = require('./lib/media-preview-proxy');
 
 const router = express.Router();
 
@@ -146,6 +149,15 @@ router.get('/userinfo', async (req, res) => {
         }
     }
 });
+
+// ── Docs playground media preview proxy (HEVC → H.264) ──────
+// 2026-12-21：与主站一致，凭在线体验登录会话 + SSRF 防护，可播放编码 302 直链，
+// HEVC 转码缓存后带 Range 支持（详见 lib/media-preview-proxy.js）。
+router.get('/media-preview', createMediaPreviewHandler({
+    verifySession: pgSession.verifySession,
+    loadConfigFromDB: db.loadConfigFromDB,
+    setConfig: db.setConfig,
+}));
 
 // ── Forwarded to master with station credentials ────────────
 

@@ -710,6 +710,12 @@ const DOCS = {
           <div class="card-desc">pixverse-video-v7-y · 字节跳动AI 上游 · 480P/720P/1080P/2K · 3~60秒 · 文生/首帧图生/全能参考</div>
           <div class="card-arrow">→</div>
         </div>
+        <div class="card" onclick="navigateTo('kling-45-preview')">
+          <div class="card-icon">🎬</div>
+          <div class="card-title">可灵 Kling 4.5 Preview 视频生成</div>
+          <div class="card-desc">kling-4.5-preview · 字节跳动AI 上游 · 480P样片/1080P正片 · 3~30秒 · 文生/首帧/首尾帧 · prompt_mode director/standard</div>
+          <div class="card-arrow">→</div>
+        </div>
         <div class="card" onclick="navigateTo('seedream-5-image-api')">
           <div class="card-icon">🌄</div>
           <div class="card-title">Seedream 5.0 pro / flash · Seedream 5.5</div>
@@ -12759,6 +12765,153 @@ Authorization: Bearer 你的_API_KEY</code></pre>
     `
   },
 
+  'kling-45-preview': {
+    title: '可灵 Kling 4.5 Preview 视频生成',
+    content: `
+      <h1>可灵 Kling 4.5 Preview 视频生成</h1>
+
+      <div class="endpoint">
+        <span class="method post">POST</span> https://{{BASE_HOST}}/v1/generate
+      </div>
+
+      <h2>一、模型说明</h2>
+      <table>
+        <thead><tr><th>项目</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><strong>model</strong></td><td>固定值 <code>kling-4.5-preview</code></td></tr>
+          <tr><td><strong>上游</strong></td><td>字节跳动AI（airandian.com）· 原生 <code>POST /v1/video/generations</code>，查询 <code>GET /v1/video/generations/{id}</code>（与「字节跳动AI配置」共用 Base URL / API Key）</td></tr>
+          <tr><td><strong>支持模式</strong></td><td>文生视频 / 首帧图生视频（单张 <code>start_frame</code>）/ 首尾帧图生视频（+ 尾帧 <code>end_frame</code>）；<strong>暂不支持全能参考</strong>（参考图/视频/音频）</td></tr>
+          <tr><td><strong>提示词</strong></td><td><code>prompt</code> 所有模式均必填非空，最长 20,000 字符</td></tr>
+          <tr><td><strong>视频时长</strong></td><td>整数 3～30 秒（默认 5 秒，不支持自动时长），按秒计费</td></tr>
+          <tr><td><strong>输出分辨率</strong></td><td><code>480p</code>（样片，默认）/ <code>1080p</code>（正片），不区分大小写</td></tr>
+          <tr><td><strong>画幅比例</strong></td><td>文生模式 <code>16:9</code>（默认）/ <code>9:16</code> / <code>1:1</code>；<strong>首帧模式下画幅由首帧图决定</strong>（ratio 不下发）</td></tr>
+          <tr><td><strong>prompt_mode</strong></td><td>可灵 4.5 专属参数：<code>director</code> / <code>standard</code>（可选透传）</td></tr>
+          <tr><td><strong>样片转正片</strong></td><td>480p 样片完成后，查询结果 <code>metadata.draft_id</code> 为正片渲染凭证；<code>POST /v1/generate</code> 传 <code>{ "model": "kling-4.5-preview", "draft_id": "..." }</code> 可直接渲成 1080p 正片（按 1080p 单价 × 时长计费，无需 prompt）</td></tr>
+        </tbody>
+      </table>
+
+      <h2>二、接口地址</h2>
+      <pre><code># 提交任务（kling-4.5-preview 按 model 字段分流）
+POST https://{{BASE_HOST}}/v1/generate
+
+# 轮询任务状态（统一接口）
+GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
+
+      <h2>三、请求参数</h2>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>默认值</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td>固定值 <code>kling-4.5-preview</code></td></tr>
+          <tr><td><code>prompt</code></td><td>string</td><td>是</td><td>-</td><td>非空字符串（最长 20,000 字符），描述画面、动作与运镜；<code>draft_id</code> 模式可省略</td></tr>
+          <tr><td><code>duration</code></td><td>integer</td><td>否</td><td>5</td><td>输出时长，整数 3～30，默认 5 秒；<strong>不支持自动时长</strong>（<code>auto</code> / <code>-1</code> 会返回 400）；也兼容 <code>seconds</code> 字段名</td></tr>
+          <tr><td><code>resolution</code></td><td>string</td><td>否</td><td>480p</td><td>输出分辨率：<code>480p</code>（样片，默认）/ <code>1080p</code>（正片），不区分大小写</td></tr>
+          <tr><td><code>ratio</code></td><td>string</td><td>否</td><td>16:9</td><td>文生模式画幅：<code>16:9</code>（默认）/ <code>9:16</code> / <code>1:1</code>；首帧模式下不下发（画幅跟随首帧图）</td></tr>
+          <tr><td><code>prompt_mode</code></td><td>string</td><td>否</td><td>-</td><td>可灵 4.5 专属：<code>director</code> / <code>standard</code></td></tr>
+          <tr><td><code>draft_id</code></td><td>string</td><td>否</td><td>-</td><td>480p 样片查询结果中的 <code>metadata.draft_id</code>；传入后直接渲成 1080p 正片（无需 prompt，按 1080p 单价计费）</td></tr>
+          <tr><td><code>first_frame_image_url</code></td><td>string</td><td>否</td><td>-</td><td>首帧图生视频：单张首帧图片公网 HTTPS 直链（上游字段 <code>start_frame</code>）</td></tr>
+          <tr><td><code>last_frame_image_url</code></td><td>string</td><td>否</td><td>-</td><td>首尾帧图生视频：单张尾帧图片公网 HTTPS 直链（须与首帧搭配，上游字段 <code>end_frame</code>）</td></tr>
+        </tbody>
+      </table>
+
+      <blockquote>
+        <p>⚠️ <strong>素材要求</strong>：首帧 / 尾帧图片必须为公网可访问的 HTTPS 直链；不支持 <code>http</code>、Base64 / data URI、内网地址与带 <code>#fragment</code> 的地址。multipart 提交时可直接上传本地文件（<code>first_frame_file</code> / <code>last_frame_file</code>），平台会自动上传到 OSS 并转成公网 HTTPS 直链。</p>
+      </blockquote>
+
+      <h3>1. 文生视频（480p 样片）</h3>
+      <pre><code>curl -X POST https://{{BASE_HOST}}/v1/generate \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer 你的_API_KEY" \\
+  -d '{
+    "model": "kling-4.5-preview",
+    "prompt": "A calm sunrise over misty mountains, slow cinematic pan",
+    "resolution": "480p",
+    "ratio": "16:9",
+    "duration": 5,
+    "prompt_mode": "director"
+  }'</code></pre>
+
+      <h3>2. 首帧图生视频 / 首尾帧图生视频</h3>
+      <pre><code>curl -X POST https://{{BASE_HOST}}/v1/generate \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer 你的_API_KEY" \\
+  -d '{
+    "model": "kling-4.5-preview",
+    "prompt": "镜头缓慢推近，人物保持微笑。",
+    "first_frame_image_url": "https://example.com/first.jpg",
+    "resolution": "480p",
+    "duration": 5
+  }'
+
+# 首尾帧模式：追加 last_frame_image_url（须与首帧搭配）
+#   "last_frame_image_url": "https://example.com/last.jpg"</code></pre>
+
+      <h3>3. 480p 样片转 1080p 正片（draft_id）</h3>
+      <pre><code>curl -X POST https://{{BASE_HOST}}/v1/generate \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer 你的_API_KEY" \\
+  -d '{
+    "model": "kling-4.5-preview",
+    "draft_id": "vt_xxxxxxxx"
+  }'</code></pre>
+
+      <h3>4. 提交成功响应</h3>
+      <pre><code>{
+  "task_id": "Vxf2r3B5CP",
+  "status": "pending",
+  "model": "kling-4.5-preview",
+  "category": "video",
+  "resolution": "480p",
+  "seconds": 5,
+  "draft_id": "",
+  "log_id": 19613,
+  "row_id": "Vxf2r3B5CP",
+  "deduped": false,
+  "router_task_id": "",
+  "created": 1797812024,
+  "poll_url": "/v1/generate/Vxf2r3B5CP"
+}</code></pre>
+
+      <h2>四、轮询任务状态</h2>
+      <pre><code>GET https://{{BASE_HOST}}/v1/generate/{task_id}
+Authorization: Bearer 你的_API_KEY</code></pre>
+      <p>480p 样片通常需要 <strong>2～5 分钟</strong>，建议<strong>每 5～10 秒轮询一次</strong>，直到 <code>status</code> 为 <code>succeeded</code> 或 <code>failed</code>。</p>
+      <pre><code>{
+  "task_id": "Vxf2r3B5CP",
+  "status": "succeeded",
+  "model": "kling-4.5-preview",
+  "router_task_id": "task_xxxxxxxx",
+  "video_url": "https://<上游返回的带签名视频直链>",
+  "result_url": "https://<上游返回的带签名视频直链>",
+  "cost": 1.62,
+  "duration": 5,
+  "finished_at": 1797812220569
+}</code></pre>
+      <p>上游查询任务状态为 <code>queued</code>（排队中）/ <code>in_progress</code>（生成中）/ <code>completed</code>（已完成）/ <code>failed</code>（失败）。任务完成后平台<strong>直接返回上游响应的成片 <code>video_url</code></strong>（不下载、不转存 OSS），有效期为上游时限，请在生成后及时下载保存。480p 样片的上游查询结果 <code>metadata.draft_id</code> 为正片渲染凭证。</p>
+
+      <h2>五、计费</h2>
+      <table>
+        <thead><tr><th>分辨率</th><th>单价（元/秒）</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>480p</code>（样片）</td><td>0.324</td><td>实扣 = 输出秒数 × 0.324 + 加价（元/秒）× 输出秒数</td></tr>
+          <tr><td><code>1080p</code>（正片）</td><td>1.215</td><td>样片转正片（draft_id）按 1080p 单价 × 正片时长计费（时长优先取请求值，缺省回查原样片任务，再缺省 5 秒）</td></tr>
+        </tbody>
+      </table>
+      <p>任务失败自动退费，不扣费。</p>
+
+      <h2>六、常见校验错误（400）</h2>
+      <ol>
+        <li><code>prompt 必填</code>：文生 / 首帧 / 首尾帧模式必须传非空提示词（<code>draft_id</code> 模式除外），最长 20,000 字符</li>
+        <li><code>duration 必须是 3~30 的整数</code>：不支持 <code>auto</code> / <code>-1</code> 自动时长</li>
+        <li><code>resolution 仅支持 480p / 1080p</code></li>
+        <li><code>ratio 仅支持 16:9 / 9:16 / 1:1</code></li>
+        <li><code>prompt_mode 仅支持 director / standard</code></li>
+        <li><code>暂不支持全能参考</code>：传 <code>reference_image_url</code> / <code>reference_video_url</code> / <code>reference_audio_url</code> 会直接 400</li>
+        <li><code>尾帧必须与首帧搭配</code>：不支持仅尾帧</li>
+        <li><code>mode 字段不支持</code>：模式由所传素材自动决定（无素材=文生，有首帧=图生）</li>
+      </ol>
+    `
+  },
+
   'aicost-video-1.5-api': {
     title: 'aicost-video-1.5 图生视频',
     content: `
@@ -17133,6 +17286,7 @@ const SIDEBAR_STRUCTURE = [
     { id: 'minimax-h3-dmc', label: 'MiniMax-H3-DMC' },
     { id: 'magi-2', label: 'MAGI-2（1080P）' },
     { id: 'pixverse-v7', label: 'PixVerse V7 视频生成（480P~2K）' },
+    { id: 'kling-45-preview', label: '可灵 Kling 4.5 Preview（480P样片/1080P正片）' },
     { id: 'aicost-video-1.5-api', label: 'aicost-video-1.5' },
     { id: 'wanxiang30-api', label: '万相3.0视频生成' },
     { id: 'smart-clip-api', label: '智能视频剪辑· (混剪+字幕)' }
