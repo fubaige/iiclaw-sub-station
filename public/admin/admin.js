@@ -119,6 +119,125 @@
     if (t === 'per_10k_chars') return '元/万字';
     return '元/次';
   }
+  // 2026-12-22：加价比例（加价 ÷ 基础价 × 100%，同一模型多个加价只按第一个基础价）
+  //   基础价格缓存：内存 Map + localStorage，避免重复推导
+  const ADDON_RATIO_CACHE_KEY = 'sub_admin_addon_ratio_base_cache_v1';
+  let _addonRatioBaseCache = (() => {
+    try {
+      const raw = localStorage.getItem(ADDON_RATIO_CACHE_KEY);
+      const obj = raw ? JSON.parse(raw) : {};
+      return new Map(Object.entries(obj && typeof obj === 'object' ? obj : {}));
+    } catch (_) { return new Map(); }
+  })();
+  function addonRatioCacheGet(alias) {
+    const v = Number(_addonRatioBaseCache.get(String(alias || '')) || 0);
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  }
+  function addonRatioCacheSet(alias, base) {
+    const a = String(alias || '').trim();
+    const b = Number(base || 0);
+    if (!a || !(b > 0)) return;
+    _addonRatioBaseCache.set(a, b);
+    try {
+      const obj = {};
+      _addonRatioBaseCache.forEach((v, k) => { obj[k] = v; });
+      localStorage.setItem(ADDON_RATIO_CACHE_KEY, JSON.stringify(obj));
+    } catch (_) {}
+  }
+  function formatAddonRatioText(addon, base) {
+    const a = Number(addon || 0);
+    const b = Number(base || 0);
+    if (!(b > 0) || !Number.isFinite(a)) return '--';
+    const pct = a / b * 100;
+    if (!Number.isFinite(pct)) return '--';
+    let s = pct.toFixed(2);
+    s = s.replace(/\.?0+$/, '');
+    if (s === '' || s === '-0') s = '0';
+    return s + '%';
+  }
+  // 解析模型「第一个基础价格」（按模型类型口径：token→输出价元/M；其余→基础价）
+  function resolveModelFirstBase(m) {
+    if (!m) return 0;
+    const t = String(m.pricingType || '').toLowerCase();
+    if (t === 'per_token' || t === 'token') {
+      const outPerM = Number(m.outputPrice || 0);
+      if (outPerM > 0) return outPerM;
+      const inPerM = Number(m.inputPrice || 0);
+      if (inPerM > 0) return inPerM;
+      // 按分辨率 tokens 计费（rd-* 等）：取分辨率价第一档
+      if (m.resolutionPricing && Array.isArray(m.resolutionPricing.rows) && m.resolutionPricing.rows.length) {
+        const r0 = m.resolutionPricing.rows[0];
+        const v = Number(r0.totalPerSecond != null ? r0.totalPerSecond : (r0.total || 0));
+        if (v > 0) return v;
+      }
+      const dp = Number(m.displayPrice || 0);
+      if (dp > 0) return dp;
+    }
+    const base = Number(m.basePrice || 0);
+    if (base > 0) return base;
+    // 按分辨率/分档/生图价的模型（rd-* / 视频按分辨率 / happywan / 智能剪辑等）：
+    // 接口返回的 displayPrice / displayLabel 为分站最终单价，取第一档基础价兜底
+    const disp = Number(m.displayPrice || 0);
+    if (disp > 0) return disp;
+    const label = String(m.displayLabel || '');
+    const mm = label.match(/[¥￥]\s*([0-9]+(?:\.[0-9]+)?)/);
+    if (mm && Number(mm[1]) > 0) return Number(mm[1]);
+    return 0;
+  }
+  function addonRatioBadgeHtml(m) {
+    const firstBase = resolveModelFirstBase(m);
+    if (firstBase > 0) addonRatioCacheSet(m.alias, firstBase);
+    // 多基础价模型（按分辨率/分档/生图价）：接口返回的 displayPrice 为含加价的最终单价，
+    // 用来推导「第一个基础价」= 最终价 - 当前加价（一次性加价，避免把加价部分算进比例）
+    const baseFromModel = firstBase > 0 ? firstBase : addonRatioCacheGet(m.alias);
+    let base = baseFromModel;
+    if (base > 0 && isFinalDisplayPricedModel(m)) {
+      const a = Number(m.fixedCost || 0);
+      const derived = Number((base - a).toFixed(8));
+      if (derived > 0) base = derived;
+    }
+    const addon = Number(m.fixedCost || 0);
+    const text = formatAddonRatioText(addon, base);
+    return `<span class="addon-ratio" data-addon-ratio="${esc(text)}" data-base-price="${esc(String(base || 0))}" title="${base > 0 ? esc('加价比例 = 分站加价 ÷ 基础价 × 100%（基础价 ¥' + base + '）') : '基础价为 0 或未配置，无法计算加价比例'}">比例：${esc(text)}</span>`;
+  }
+  // 当前模型的基础价是否来自「最终展示价（含加价）」：按分辨率 / 分档 / 按张等（非 basePrice 直接配置）
+  function isFinalDisplayPricedModel(m) {
+    if (!m) return false;
+    if (Number(m.basePrice || 0) > 0) return false;
+    const t = String(m.pricingType || '').toLowerCase();
+    if (t === 'per_token' || t === 'token') return false;
+    return true;
+  }
+  function updateSubCardAddonRatio(card, m) {
+    if (!card || !m) return;
+    const firstBase = resolveModelFirstBase(m);
+    if (firstBase > 0) addonRatioCacheSet(m.alias, firstBase);
+    let base = firstBase > 0 ? firstBase : addonRatioCacheGet(m.alias);
+    if (base > 0 && isFinalDisplayPricedModel(m)) {
+      const a0 = Number(m.fixedCost || 0);
+      const derived = Number((base - a0).toFixed(8));
+      if (derived > 0) base = derived;
+    }
+    const inp = card.querySelector('input.markup');
+    const addon = Number(inp ? (inp.value || 0) : (m.fixedCost || 0));
+    let badge = card.querySelector('.addon-ratio');
+    if (!badge) {
+      const label = card.querySelector('.model-field label em') || card.querySelector('.model-field label');
+      if (label && label.textContent.indexOf('加价') >= 0) {
+        badge = document.createElement('span');
+        badge.className = 'addon-ratio';
+        label.appendChild(badge);
+      }
+    }
+    if (!badge) return;
+    const text = formatAddonRatioText(addon, base);
+    badge.textContent = '比例：' + text;
+    badge.dataset.addonRatio = text;
+    badge.dataset.basePrice = String(base || 0);
+    badge.title = base > 0
+      ? `加价比例 = 分站加价 ÷ 基础价 × 100%（基础价 ¥${base}）`
+      : '基础价为 0 或未配置，无法计算加价比例';
+  }
   function toast(msg, type) {
     const t = $('#toast');
     t.textContent = msg;
@@ -966,7 +1085,7 @@
             <div class="readonly mono price-value" title="${esc(priceText(m))}">${esc(priceText(m))}</div>
           </div>
           <div class="model-field">
-            <label>分站加价 <em>${esc(markupUnit(m))}</em></label>
+            <label>分站加价 <em>${esc(markupUnit(m))}</em>${addonRatioBadgeHtml(m)}</label>
             <div class="markup-wrap">
               <input class="markup" data-alias="${esc(m.alias)}" type="number" min="0" step="0.0001" value="${Number(m.fixedCost || 0).toFixed(4)}">
             </div>
@@ -1664,6 +1783,15 @@
       renderPricing();
     });
     $('#pricingSaveBtn').addEventListener('click', savePricing);
+    // 2026-12-22：加价输入实时刷新「加价比例」（按缓存的第一个基础价计算）
+    $('#pricingGrid').addEventListener('input', (e) => {
+      const inp = e.target && e.target.closest ? e.target.closest('input.markup') : null;
+      if (!inp) return;
+      const card = inp.closest('.model-card');
+      const alias = inp.dataset.alias;
+      const m = state.models.find(x => String(x.alias || '') === String(alias || ''));
+      if (card && m) updateSubCardAddonRatio(card, m);
+    });
     $('#configSaveAllBtn').addEventListener('click', saveConfigAll);
     $('#configResetBtn').addEventListener('click', resetConfig);
     $('#pricingSyncBtn').addEventListener('click', async () => {
