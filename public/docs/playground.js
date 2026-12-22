@@ -1774,22 +1774,56 @@ var STORYBOARD_STYLE_OPTS = [
       }
     },
 
-    'kling-v3-omni-cankao': {
-      method: 'POST', path: '/v1/xingba/generate', kind: 'async', poll: '/v1/xingba/generate/',
-      model: 'kling-v3-omni-cankao',
-      modelOpts: ['kling-v3-omni-cankao'],
+    // 2026-12-21：可灵 Kling 4.5 Preview（kling-4.5-preview）视频生成（字节跳动AI/airandian 上游）
+    //   扁平字段：duration / resolution(480p样片,1080p正片) / ratio(文生模式) / prompt_mode / draft_id / first_frame_image_url / last_frame_image_url
+    //   暂不支持全能参考；首帧模式下画幅由首帧图决定（不下发 ratio）
+    'kling-45-preview': {
+      method: 'POST', path: '/v1/generate', kind: 'async', poll: '/v1/generate/',
+      model: 'kling-4.5-preview',
+      modelOpts: ['kling-4.5-preview'],
       fields: [
-        f('prompt', '提示词', 'textarea', { required: true, placeholder: '美女说话，表情自然，声音清晰' }),
-        f('images', '参考图', 'images', { max: 5 }),
-        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'kling-v3-omni-cankao' }),
-        f('params.aspect_ratio', '画面比例', 'select', { options: ['9:16', '16:9', '1:1'], default: '9:16', desc: 'params.aspect_ratio' }),
-        f('params.duration', '时长（秒）', 'number', { default: 10, min: 3, max: 30, desc: 'params.duration' }),
-        f('params.mode', '模式', 'select', { options: ['std', 'pro'], default: 'std', desc: 'params.mode' })
+        f('prompt', '提示词', 'textarea', { required: true, placeholder: 'A calm sunrise over misty mountains, slow cinematic pan', desc: '必填（draft_id 转正片模式可省略），最长 20,000 字符' }),
+        f('draft_id', '样片转正片 draft_id', 'text', { placeholder: 'vt_xxxxxxxx（480p 样片查询结果 metadata.draft_id）', desc: '填写后直接渲成 1080p 正片：无需 prompt / resolution / ratio' }),
+        f('first_frame_image_url', '首帧图片', 'images', { max: 1, desc: '首帧图生视频：单张公网 HTTPS 直链；首帧模式下画幅由首帧图决定' }),
+        f('last_frame_image_url', '尾帧图片', 'images', { max: 1, desc: '首尾帧模式（可选）：单张尾帧，须与首帧搭配' }),
+        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'kling-4.5-preview' }),
+        f('duration', '时长（秒）', 'number', { default: 5, min: 3, max: 30, desc: '整数 3~30 秒，默认 5 秒（不支持自动时长）' }),
+        f('resolution', '分辨率', 'select', { options: ['480p', '1080p'], default: '480p', desc: '480p = 样片（默认）；1080p = 正片' }),
+        f('ratio', '画幅比例', 'select', { options: ['16:9', '9:16', '1:1'], default: '16:9', desc: '文生模式生效；首帧模式下不下发（画幅由首帧图决定）' }),
+        f('prompt_mode', 'prompt_mode', 'select', { options: ['director', 'standard'], default: 'director', desc: '可灵 4.5 专属参数（可选）' })
       ],
       build: function (v) {
-        var p = { aspect_ratio: v['params.aspect_ratio'], duration: String(v['params.duration'] || 10), mode: v['params.mode'] };
-        if ((v.images || []).length) p.images = v.images;
-        return { path: '/v1/xingba/generate', body: { model: v.model, prompt: v.prompt, params: p } };
+        var first = (v.first_frame_image_url || []).length ? v.first_frame_image_url[0] : '';
+        var last = (v.last_frame_image_url || []).length ? v.last_frame_image_url[0] : '';
+        var draftId = String(v.draft_id || '').trim();
+        if (draftId) {
+          // 样片转正片：仅传 model + draft_id（prompt 可选）
+          var dBody = { model: v.model || 'kling-4.5-preview', draft_id: draftId };
+          if (v.prompt && String(v.prompt).trim()) dBody.prompt = String(v.prompt).trim();
+          return { path: '/v1/generate', body: dBody };
+        }
+        if (!v.prompt || !String(v.prompt).trim()) {
+          throw new Error('提示词必填（文生视频 / 首帧 / 首尾帧模式均需非空提示词；样片转正片除外）');
+        }
+        if (last && !first) {
+          throw new Error('尾帧图片必须与首帧图搭配使用（首尾帧模式），不支持仅尾帧');
+        }
+        var body = {
+          model: v.model || 'kling-4.5-preview',
+          prompt: String(v.prompt).trim(),
+          duration: v.duration === '' || v.duration == null ? 5 : Number(v.duration),
+          resolution: v.resolution || '480p'
+        };
+        if (first) {
+          // 首帧模式：画幅由首帧图决定，不下发 ratio
+          body.first_frame_image_url = first;
+          if (last) body.last_frame_image_url = last;
+        } else {
+          // 文生视频：ratio 生效
+          body.ratio = v.ratio || '16:9';
+        }
+        if (v.prompt_mode) body.prompt_mode = v.prompt_mode;
+        return { path: '/v1/generate', body: body };
       }
     },
 

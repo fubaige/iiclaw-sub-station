@@ -3249,27 +3249,6 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
 
 
       <p><strong>响应（节选）：</strong></p>
-      <pre><code>{
-  "id": "kling-v3-omni-cankao",
-  "object": "model",
-  "owned_by": "jiuyeyingxiang",
-  "display_name": "kling-v3-omni-cankao",
-  "description": "可灵-Omni参考生",
-  "category": "video",
-  "endpoint": "/v1/generate",
-  "pricing_type": "per_request",
-  "total_price": 0.0000,
-  "tier_pricing": {
-    "unit": "元/次",
-    "rows": [
-      { "duration": 5,  "durationLabel": "5秒",  "mode": "std", "modeLabel": "标准版", "total": 0.0000 },
-      { "duration": 5,  "durationLabel": "5秒",  "mode": "pro", "modeLabel": "高品质", "total": 0.0000 },
-      { "duration": 10, "durationLabel": "10秒", "mode": "std", "modeLabel": "标准版", "total": 0.0000 },
-      { "duration": 10, "durationLabel": "10秒", "mode": "pro", "modeLabel": "高品质", "total": 0.0000 },
-      { "duration": 15, "durationLabel": "15秒", "mode": "std", "modeLabel": "标准版", "total": 0.0000 },
-      { "duration": 15, "durationLabel": "15秒", "mode": "pro", "modeLabel": "高品质", "total": 0.0000 }
-    ]
-  },
   "unit": "元/次"
 }</code></pre>
 
@@ -8860,146 +8839,6 @@ curl "https://{{BASE_HOST}}/v1/crunai/generate/97" \
     `
   },
 
-  'kling-v3-omni-cankao': {
-    title: '可灵-Omni 参考生',
-    content: `
-      <h1>可灵-Omni 参考生（kling-v3-omni-cankao）</h1>
-
-      <blockquote><p><strong>接口路径：</strong><code>POST /v1/xingba/generate</code></p></blockquote>
-      <blockquote><p><strong>轮询路径：</strong><code>GET /v1/xingba/generate/:taskId</code></p></blockquote>
-
-      <h2>一、模型信息</h2>
-      <table>
-        <thead><tr><th>字段</th><th>值</th></tr></thead>
-        <tbody>
-          <tr><td><strong>model</strong></td><td><code>kling-v3-omni-cankao</code></td></tr>
-          <tr><td><strong>展示名</strong></td><td>可灵-Omni 参考生</td></tr>
-          <tr><td><strong>类型</strong></td><td>视频生成模型</td></tr>
-          <tr><td><strong>能力</strong></td><td>文生视频 + 参考生视频（最多7张），5/10/15秒</td></tr>
-        </tbody>
-      </table>
-
-      <h2>二、请求参数</h2>
-      <table>
-        <thead><tr><th>参数名</th><th>类型</th><th>必填</th><th>默认值</th><th>说明</th></tr></thead>
-        <tbody>
-          <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td>固定值 <code>kling-v3-omni-cankao</code></td></tr>
-          <tr><td><code>prompt</code></td><td>string</td><td>是</td><td>-</td><td>视频描述文字</td></tr>
-          <tr><td><code>params.duration</code></td><td>string</td><td>是</td><td>-</td><td>视频时长：<code>5</code> / <code>10</code> / <code>15</code> 秒</td></tr>
-          <tr><td><code>params.mode</code></td><td>string</td><td>是</td><td><code>std</code></td><td>生成模式：<code>std</code>（标准） / <code>pro</code>（高品质）</td></tr>
-          <tr><td><code>params.aspect_ratio</code></td><td>string</td><td>否</td><td><code>9:16</code></td><td>画面比例：<code>9:16</code> / <code>9:16</code> / <code>1:1</code></td></tr>
-          <tr><td><code>params.images</code></td><td>array</td><td>否</td><td>-</td><td>参考图片 URL 列表（最多 7 张），不传则文生视频</td></tr>
-        </tbody>
-      </table>
-
-      <h2>三、请求示例</h2>
-
-      <h3>文生视频</h3>
-      <pre><code>curl -X POST "https://{{BASE_HOST}}/v1/xingba/generate" \\
-  -H "Authorization: Bearer YOUR_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "model": "kling-v3-omni-cankao",
-    "prompt": "一只可爱的猫咪在草地上奔跑，阳光明媚",
-    "params": {
-      "aspect_ratio": "9:16",
-      "duration": "10"
-    }
-  }'</code></pre>
-
-      <h3>图片参考（最多7张）</h3>
-      <pre><code>curl -X POST "https://{{BASE_HOST}}/v1/xingba/generate" \\
-  -H "Authorization: Bearer YOUR_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "model": "kling-v3-omni-cankao",
-    "prompt": "美女说话，表情自然，声音清晰",
-    "params": {
-      "aspect_ratio": "9:16",
-      "duration": "10",
-      "images": [
-        "https://example.com/avatar.png"
-      ]
-    }
-  }'</code></pre>
-
-      <h2>四、响应示例</h2>
-
-      <h3>提交成功</h3>
-      <pre><code>{
-  "task_id": "ABC1234567",
-  "status": "pending",
-  "model": "kling-v3-omni-cankao",
-  "category": "video",
-  "poll_url": "/v1/xingba/generate/ABC1234567",
-  "cost": 0,
-  "cost": 0,
-  "finalCost": 0,
-  "created": 1728000000
-}</code></pre>
-
-      <h3>轮询进行中</h3>
-      <pre><code>{
-  "task_id": "ABC1234567",
-  "task_id": "123456",
-  "model": "kling-v3-omni-cankao",
-  "category": "video",
-  "status": "running",
-  "cost": 0,
-  "cost": 0,
-  "finalCost": 0,
-  "result_url": "",
-  "result_type": "",
-  "duration": 0,
-  "error_msg": "",
-  "error_code": "",
-  "error_detail": "",
-  "created_at": 1728000000000,
-  "finished_at": null
-}</code></pre>
-
-      <h3>成功</h3>
-      <pre><code>{
-  "task_id": "ABC1234567",
-  "task_id": "123456",
-  "model": "kling-v3-omni-cankao",
-  "category": "video",
-  "status": "succeeded",
-  "cost": 0,
-  "cost": 0,
-  "finalCost": 0,
-  "result_url": "https://cdn.example.com/video.mp4",
-  "result_type": "video",
-  "duration": 10,
-  "error_msg": "",
-  "error_code": "",
-  "error_detail": "",
-  "created_at": 1728000000000,
-  "finished_at": 1728000060000
-}</code></pre>
-
-      <h3>失败</h3>
-      <pre><code>{
-  "task_id": "ABC1234567",
-  "task_id": "123456",
-  "model": "kling-v3-omni-cankao",
-  "category": "video",
-  "status": "failed",
-  "cost": 0,
-  "cost": 0,
-  "finalCost": 0,
-  "result_url": "",
-  "result_type": "",
-  "duration": 0,
-  "error_msg": "抱歉！内容审核未通过，请调整描述后重试。",
-  "error_code": "CONTENT_REJECTED",
-  "error_detail": "内容生成失败",
-  "created_at": 1728000000000,
-  "finished_at": 1728000060000
-}</code></pre>
-    `
-  },
-
   'omni-flash': {
     title: 'omni-flash',
     content: `
@@ -9132,14 +8971,14 @@ curl "https://{{BASE_HOST}}/v1/crunai/generate/97" \
 
       <h2>五、模型对比</h2>
       <table>
-        <thead><tr><th>特性</th><th>kling-v3-omni-cankao</th><th>omni-flash</th><th>omni_flash-10s</th></tr></thead>
+        <thead><tr><th>特性</th><th>omni-flash</th><th>omni_flash-10s</th></tr></thead>
         <tbody>
-          <tr><td>文生视频</td><td>✅ 支持</td><td>✅ 支持</td><td>✅ 支持</td></tr>
-          <tr><td>图片参考</td><td>✅ 支持（最多7张）</td><td>✅ 支持（1-3张）</td><td>✅ 支持（1-7张）</td></tr>
-          <tr><td>时长选项</td><td>5/10/15秒</td><td>4/6/8/10秒</td><td>固定10秒</td></tr>
-          <tr><td>画面比例</td><td>16:9 / 9:16 / 1:1</td><td>16:9 / 9:16</td><td>16:9 / 9:16</td></tr>
-          <tr><td>enhance_prompt</td><td>❌ 不支持</td><td>✅ 支持</td><td>❌ 不支持</td></tr>
-          <tr><td>enable_upsample</td><td>❌ 不支持</td><td>✅ 支持</td><td>❌ 不支持</td></tr>
+          <tr><td>文生视频</td><td>✅ 支持</td><td>✅ 支持</td></tr>
+          <tr><td>图片参考</td><td>✅ 支持（1-3张）</td><td>✅ 支持（1-7张）</td></tr>
+          <tr><td>时长选项</td><td>4/6/8/10秒</td><td>固定10秒</td></tr>
+          <tr><td>画面比例</td><td>16:9 / 9:16</td><td>16:9 / 9:16</td></tr>
+          <tr><td>enhance_prompt</td><td>✅ 支持</td><td>❌ 不支持</td></tr>
+          <tr><td>enable_upsample</td><td>✅ 支持</td><td>❌ 不支持</td></tr>
         </tbody>
       </table>
     `
@@ -12792,11 +12631,11 @@ Authorization: Bearer 你的_API_KEY</code></pre>
           <tr><td><strong>上游</strong></td><td>字节跳动AI（airandian.com）· 原生 <code>POST /v1/video/generations</code>，查询 <code>GET /v1/video/generations/{id}</code>（与「字节跳动AI配置」共用 Base URL / API Key）</td></tr>
           <tr><td><strong>支持模式</strong></td><td>文生视频 / 首帧图生视频（单张 <code>start_frame</code>）/ 首尾帧图生视频（+ 尾帧 <code>end_frame</code>）；<strong>暂不支持全能参考</strong>（参考图/视频/音频）</td></tr>
           <tr><td><strong>提示词</strong></td><td><code>prompt</code> 所有模式均必填非空，最长 20,000 字符</td></tr>
-          <tr><td><strong>视频时长</strong></td><td>整数 3～30 秒（默认 5 秒，不支持自动时长），按秒计费</td></tr>
+          <tr><td><strong>视频时长</strong></td><td>整数 3～30 秒（默认 5 秒，不支持自动时长）</td></tr>
           <tr><td><strong>输出分辨率</strong></td><td><code>480p</code>（样片，默认）/ <code>1080p</code>（正片），不区分大小写</td></tr>
           <tr><td><strong>画幅比例</strong></td><td>文生模式 <code>16:9</code>（默认）/ <code>9:16</code> / <code>1:1</code>；<strong>首帧模式下画幅由首帧图决定</strong>（ratio 不下发）</td></tr>
           <tr><td><strong>prompt_mode</strong></td><td>可灵 4.5 专属参数：<code>director</code> / <code>standard</code>（可选透传）</td></tr>
-          <tr><td><strong>样片转正片</strong></td><td>480p 样片完成后，查询结果 <code>metadata.draft_id</code> 为正片渲染凭证；<code>POST /v1/generate</code> 传 <code>{ "model": "kling-4.5-preview", "draft_id": "..." }</code> 可直接渲成 1080p 正片（按 1080p 单价 × 时长计费，无需 prompt）</td></tr>
+          <tr><td><strong>样片转正片</strong></td><td>480p 样片完成后，查询结果 <code>metadata.draft_id</code> 为正片渲染凭证；<code>POST /v1/generate</code> 传 <code>{ "model": "kling-4.5-preview", "draft_id": "..." }</code> 可直接渲成 1080p 正片（无需 prompt）</td></tr>
         </tbody>
       </table>
 
@@ -12817,7 +12656,7 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
           <tr><td><code>resolution</code></td><td>string</td><td>否</td><td>480p</td><td>输出分辨率：<code>480p</code>（样片，默认）/ <code>1080p</code>（正片），不区分大小写</td></tr>
           <tr><td><code>ratio</code></td><td>string</td><td>否</td><td>16:9</td><td>文生模式画幅：<code>16:9</code>（默认）/ <code>9:16</code> / <code>1:1</code>；首帧模式下不下发（画幅跟随首帧图）</td></tr>
           <tr><td><code>prompt_mode</code></td><td>string</td><td>否</td><td>-</td><td>可灵 4.5 专属：<code>director</code> / <code>standard</code></td></tr>
-          <tr><td><code>draft_id</code></td><td>string</td><td>否</td><td>-</td><td>480p 样片查询结果中的 <code>metadata.draft_id</code>；传入后直接渲成 1080p 正片（无需 prompt，按 1080p 单价计费）</td></tr>
+          <tr><td><code>draft_id</code></td><td>string</td><td>否</td><td>-</td><td>480p 样片查询结果中的 <code>metadata.draft_id</code>；传入后直接渲成 1080p 正片（无需 prompt）</td></tr>
           <tr><td><code>first_frame_image_url</code></td><td>string</td><td>否</td><td>-</td><td>首帧图生视频：单张首帧图片公网 HTTPS 直链（上游字段 <code>start_frame</code>）</td></tr>
           <tr><td><code>last_frame_image_url</code></td><td>string</td><td>否</td><td>-</td><td>首尾帧图生视频：单张尾帧图片公网 HTTPS 直链（须与首帧搭配，上游字段 <code>end_frame</code>）</td></tr>
         </tbody>
@@ -12884,7 +12723,7 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
       <h2>四、轮询任务状态</h2>
       <pre><code>GET https://{{BASE_HOST}}/v1/generate/{task_id}
 Authorization: Bearer 你的_API_KEY</code></pre>
-      <p>480p 样片通常需要 <strong>2～5 分钟</strong>，建议<strong>每 5～10 秒轮询一次</strong>，直到 <code>status</code> 为 <code>succeeded</code> 或 <code>failed</code>。</p>
+      <p>480p 样片与 1080p 正片通常需要 <strong>2～30 分钟</strong>，建议<strong>每 5～10 秒轮询一次</strong>，直到 <code>status</code> 为 <code>succeeded</code> 或 <code>failed</code>。</p>
       <pre><code>{
   "task_id": "Vxf2r3B5CP",
   "status": "succeeded",
@@ -12892,21 +12731,24 @@ Authorization: Bearer 你的_API_KEY</code></pre>
   "router_task_id": "task_xxxxxxxx",
   "video_url": "https://<上游返回的带签名视频直链>",
   "result_url": "https://<上游返回的带签名视频直链>",
-  "cost": 1.62,
   "duration": 5,
   "finished_at": 1797812220569
 }</code></pre>
       <p>上游查询任务状态为 <code>queued</code>（排队中）/ <code>in_progress</code>（生成中）/ <code>completed</code>（已完成）/ <code>failed</code>（失败）。任务完成后平台<strong>直接返回上游响应的成片 <code>video_url</code></strong>（不下载、不转存 OSS），有效期为上游时限，请在生成后及时下载保存。480p 样片的上游查询结果 <code>metadata.draft_id</code> 为正片渲染凭证。</p>
 
-      <h2>五、计费</h2>
+      <h2>五、样片转正片实测数据（2026-12-21）</h2>
       <table>
-        <thead><tr><th>分辨率</th><th>单价（元/秒）</th><th>说明</th></tr></thead>
+        <thead><tr><th>步骤</th><th>任务</th><th>规格</th><th>耗时</th></tr></thead>
         <tbody>
-          <tr><td><code>480p</code>（样片）</td><td>0.324</td><td>实扣 = 输出秒数 × 0.324 + 加价（元/秒）× 输出秒数</td></tr>
-          <tr><td><code>1080p</code>（正片）</td><td>1.215</td><td>样片转正片（draft_id）按 1080p 单价 × 正片时长计费（时长优先取请求值，缺省回查原样片任务，再缺省 5 秒）</td></tr>
+          <tr><td>① 480p 样片（首帧图生视频）</td><td><code>HgDcP4qEAy</code></td><td>480p · 5 秒</td><td>约 3 分钟</td></tr>
+          <tr><td>② 1080p 正片（draft_id 转正片）</td><td><code>lS1Bl7UGrJ</code></td><td>1080p · 5 秒</td><td>约 3~8 分钟</td></tr>
         </tbody>
       </table>
-      <p>任务失败自动退费，不扣费。</p>
+      <ol>
+        <li><strong>画幅跟随样片</strong>：正片输出画幅与原 480p 样片一致（样片跟随首帧图比例；实测竖版样片输出 <code>1072×1888</code>）</li>
+        <li><strong>draft_id 时效</strong>：<code>metadata.draft_id</code> 来自样片查询结果（形如 <code>vt_01a29bd8-...</code>），建议样片完成后<strong>尽快</strong>提交转正片；样片直链有效期以上游为准</li>
+        <li><strong>失败重试</strong>：上游偶发 <code>provider state stayed unknown for too long</code>（正片渲染排队超时，平台自动退费不扣费），遇到时直接用同一 <code>draft_id</code> 重新提交即可</li>
+      </ol>
 
       <h2>六、常见校验错误（400）</h2>
       <ol>
@@ -17290,7 +17132,6 @@ const SIDEBAR_STRUCTURE = [
     { id: 'seedance-2.6', label: 'Seedance 2.6 / 2.6 Flash（按 tokens）' },
     { id: 'randian-asset', label: '字节跳动素材组与素材管理（Asset Group）' },
     { id: 'crunai-video-1.5', label: 'crunai-video-1.5' },
-    { id: 'kling-v3-omni-cankao', label: '可灵-Omni（文+图生视频）' },
     { id: 'omni-flash', label: 'Omni Flash（文+图生视频）' },
     { id: 'omni-flash-10s', label: 'Omni Flash 10秒（文+图生视频）' },
     { id: 'minimax-h3-dmc', label: 'MiniMax-H3-DMC' },
