@@ -12465,7 +12465,7 @@ while True:
 
       <h2>八、注意事项</h2>
       <ol>
-        <li><strong>分辨率</strong>：目前仅支持 <code>1080p</code>，传其他值会返回 <code>400 param_error</code>；按秒计费，上游 1080p 成本价 ¥0.375/秒</li>
+        <li><strong>分辨率</strong>：目前仅支持 <code>1080p</code>，传其他值会返回 <code>400 param_error</code>；按秒计费</li>
         <li><strong>参考素材限制</strong>：参考图最多 10 张、参考视频最多 5 段、参考音频最多 5 段；<code>parts</code> 合计最多 21 项，且必须包含且仅包含 1 项非空文本</li>
         <li><strong>素材地址</strong>：必须为公网可访问的 HTTPS 直链，单个 URL 最长 8192 个字符；不支持 Base64 / data URI / 内网地址 / <code>asset://</code> / <code>#fragment</code></li>
         <li><strong>轮询建议</strong>：建议每 10～20 秒轮询一次，长任务可能需要数十分钟</li>
@@ -14596,9 +14596,9 @@ print(f"完成！视频: {result['result_url']}")</code></pre>
       <table>
         <thead></thead>
         <tbody>
-          <tr><td><code>fast</code></td><td>输入视频秒</td><td>2 点/秒（≈￥0.020/秒）</td></tr>
-          <tr><td><code>standard</code></td><td>输入视频秒</td><td>3 点/秒（≈￥0.030/秒）</td></tr>
-          <tr><td><code>max</code></td><td>输入视频秒</td><td>5 点/秒（≈￥0.050/秒）</td></tr>
+          <tr><td><code>fast</code></td><td>输入视频秒</td><td>2 点/秒</td></tr>
+          <tr><td><code>standard</code></td><td>输入视频秒</td><td>3 点/秒</td></tr>
+          <tr><td><code>max</code></td><td>输入视频秒</td><td>5 点/秒</td></tr>
         </tbody>
       </table>
       <p>提交成功时先冻结预估点数，任务完成后按实际输入视频时长结算；实扣以上游返回为准。未传 <code>duration</code> 时平台会从 <code>video_url</code> 自动探测视频秒数。</p>
@@ -14728,9 +14728,9 @@ curl "https://{{BASE_HOST}}/v1/generate/123" \
       <table>
         <thead></thead>
         <tbody>
-          <tr><td><code>fast</code></td><td>输入视频秒</td><td>2.5 点/秒（≈￥0.025/秒）</td></tr>
-          <tr><td><code>standard</code></td><td>输入视频秒</td><td>3.5 点/秒（≈￥0.035/秒）</td></tr>
-          <tr><td><code>max</code></td><td>输入视频秒</td><td>4.5 点/秒（≈￥0.045/秒）</td></tr>
+          <tr><td><code>fast</code></td><td>输入视频秒</td><td>2.5 点/秒</td></tr>
+          <tr><td><code>standard</code></td><td>输入视频秒</td><td>3.5 点/秒</td></tr>
+          <tr><td><code>max</code></td><td>输入视频秒</td><td>4.5 点/秒</td></tr>
         </tbody>
       </table>
       <p>提交成功时先冻结预估点数，任务完成后按实际输入视频时长结算；实扣以上游返回为准。未传 <code>duration</code> 时平台会从 <code>video_url</code> 自动探测视频秒数。</p>
