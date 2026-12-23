@@ -176,7 +176,7 @@ var STORYBOARD_STYLE_OPTS = [
   var PG_DOCS = {
     'official-chat-api': {
       method: 'POST', path: '/v1/chat/completions', kind: 'chat', model: 'gpt-6-sol-max',
-      // 2026-11-29：整批下线 Claude 系列与旧一批 vxvxvx 文本模型，仅保留 max/high 变体 + Gemini 系列
+      // 2026-11-29：整批下线 Claude 系列与旧一批文本模型，仅保留 max/high 变体 + Gemini 系列
       // ★ 2026-12-12：gpt-6.1-sol-high / gpt-6.3-astra-high / gpt-6.3-astra-max 新增图片/视频/音频解析
       modelOpts: ['gpt-6-sol-max', 'gpt-6.1-sol-max', 'gpt-6.1-sol-high', 'gpt-6.3-astra-high', 'gpt-6.3-astra-max', 'gemini-3.8-flash-max', 'gemini-3.8-flash-high', 'gemini-4-argon-max', 'gemini-4-argon-high', 'gemini-4-carbon-max'],
       fields: [
@@ -201,7 +201,7 @@ var STORYBOARD_STYLE_OPTS = [
         f('reasoning_effort', '思考强度', 'select', {
           options: ['', 'low', 'medium', 'high', 'xhigh'],
           default: '',
-          desc: '仅 gpt-6.3-astra-* 生效；留空走默认。注意上游不支持 none（网关会自动收敛为不下发）'
+          desc: '仅 gpt-6.3-astra-* 生效；留空走默认。注意不支持 none（网关会自动收敛为不下发）'
         }),
         f('max_tokens', '最大输出 tokens', 'number', { default: '', min: 1, max: 200000, desc: '可选，留空则由服务端决定' }),
         f('temperature', 'temperature', 'number', { default: 1, min: 0, max: 2, step: 0.1 })
@@ -236,7 +236,7 @@ var STORYBOARD_STYLE_OPTS = [
         var body = { model: v.model, messages: msgs, stream: !!v.stream };
         if (v.max_tokens) body.max_tokens = Number(v.max_tokens);
         if (v.temperature !== '' && v.temperature != null) body.temperature = Number(v.temperature);
-        // ★ 2026-12-15：思考强度（仅 astra 系列上游接受）
+        // ★ 2026-12-15：思考强度（仅 astra 系列支持）
         if (v.reasoning_effort && /^gpt-6\.3-astra-/.test(model)) body.reasoning_effort = v.reasoning_effort;
         if (v.enable_tools) {
           body.tools = [
@@ -341,7 +341,7 @@ var STORYBOARD_STYLE_OPTS = [
     'gemini-38-flash-max-chat': {
       method: 'POST', path: '/v1/chat/completions', kind: 'chat', model: 'gemini-3.8-flash-max',
       // ★ 2026-11-12：新增 Gemini 4 系列（同通道同能力，支持图片/视频/音频输入）
-      // ★ 2026-11-23：新增火山引擎 doubao-seed-2-1-lite（同面板，多模态上传复用）
+      // ★ 2026-11-23：新增 doubao-seed-2-1-lite（同面板，多模态上传复用）
       // 注：GM Gemini（gm-*）为独立模型系列，使用独立文档页与独立在线体验面板，不混入本页
       modelOpts: ['gemini-3.8-flash-max', 'gemini-3.8-flash-high', 'gemini-4-argon-max', 'gemini-4-argon-high', 'gemini-4-carbon-max', 'gemini-4-hydrogen-max', 'doubao-seed-2-1-lite-260915', 'gemini-3.8-flash', 'claude-opus-5-5-high', 'claude-opus-5-5-max', 'claude-fable-5-2-max', 'claude-fable-5-2-high'],
       fields: [
@@ -429,7 +429,7 @@ var STORYBOARD_STYLE_OPTS = [
       }
     },
 
-    // ★ 2026-11-23 新增：火山引擎 ARK doubao-seed-2-1-lite-260915（OpenAI 兼容端点）
+    // ★ 2026-11-23 新增：doubao-seed-2-1-lite-260915（OpenAI 兼容端点）
     //   支持文本 / 图片 / 视频 / 音频输入（图片视频支持本地上传与公网 URL），支持流式。
     'doubao-seed-chat': {
       method: 'POST', path: '/v1/chat/completions', kind: 'chat', model: 'doubao-seed-2-1-lite-260915',
@@ -508,7 +508,7 @@ var STORYBOARD_STYLE_OPTS = [
       }
     },
 
-    // ★ 2026-12-19 新增：字节跳动AI（airandian）GLM 文本对话系列
+    // ★ 2026-12-19 新增：GLM 文本对话系列
     //   标准 OpenAI 格式，支持 Function Calling、结构化输出、流式返回、上下文缓存
     'glm-chat': {
       method: 'POST', path: '/v1/chat/completions', kind: 'chat', model: 'glm-5.3-flash',
@@ -1067,8 +1067,8 @@ var STORYBOARD_STYLE_OPTS = [
       method: 'POST', path: '/v1/generate', kind: 'async', poll: '/v1/generate/',
       model: 'sd-2.0-fast',
       modelOpts: ['sd-2.0-fast', 'sd-2.0-full', 'sd-2.0-mini', 'sd-2.5'],
-      // 2026-11-01：火山 SD2.0 系列参考素材必须先入库方舟资产库并通过内容审核，
-      //   上传/填写后自动换成 asset://<assetId>，禁止把公网地址传给上游 ARK。
+      // 2026-11-01：SD2.0 系列参考素材必须先入库素材库并通过内容审核，
+      //   上传/填写后自动换成 asset://<assetId>。
       assetAudit: { images: 'Image', videos: 'Video', audios: 'Audio' },
       fields: [
         f('prompt', '提示词', 'textarea', { required: true, placeholder: '一只小猫在月光下奔跑，电影感镜头' }),
@@ -1097,8 +1097,8 @@ var STORYBOARD_STYLE_OPTS = [
     },
 
 
-    // 字节跳动AI 视频生成（2026-11-13 新增）：独立上游，支持文生/首帧/首尾帧/全能参考
-    //   参考素材走字节跳动AI国内素材接口审核（素材经本系统 OSS 中转，24h 自动清理）
+    // Seedance 视频生成（2026-11-13 新增），支持文生/首帧/首尾帧/全能参考
+    //   参考素材走素材接口审核（素材经本系统 OSS 中转，24h 自动清理）
     //   ★ 任务场景切换（scene）：文生 / 首帧 / 首尾帧 / 全能参考（含视频编辑/延长子任务）
     //     ratio：首帧/首尾帧、视频编辑、视频延长用 adaptive（所有 rd 模型）；文生/全能参考具体比例
     //     duration：2.5/2.5-flash 首帧/首尾帧支持 -1 或 4~30 秒；编辑/延长 -1；其余具体时长
@@ -1106,7 +1106,7 @@ var STORYBOARD_STYLE_OPTS = [
       method: 'POST', path: '/v1/generate', kind: 'async', poll: '/v1/generate/',
       model: 'rd-2.0-mini',
       modelOpts: ['rd-2.0-mini', 'rd-2.0-fast', 'rd-2.0-full', 'rd-2.5', 'rd-2.5-flash', 'rd-2.6', 'rd-2.6-flash'],
-      // 字节跳动渠道：参考素材强制走字节跳动国内素材接口审核（OSS 中转 24h 清理），asset:// 引用
+      // 素材库渠道：参考素材强制走素材接口审核（OSS 中转 24h 清理），asset:// 引用
       assetAudit: { images: 'Image', videos: 'Video', audios: 'Audio' },
       assetAuditChannel: 'randian',
       fields: [
@@ -1136,7 +1136,7 @@ var STORYBOARD_STYLE_OPTS = [
           desc: '提示词中需包含至少一个关键词：向前/向后延长、延续、续写'
         }),
         f('images', '首帧图片', 'images', {
-          max: 1, desc: '必填 1 张：作为视频起始帧（宽高比 0.4~2.5，宽 300~6000px）；上传后自动提交字节跳动AI素材审核',
+          max: 1, desc: '必填 1 张：作为视频起始帧（宽高比 0.4~2.5，宽 300~6000px）；上传后自动提交素材审核',
           visibleWhen: function (v) { return v.scene === 'first_frame'; }
         }),
         f('images', '首帧 / 尾帧图片', 'images', {
@@ -1144,7 +1144,7 @@ var STORYBOARD_STYLE_OPTS = [
           visibleWhen: function (v) { return v.scene === 'first_last'; }
         }),
         f('images', '参考图', 'images', {
-          max: 30, desc: '选填：角色 / 主体 / 风格参考（rd-2.5 / rd-2.6 最多 30 张；rd-2.5-flash / rd-2.6-flash 最多 10 张；其它模型最多 9 张）；上传后自动提交字节跳动AI素材审核',
+          max: 30, desc: '选填：角色 / 主体 / 风格参考（rd-2.5 / rd-2.6 最多 30 张；rd-2.5-flash / rd-2.6-flash 最多 10 张；其它模型最多 9 张）；上传后自动提交素材审核',
           visibleWhen: function (v) { return v.scene === 'omni_auto'; }
         }),
         f('videos', '参考视频', 'videos', {
@@ -1373,7 +1373,7 @@ var STORYBOARD_STYLE_OPTS = [
         // ★ 2026-11-14：请求体按 Seedance 对外格式（对象数组含 role）：
         //   首帧/首尾帧 → referenceImages: [{url, role: first_frame/last_frame}]
         //   全能参考 → referenceImages / referenceVideos / referenceAudios（role: reference_*）
-        //   （后端会转换成上游格式并自动审核入库）
+        //   （后端会转换成接口格式并自动审核入库）
         var roleImgs = imgs.map(function (u, i) {
           var role = 'reference_image';
           if (scene === 'first_frame') role = 'first_frame';
@@ -1399,7 +1399,7 @@ var STORYBOARD_STYLE_OPTS = [
       }
     },
 
-    // crunai-video-1.5 图生视频（2026-11-13 新增面板）：独立上游 crunai
+    // crunai-video-1.5 图生视频（2026-11-13 新增面板）
     'crunai-video-1.5': {
       method: 'POST', path: '/v1/crunai/generate', kind: 'async', poll: '/v1/crunai/generate/',
       model: 'crunai-video-1.5',
@@ -1425,7 +1425,7 @@ var STORYBOARD_STYLE_OPTS = [
       }
     },
 
-    // aicost-video-1.5 图生视频（2026-11-13 新增面板）：独立上游 aicost.me（grok-imagine-video-1.5）
+    // aicost-video-1.5 图生视频（2026-11-13 新增面板）
     'aicost-video-1.5-api': {
       method: 'POST', path: '/v1/aicost/generate', kind: 'async', poll: '/v1/aicost/generate/',
       model: 'aicost-video-1.5',
@@ -1575,7 +1575,7 @@ var STORYBOARD_STYLE_OPTS = [
 
     // 数字人对口型（算力超市）2026-11-09 新增（独立文档页 + 独立面板）
     //   三个模型：lipsync-xiaojiayu-1.0/2.0/3.0（音频 + 视频驱动口型，无模板）
-    //   提交走 POST /v1/generate（model 分流到 lipsync 上游应用）
+    //   提交走 POST /v1/generate（model 分流到 lipsync）
     'lipsync-api': {
       method: 'POST', path: '/v1/generate', kind: 'async', poll: '/v1/generate/',
       model: 'lipsync-xiaojiayu-1.0',
@@ -1599,7 +1599,7 @@ var STORYBOARD_STYLE_OPTS = [
 
     // 全驱动数字人（算力超市）2026-11-09 新增（独立文档页 + 独立面板）
     //   图片 + 音频驱动口型数字人；mode 为生成模式（fast/standard/2k/4k）
-    //   提交走 POST /v1/generate（model 分流到 image_human 上游应用）
+    //   提交走 POST /v1/generate（model 分流到 image_human）
     'image-human-api': {
       method: 'POST', path: '/v1/generate', kind: 'async', poll: '/v1/generate/',
       model: 'image-human',
@@ -1729,7 +1729,7 @@ var STORYBOARD_STYLE_OPTS = [
       }
     },
 
-    // 2026-12-19：PixVerse V7（pixverse-video-v7-y）视频生成（字节跳动AI/airandian 上游）
+    // 2026-12-19：PixVerse V7（pixverse-video-v7-y）视频生成
     //   扁平字段：first_frame_image_url（单张首帧）/ reference_image_url / reference_video_url / reference_audio_url
     //   （按所传素材自动切换文生 / 首帧图生 / 全能参考，不传 mode；不支持 ratio / size）
     'muse2': {
@@ -1777,7 +1777,7 @@ var STORYBOARD_STYLE_OPTS = [
       }
     },
 
-    // 2026-12-19：PixVerse V7（pixverse-video-v7-y）视频生成（字节跳动AI/airandian 上游）
+    // 2026-12-19：PixVerse V7（pixverse-video-v7-y）视频生成
     //   扁平字段：first_frame_image_url（单张首帧）/ reference_image_url / reference_video_url / reference_audio_url
     //   （按所传素材自动切换文生 / 首帧图生 / 全能参考，不传 mode；不支持 ratio / size）
     'pixverse-v7': {
@@ -1822,7 +1822,7 @@ var STORYBOARD_STYLE_OPTS = [
       }
     },
 
-    // 2026-12-21：可灵 Kling 4.5 Preview（kling-4.5-preview）视频生成（字节跳动AI/airandian 上游）
+    // 2026-12-21：可灵 Kling 4.5 Preview（kling-4.5-preview）视频生成
     //   扁平字段：duration / resolution(480p样片,1080p正片) / ratio(文生模式) / prompt_mode / draft_id / first_frame_image_url / last_frame_image_url
     //   暂不支持全能参考；首帧模式下画幅由首帧图决定（不下发 ratio）
     'kling-45-preview': {
@@ -2339,7 +2339,7 @@ var STORYBOARD_STYLE_OPTS = [
       model: 'video-to-depth', modelOpts: ['video-to-depth'],
       fields: [
         f('videos', '输入视频', 'videos', { required: true, max: 1, desc: '待处理视频，时长 ≤ 10 分钟、分辨率 ≤ 2K' }),
-        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'video-to-depth', desc: '火山引擎 MediaKit 深度动作捕捉（上游档位固定 standard）' })
+        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'video-to-depth', desc: '深度动作捕捉（档位固定 standard）' })
       ],
       build: function (v) {
         return {
@@ -3076,7 +3076,7 @@ var STORYBOARD_STYLE_OPTS = [
         }
       }
       // ★ 2026-11-13：通用字段显隐钩子 fd.visibleWhen(values) 返回 false 时跳过渲染
-      //   （字节跳动AI面板：任务场景切换 → 只显示当前场景需要的素材字段）
+      //   （Seedance 面板：任务场景切换 → 只显示当前场景需要的素材字段）
       if (typeof fd.visibleWhen === 'function' && !fd.visibleWhen(state.values)) return;
       var wrap = document.createElement('div');
       wrap.className = 'pg-field';
@@ -3172,7 +3172,7 @@ var STORYBOARD_STYLE_OPTS = [
         return;
       }
 
-      // ★ 2026-11-13：面板级字段附加渲染钩子 renderFieldExtra(fd, values)（字节跳动AI面板：ratio 锁定提示）
+      // ★ 2026-11-13：面板级字段附加渲染钩子 renderFieldExtra(fd, values)（Seedance 面板：ratio 锁定提示）
       var extraHtml = (state.cfg && typeof state.cfg.renderFieldExtra === 'function')
         ? (state.cfg.renderFieldExtra(fd, state.values) || '') : '';
       wrap.innerHTML = head + ctrl + (fd.desc && fd.type !== 'switch' ? '<div class="pg-field-desc">' + esc(fd.desc) + '</div>' : '') + extraHtml;
@@ -3236,7 +3236,7 @@ var STORYBOARD_STYLE_OPTS = [
       state.cfg.modelOnChange(state.cfg, newValue);
       return;
     }
-    // ★ 2026-11-13：通用字段联动钩子 fieldOnChange（字节跳动AI面板：任务场景切换 → 重渲染字段显隐）
+    // ★ 2026-11-13：通用字段联动钩子 fieldOnChange（Seedance 面板：任务场景切换 → 重渲染字段显隐）
     if (state.cfg && typeof state.cfg.fieldOnChange === 'function' && oldValue !== newValue) {
       state.cfg.fieldOnChange(state.cfg, fd.key, newValue);
       return;
@@ -3329,7 +3329,7 @@ var STORYBOARD_STYLE_OPTS = [
       urlEl.value = '';
       // 2026-12-20：手动填写的参考视频先探测时长（秒），提交时作为 referenceVideos[].duration
       if (fd.type === 'videos') { parts.forEach(function (pu) { probeVideoDuration(pu, function () {}); }); }
-      // 2026-11-01：火山 SD2.0 系列需要先把公网 URL 送审换成 asset:// 素材 ID
+      // 2026-11-01：SD2.0 系列需要先把公网 URL 送审换成 asset:// 素材 ID
       var auditType = assetAuditTypeFor(fd);
       if (!auditType) {
         var arr0 = state.values[fd.key] || (state.values[fd.key] = []);
@@ -3363,7 +3363,7 @@ var STORYBOARD_STYLE_OPTS = [
 
   // 音视频单文件控件绑定（audio-ocr 使用）
   //   - 支持两种输入方式，二选一：
-  //     ① 直接填写公网直链（上游服务器需能直接下载）；
+  //     ① 直接填写公网直链（需可被公网直接下载）；
   //     ② 点击「上传」选择本地音视频 → 走 /api/playground/upload 换取本站直链，
   //        上传后自动回填到输入框，并记录 localKey 以便请求完成后清理。
   //   - 与 images/audios/videos 多值控件不同：这里只承载**一个**文件，值是字符串。
@@ -3486,7 +3486,7 @@ var STORYBOARD_STYLE_OPTS = [
         return;
       }
       var file = files[0];
-      // 2026-10-31：上游 nginx 限制约 50MB，前端先拦一道，避免白跑一次上传
+      // 2026-10-31：服务端限制约 50MB，前端先拦一道，避免白跑一次上传
       var MAX_MB = 50;
       if (file.size > MAX_MB * 1024 * 1024) {
         var mbNow = (file.size / 1024 / 1024).toFixed(1);
@@ -3542,9 +3542,9 @@ var STORYBOARD_STYLE_OPTS = [
   }
 
   /* ---------------- 上传 ---------------- */
-  // 2026-11-01：火山 SD2.0 系列（sd-2.0-fast / sd-2.0-full / sd-2.0-mini / sd-2.5）
-  //   参考图 / 参考视频 / 参考音频上传后必须自动提交火山 SD2.0 素材审核，
-  //   审核通过后拿到 asset://<assetId> 再提交生成任务（禁止把公网地址传给上游）。
+  // 2026-11-01：SD2.0 系列（sd-2.0-fast / sd-2.0-full / sd-2.0-mini / sd-2.5）
+  //   参考图 / 参考视频 / 参考音频上传后必须自动提交素材审核，
+  //   审核通过后拿到 asset://<assetId> 再提交生成任务。
   function assetAuditTypeFor(fd) {
     var cfg = state.cfg || {};
     var map = cfg.assetAudit || {};
@@ -3580,7 +3580,7 @@ var STORYBOARD_STYLE_OPTS = [
   }
 
   // 轮询素材审核状态，直到 Approved / Rejected / 超时
-  //   channel: 'volc'（默认，火山 SD2.0）/ 'randian'（字节跳动AI 国内素材接口，2026-11-13 新增）
+  //   channel: 'volc'（默认）/ 'randian'（素材库接口，2026-11-13 新增）
   //   review_status: Pending / Reviewing / Processing → 继续等
   //   Approved / Active → 通过
   //   Failed / Rejected → 拒绝
@@ -3625,7 +3625,7 @@ var STORYBOARD_STYLE_OPTS = [
     return function cancel() { if (timer) clearTimeout(timer); };
   }
 
-  // ★ 2026-12-10：本地图片尺寸预检（字节跳动素材审核：宽度 300~6000px、宽高比 0.4~2.5）
+  // ★ 2026-12-10：本地图片尺寸预检（素材审核：宽度 300~6000px、宽高比 0.4~2.5）
   function validateImageDims(file) {
     return new Promise(function (resolve) {
       var url = URL.createObjectURL(file);
@@ -3654,18 +3654,18 @@ var STORYBOARD_STYLE_OPTS = [
     setStatus('run', '正在上传素材…');
     var arr = state.values[fd.key] || (state.values[fd.key] = []);
     var auditType = assetAuditTypeFor(fd);
-    // ★ 2026-11-13：素材审核渠道（字节跳动AI面板走国内素材接口 + OSS 中转）
+    // ★ 2026-11-13：素材审核渠道（Seedance 面板走素材接口 + OSS 中转）
     var auditChannel = (state.cfg && state.cfg.assetAuditChannel) || 'volc';
     // ★ 2026-11-23：与服务端上限保持一致 —— 参考视频 300MB，图片/音频 100MB
     var maxMb = fd.type === 'videos' ? 300 : 100;
     var chain = Promise.resolve();
     files.forEach(function (file) {
-      // ★ 2026-12-10：上传前先校验图片尺寸（上游素材审核要求：宽度 300~6000px、宽高比 0.4~2.5）
+      // ★ 2026-12-10：上传前先校验图片尺寸（素材审核要求：宽度 300~6000px、宽高比 0.4~2.5）
       chain = chain.then(function () {
         if (fd.type !== 'images' || !/^image\//i.test(file.type || '')) return null;
         return validateImageDims(file).then(function (vr) {
           if (!vr.ok) {
-            setStatus('err', file.name + '：' + vr.error + '（上游素材审核要求宽度 300~6000px、宽高比 0.4~2.5），已跳过上传');
+            setStatus('err', file.name + '：' + vr.error + '（素材审核要求宽度 300~6000px、宽高比 0.4~2.5），已跳过上传');
           }
           return vr;
         });
@@ -3734,7 +3734,7 @@ var STORYBOARD_STYLE_OPTS = [
                 if (fd.max && arr.length >= fd.max) { resolve(); return; }
                 arr.push(assetUrl);
                 redraw();
-                var chLabel2 = auditChannel === 'randian' ? '字节跳动AI' : '火山 SD2.0';
+                var chLabel2 = auditChannel === 'randian' ? '素材库' : '素材审核';
                 setStatus('run', '素材已提交' + chLabel2 + '审核：' + assetUrl + '，等待审核结果…');
                 pollAssetApproval(assetId, function (r2) {
                   if (!r2.ok) {
@@ -3837,12 +3837,12 @@ var STORYBOARD_STYLE_OPTS = [
 
   /* ---------------- 公网 URL → asset:// 审核 ---------------- */
   // 手动填写的公网 URL 同样需要先过素材审核，再把素材 ID 写回输入框。
-  //   ★ 2026-11-13：渠道由面板配置 assetAuditChannel 决定（volc / randian）
+  //   ★ 2026-11-13：渠道由面板配置 assetAuditChannel 决定
   function auditUrlsToAssets(fd, urls, done) {
     var auditType = assetAuditTypeFor(fd);
     if (!auditType) { done(urls); return; }
     var auditChannel = (state.cfg && state.cfg.assetAuditChannel) || 'volc';
-    var chLabel = auditChannel === 'randian' ? '字节跳动AI' : '火山 SD2.0';
+    var chLabel = auditChannel === 'randian' ? '素材库' : '素材审核';
     setStatus('run', '正在提交' + chLabel + '素材审核…');
     var out = [];
     var chain = Promise.resolve();
@@ -4343,7 +4343,7 @@ var STORYBOARD_STYLE_OPTS = [
       fetch(API_BASE + built.path, {
         method: 'POST', headers: authHeaders(), body: JSON.stringify(body), signal: ctrl.signal
       }).then(function (r) {
-        // 2026-12-10：先校验响应是不是 SSE。上游空流/报错时后端会回 JSON，
+        // 2026-12-10：先校验响应是不是 SSE。空流/报错时后端会回 JSON，
         //   旧代码不检查状态码，直接把空 body 当「流式响应结束」，预览一片空白。
         var ctype = (r.headers.get('Content-Type') || '').toLowerCase();
         if (!r.ok || ctype.indexOf('text/event-stream') < 0) {
@@ -4351,7 +4351,7 @@ var STORYBOARD_STYLE_OPTS = [
             var j = null;
             try { j = JSON.parse(txt); } catch (e) { j = null; }
             $('pgRawPre').textContent = txt || '(空响应)';
-            renderError({ json: j || { message: txt ? txt.slice(0, 500) : ('上游返回空响应（HTTP ' + r.status + '）') }, status: r.status });
+            renderError({ json: j || { message: txt ? txt.slice(0, 500) : ('服务返回空响应（HTTP ' + r.status + '）') }, status: r.status });
             finish(false, '请求失败（HTTP ' + r.status + '）');
           });
         }
@@ -4370,9 +4370,9 @@ var STORYBOARD_STYLE_OPTS = [
               // ★ 2026-12-15：但若收到 tool_calls，则属于正常结束（content 本来就可能为空）
               if (!acc && !accReasoning && !streamHasToolCalls()) {
                 if (outEl) {
-                  outEl.innerHTML = '<div class="pg-empty">上游没有返回任何内容（空响应）。请查看「原始 JSON」，或稍后重试 / 改用非流式输出。</div>';
+                  outEl.innerHTML = '<div class="pg-empty">服务没有返回任何内容（空响应）。请查看「原始 JSON」，或稍后重试 / 改用非流式输出。</div>';
                 }
-                finish(false, '上游返回空响应');
+                finish(false, '服务返回空响应');
                 return;
               }
               paintStream();
@@ -4451,7 +4451,7 @@ var STORYBOARD_STYLE_OPTS = [
         return;
       }
       renderTaskPending(j);
-      state.taskRunning = true;   // 异步任务：上游可能在生成过程中拉取素材，暂不清理
+      state.taskRunning = true;   // 异步任务：生成过程中可能拉取素材，暂不清理
       poll(cfg, taskId, 0);
     }).catch(function (e) {
       renderError({ json: { message: e.message } });
@@ -4517,7 +4517,7 @@ var STORYBOARD_STYLE_OPTS = [
       renderShots(prev);
       switchTab('paneResult');
       setStatus('run', '编排完成（' + prev.shots.length + ' 个分镜），正在提交生成…');
-      state.taskRunning = true;   // 生成阶段：上游可能拉取素材，暂不清理
+      state.taskRunning = true;   // 生成阶段：可能拉取素材，暂不清理
       var gen = cfg.buildGenerate(state.values, prev);
       $('pgReqPre').textContent = JSON.stringify(gen.body, null, 2);
       return httpJson(gen.path, gen.body, 'POST').then(function (res2) {
@@ -4609,7 +4609,7 @@ var STORYBOARD_STYLE_OPTS = [
 
   function mediaType(url) {
     var u = String(url).split('?')[0].toLowerCase();
-    // 2026-11-28：DMC 上游成片地址为无扩展名的 /artifacts/video/content，
+    // 2026-11-28：部分模型成片地址为无扩展名的 /artifacts/video/content，
     // 不能仅靠 .mp4 后缀识别，否则 MAGI-2 / MiniMax-H3-DMC 结果不会显示视频预览
     if (/\/artifacts\/video\/content(\/|$)/.test(u)) return 'video';
     if (/\/artifacts\/audio\/content(\/|$)/.test(u)) return 'audio';
@@ -4825,7 +4825,7 @@ var STORYBOARD_STYLE_OPTS = [
           '<div class="pg-text-out">' + mdEscape(txt) + '</div></div>';
       } else if (j.emptyResult) {
         html += '<div class="pg-card"><div class="pg-card-title">转写结果</div>' +
-          '<div class="pg-field-desc" style="color:#b45309">未识别到有效语音（emptyResult = true）。上游已完成处理，' +
+          '<div class="pg-field-desc" style="color:#b45309">未识别到有效语音（emptyResult = true）。处理已完成，' +
           '如需再次尝试，请确认音视频中含有人声。</div></div>';
       } else {
         html += '<div class="pg-card"><div class="pg-card-title">转写结果</div>' +
@@ -5113,7 +5113,7 @@ var STORYBOARD_STYLE_OPTS = [
     // 关闭弹窗不中断后端任务：轮询仅做状态展示后端任务仍在继续下次打开可重新轮询
     state.abort = false;
     // 关闭弹窗也清理本地临时素材，避免磁盘残留
-    // 注意：任务仍在运行时不清理（上游 worker 可能还在拉取素材），交由 finish() 兜底
+    // 注意：任务仍在运行时不清理（worker 可能还在拉取素材），交由 finish() 兜底
     if (!state.taskRunning) cleanupLocalAssets();
     revokeAudioUrls();
     if (state.abortCtrl) { try { state.abortCtrl.abort(); } catch (e) {} }
