@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
@@ -714,6 +714,12 @@ const DOCS = {
           <div class="card-icon">🎬</div>
           <div class="card-title">可灵 Kling 4.5 Preview 视频生成</div>
           <div class="card-desc">kling-4.5-preview · 字节跳动AI 上游 · 480P样片/1080P正片 · 3~30秒 · 文生/首帧/首尾帧 · prompt_mode director/standard</div>
+          <div class="card-arrow">→</div>
+        </div>
+        <div class="card" onclick="navigateTo('muse2')">
+          <div class="card-icon">🎬</div>
+          <div class="card-title">muse2 视频生成</div>
+          <div class="card-desc">muse2 · 字节跳动AI 上游 · 720P · 4~30秒 · 文生/首帧/首尾帧/全能参考 · 按秒计费（含参考视频秒数）</div>
           <div class="card-arrow">→</div>
         </div>
         <div class="card" onclick="navigateTo('seedream-5-image-api')">
@@ -6362,7 +6368,7 @@ for (let i = 1; i <= 360; i++) {
         <thead><tr><th>参数名</th><th>类型</th><th>是否必填</th><th>默认值</th><th>说明</th></tr></thead>
         <tbody>
           <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td>固定值 <code>seedance-2.5-router</code></td></tr>
-          
+
           <tr><td><code>prompt</code></td><td>string</td><td>是</td><td>-</td><td>画面与动作描述，不能为空字符串或全空格</td></tr>
           <tr><td><code>ratio</code></td><td>string</td><td>否</td><td>"16:9"</td><td>画面比例，例如 "16:9"、"9:16"、"1:1"</td></tr>
           <tr><td><code>duration</code></td><td>number</td><td>否</td><td>15</td><td>目标时长（秒），建议显式指定</td></tr>
@@ -6568,7 +6574,7 @@ for (let i = 1; i <= 720; i++) {
 
       <h2>注意事项</h2>
       <ol>
-        
+
         <li><strong>分辨率固定 720P：</strong>由网关设置，客户端无需传 <code>resolution</code></li>
         <li><strong>时长：</strong>默认 15 秒，建议显式指定 <code>duration</code></li>
         <li><strong>提示词：</strong><code>prompt</code> 必填，不能是空字符串或全空格</li>
@@ -6616,7 +6622,7 @@ for (let i = 1; i <= 720; i++) {
         <thead><tr><th>参数名</th><th>类型</th><th>是否必填</th><th>默认值</th><th>说明</th></tr></thead>
         <tbody>
           <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td>固定值 <code>happywan-router</code></td></tr>
-          
+
           <tr><td><code>prompt</code></td><td>string</td><td>是</td><td>-</td><td>画面与动作描述，不能为空字符串或全空格</td></tr>
           <tr><td><code>ratio</code></td><td>string</td><td>否</td><td>"16:9"</td><td>画面比例，例如 "16:9"、"9:16"、"1:1"</td></tr>
           <tr><td><code>duration</code></td><td>number</td><td>否</td><td>15</td><td>目标时长（秒），建议显式指定</td></tr>
@@ -6825,7 +6831,7 @@ for (let i = 1; i <= 720; i++) {
 
       <h2>注意事项</h2>
       <ol>
-        
+
         <li><strong>分辨率固定 720P：</strong>由网关设置，客户端无需传 <code>resolution</code></li>
         <li><strong>时长：</strong>默认 15 秒，建议显式指定 <code>duration</code></li>
         <li><strong>提示词：</strong><code>prompt</code> 必填，不能是空字符串或全空格</li>
@@ -6873,7 +6879,7 @@ for (let i = 1; i <= 720; i++) {
         <thead><tr><th>参数名</th><th>类型</th><th>是否必填</th><th>默认值</th><th>说明</th></tr></thead>
         <tbody>
           <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td>固定值 <code>seedance-2.0-full-router</code></td></tr>
-          
+
           <tr><td><code>prompt</code></td><td>string</td><td>是</td><td>-</td><td>文本提示词，不能是空字符串或全空格</td></tr>
           <tr><td><code>resolution</code></td><td>string</td><td>否</td><td>"720p"</td><td>目标分辨率；特价模型仅支持 <code>720p</code>，传其它值会返回 400</td></tr>
           <tr><td><code>ratio</code></td><td>string</td><td>否</td><td>"16:9"</td><td>画面比例，例如 "9:16"、"16:9"、"1:1"</td></tr>
@@ -7082,7 +7088,7 @@ for (let i = 1; i <= 720; i++) {
 
       <h2>注意事项</h2>
       <ol>
-        
+
         <li><strong>参考素材：</strong>三个参考字段都传字符串数组，例如 <code>["https://media.example.com/cup.png"]</code>；对象数组会导致参数错误。支持 <code>http://</code>、<code>https://</code>、<code>asset://</code>（已入库素材 ID）前缀</li>
         <li><strong>无独立首尾帧角色参数：</strong>所有素材按参考用途提交；生成音频和请求尾帧固定开启</li>
         <li><strong>分辨率：</strong>特价模型仅支持 <code>720p</code>（默认 720p），传其它值返回 400</li>
@@ -12764,6 +12770,145 @@ Authorization: Bearer 你的_API_KEY</code></pre>
     `
   },
 
+  'muse2': {
+    title: 'muse2 视频生成',
+    content: `
+      <h1>muse2 视频生成</h1>
+
+      <div class="endpoint">
+        <span class="method post">POST</span> https://{{BASE_HOST}}/v1/generate
+      </div>
+
+      <h2>一、模型说明</h2>
+      <table>
+        <thead><tr><th>项目</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><strong>model</strong></td><td>固定值 <code>muse2</code></td></tr>
+          <tr><td><strong>上游</strong></td><td>字节跳动AI（airandian.com）· 原生 <code>POST /v1/videos</code>，查询 <code>GET /v1/videos/{id}</code>，下载 <code>GET /v1/videos/{id}/content</code>（与「字节跳动AI配置」共用 Base URL / API Key）</td></tr>
+          <tr><td><strong>支持模式</strong></td><td>文生视频 / 首帧 / 首尾帧 / 全能参考（图 + 视频 + 音频混合参考，系统按所传素材自动选择生成方式）</td></tr>
+          <tr><td><strong>提示词</strong></td><td><code>prompt</code> 所有模式均必填非空，最长 32,000 字符</td></tr>
+          <tr><td><strong>视频时长</strong></td><td><code>seconds</code> 整数 4～30 秒（默认 4 秒，不支持自动时长）</td></tr>
+          <tr><td><strong>输出分辨率</strong></td><td>仅支持 <code>720p</code>（可省略，默认 720p）</td></tr>
+          <tr><td><strong>画幅比例</strong></td><td><code>16:9</code>（默认）/ <code>9:16</code> / <code>1:1</code> / <code>4:3</code> / <code>3:4</code> / <code>21:9</code></td></tr>
+          <tr><td><strong>首帧 / 首尾帧</strong></td><td><code>first_frame_image_url</code> 首帧、<code>last_frame_image_url</code> 尾帧（尾帧须同时提供首帧）；首尾帧不可与全能参考素材混用</td></tr>
+          <tr><td><strong>全能参考素材</strong></td><td><code>reference_image_url</code> 最多 20 张 · <code>reference_video_url</code> 最多 5 段（MP4 / MOV，合计不超过 60 秒）· <code>reference_audio_url</code> 最多 5 段</td></tr>
+          <tr><td><strong>计费</strong></td><td>按秒计费（元/秒）；<strong>计费时长 = 生成秒数 + 所有参考视频的实际时长</strong>；图片和音频不单独计费</td></tr>
+          <tr><td><strong>禁止字段</strong></td><td>请勿传入 <code>size</code> / <code>seed</code> / <code>negative_prompt</code> / <code>generate_audio</code>（传入会返回 400）</td></tr>
+        </tbody>
+      </table>
+
+      <h2>二、接口地址</h2>
+      <pre><code># 提交任务（muse2 按 model 字段分流）
+POST https://{{BASE_HOST}}/v1/generate
+
+# 轮询任务状态（统一接口）
+GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
+
+      <h2>三、请求参数</h2>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>默认值</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td>固定值 <code>muse2</code></td></tr>
+          <tr><td><code>prompt</code></td><td>string</td><td>是</td><td>-</td><td>非空字符串，最长 32,000 字符；可描述画面、动作、运镜及各素材的用途</td></tr>
+          <tr><td><code>seconds</code></td><td>integer</td><td>否</td><td>4</td><td>输出时长，整数 4～30，默认 4 秒；<strong>不支持自动时长</strong></td></tr>
+          <tr><td><code>resolution</code></td><td>string</td><td>否</td><td>720p</td><td>仅支持 <code>720p</code>（可省略）</td></tr>
+          <tr><td><code>ratio</code></td><td>string</td><td>否</td><td>16:9</td><td>画幅：<code>16:9</code>（默认）/ <code>9:16</code> / <code>1:1</code> / <code>4:3</code> / <code>3:4</code> / <code>21:9</code></td></tr>
+          <tr><td><code>mode</code></td><td>string</td><td>否</td><td>自动</td><td>建议省略，系统根据素材自动选择 <code>text_to_video</code> / <code>first_frame</code> / <code>first_last_frames</code> / <code>omni_reference</code></td></tr>
+          <tr><td><code>first_frame_image_url</code></td><td>string</td><td>否</td><td>-</td><td>首帧图片公网 HTTPS 直链；首尾帧不可与全能参考素材混用</td></tr>
+          <tr><td><code>last_frame_image_url</code></td><td>string</td><td>否</td><td>-</td><td>尾帧图片公网 HTTPS 直链，须同时提供首帧</td></tr>
+          <tr><td><code>reference_image_url</code></td><td>string[]</td><td>否</td><td>-</td><td>全能参考图片公网 HTTPS 直链数组，最多 20 张</td></tr>
+          <tr><td><code>reference_video_url</code></td><td>string[]</td><td>否</td><td>-</td><td>全能参考视频公网 HTTPS 直链数组，最多 5 段（MP4 / MOV，合计不超过 60 秒）；按实测秒数计入计费时长</td></tr>
+          <tr><td><code>reference_audio_url</code></td><td>string[]</td><td>否</td><td>-</td><td>全能参考音频公网 HTTPS 直链数组，最多 5 段；不单独计费</td></tr>
+        </tbody>
+      </table>
+
+      <blockquote>
+        <p>⚠️ <strong>素材要求</strong>：所有素材必须为公网可访问的 HTTPS 直链；不支持 <code>http</code>、Base64 / data URI、内网地址与带 <code>#fragment</code> 的地址。multipart 提交时可直接上传本地文件（<code>first_frame_file</code> / <code>last_frame_file</code> / <code>image_files</code> / <code>video_files</code> / <code>audio_files</code>），平台会自动上传到 OSS 并转成公网 HTTPS 直链（单张图片不超过 10 MiB，单段音视频不超过 50 MiB）。</p>
+      </blockquote>
+
+      <h3>1. 文生视频</h3>
+      <pre><code>curl -X POST https://{{BASE_HOST}}/v1/generate \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer 你的_API_KEY" \\
+  -d '{
+    "model": "muse2",
+    "prompt": "云雾从山谷间缓缓散开，镜头平稳前移。",
+    "seconds": 8,
+    "resolution": "720p",
+    "ratio": "16:9"
+  }'</code></pre>
+
+      <h3>2. 首帧图生视频</h3>
+      <pre><code>{
+  "model": "muse2",
+  "prompt": "镜头缓慢推近，人物保持微笑。",
+  "first_frame_image_url": "https://example.com/first.jpg",
+  "seconds": 6
+}</code></pre>
+
+      <h3>3. 首尾帧</h3>
+      <pre><code>{
+  "model": "muse2",
+  "prompt": "花苞缓缓绽放，阳光逐渐照亮花瓣。",
+  "first_frame_image_url": "https://example.com/first.jpg",
+  "last_frame_image_url": "https://example.com/last.jpg",
+  "seconds": 6
+}</code></pre>
+
+      <h3>4. 全能参考（图 + 视频 + 音频）</h3>
+      <pre><code>{
+  "model": "muse2",
+  "prompt": "沿用参考图的构图，模仿视频运镜，按音乐节奏切换画面。",
+  "reference_image_url": ["https://example.com/scene.jpg"],
+  "reference_video_url": ["https://example.com/motion.mp4"],
+  "reference_audio_url": ["https://example.com/music.mp3"],
+  "seconds": 8
+}</code></pre>
+
+      <h2>四、响应示例</h2>
+      <pre><code>// 提交响应
+{
+  "task_id": "aBcDeFgHiJ",
+  "status": "pending",
+  "model": "muse2",
+  "category": "video",
+  "mode": "text",
+  "poll_url": "/v1/generate/aBcDeFgHiJ"
+}
+
+// 轮询成功
+{
+  "task_id": "aBcDeFgHiJ",
+  "status": "succeeded",
+  "model": "muse2",
+  "video_url": "https://your-host/output/muse2/muse2_xxx.mp4",
+  "result_url": "https://your-host/output/muse2/muse2_xxx.mp4",
+  "duration": 8,
+  "cost": 0.66,
+  "finalCost": 0.66
+}</code></pre>
+
+      <h2>五、计费说明</h2>
+      <ol>
+        <li><strong>计费时长</strong> = 生成秒数（<code>seconds</code>）+ 所有参考视频的实际时长（重复地址只计一次）</li>
+        <li><strong>单价</strong>：按秒计费（元/秒），在管理后台「模型计费」页 <code>muse2</code> 卡片配置；加价按同一计费时长叠加</li>
+        <li><strong>图片和音频不单独计费</strong>；任务失败不扣费（上游失败自动退费）</li>
+        <li>示例：生成 8 秒视频需 ¥0.48；若再提供 3 秒参考视频，合计 ¥0.66（按上游平台价 ¥0.06/秒）</li>
+      </ol>
+
+      <h2>六、注意事项</h2>
+      <ol>
+        <li><code>seconds 必须是 4~30 的整数</code>：不支持 <code>auto</code> / <code>-1</code> 自动时长</li>
+        <li><code>resolution 仅支持 720p</code>：传其他值会返回 <code>400 param_error</code></li>
+        <li><code>首尾帧不可与全能参考素材混用</code>；<code>尾帧必须与首帧搭配</code>（不支持仅尾帧）</li>
+        <li><code>参考图片最多 20 张 / 参考视频最多 5 段（合计 ≤60 秒）/ 参考音频最多 5 段</code></li>
+        <li><code>size / seed / negative_prompt / generate_audio 传入会返回 400</code></li>
+        <li><strong>去重机制</strong>：60 秒内的相同请求会被自动去重，返回已存在任务的 ID</li>
+        <li><strong>成片保存</strong>：任务成功后请尽快下载保存（上游仅在 24 小时内保留下载）</li>
+      </ol>
+    `
+  },
+
   'aicost-video-1.5-api': {
     title: 'aicost-video-1.5 图生视频',
     content: `
@@ -17067,13 +17212,13 @@ const SIDEBAR_STRUCTURE = [
     { id: 'user-stats-api', label: '用户统计查询 API' }
   ]},
   { title: '文本对话', items: [
-    { id: 'official-chat-api', label: '文本对话（一）推荐' },
-    { id: 'deepseek-chat', label: '文本对话（二）DeepSeek' },
-    { id: 'gemini-38-flash-chat', label: '文本对话（三）gemini-3.8-flash' },
-    { id: 'gemini-38-flash-max-chat', label: '文本对话（四）Gemini / Claude 系列' },
-    { id: 'doubao-seed-chat', label: '文本对话（五）豆包 Seed 2.1 Lite' },
-    { id: 'gm-gemini-chat', label: '文本对话（六）GM Gemini 系列' },
-    { id: 'glm-chat', label: '文本对话（七）智谱GLM 文本对话' }
+    { id: 'official-chat-api', label: 'gpt-6.3/gemini-3.8/4' },
+    { id: 'deepseek-chat', label: 'DeepSeek' },
+    { id: 'gemini-38-flash-chat', label: 'gemini-3.8-flash' },
+    { id: 'gemini-38-flash-max-chat', label: 'Gemini / Claude' },
+    { id: 'doubao-seed-chat', label: '豆包 Seed 2.1 Lite' },
+    //{ id: 'gm-gemini-chat', label: 'GM Gemini 系列' },
+    { id: 'glm-chat', label: '智谱glm-5.3/5.4' }
   ]},
   { title: '文本向量', items: [
     { id: 'dashscope-embedding', label: '文本向量 Embeddings' }
@@ -17099,32 +17244,32 @@ const SIDEBAR_STRUCTURE = [
   ]},
   { title: '图像生成', items: [
     { id: 'router-api-img', label: 'image-2-pro' },
-    { id: 'agnes-image-api', label: 'Agnes Image【已下架】' },
+    //{ id: 'agnes-image-api', label: 'Agnes Image【已下架】' },
     { id: 'lconai-image-api', label: 'GPT image 2/2.5/2.6 系列' },
     { id: 'tt-image-api', label: '香蕉banana系列/gpt官转' },
-    { id: 'seedream-5-image-api', label: 'Seedream 5.0 pro / flash · Seedream 5.5' },
-      { id: 'texpress-image-api', label: '特价GPT Image模型2.6' }
+    { id: 'seedream-5-image-api', label: 'Seedream 5.0 pro/flash/5.5' },
+    { id: 'texpress-image-api', label: '特价GPT Image模型2.6' }
   ]},
   { title: '视频生成', items: [
-    { id: 'oiovideo-api', label: '特价版api（happywan 系列）' },
+    { id: 'oiovideo-api', label: '特价版happywan' },
     { id: 'router-api-vod', label: 'minimax-h3-news强力推荐' },
     { id: 'router-seedance-2.5', label: '特价seedance-2.5（720P）' },
     { id: 'router-happywan', label: '特价happywan（720P）' },
     { id: 'router-seedance-2.0-full', label: '特价seedance-2.0满血版（720P）' },
-    { id: 'Seedance', label: '火山引擎Seedance2.0/2.5(已下架)' },
-    { id: 'Randian', label: '字节跳动Seedance2.0/2.5/2.5 Flash·推荐' },
-    { id: 'seedance-2.6', label: 'Seedance 2.6 / 2.6 Flash（按 tokens）' },
-    { id: 'randian-asset', label: '字节跳动素材组与素材管理（Asset Group）' },
+    { id: 'Randian', label: 'Seedance2.0/2.5/2.5 Flash' },
+    { id: 'seedance-2.6', label: 'Seedance 2.6 / 2.6 Flash' },
+    { id: 'randian-asset', label: '字节跳动素材组与素材管理' },
     { id: 'crunai-video-1.5', label: 'crunai-video-1.5' },
-    { id: 'omni-flash', label: 'Omni Flash（文+图生视频）' },
-    { id: 'omni-flash-10s', label: 'Omni Flash 10秒（文+图生视频）' },
+    { id: 'omni-flash', label: 'Omni Flash' },
+    { id: 'omni-flash-10s', label: 'Omni Flash 10秒' },
     { id: 'minimax-h3-dmc', label: 'MiniMax-H3-DMC' },
     { id: 'magi-2', label: 'MAGI-2（1080P）' },
-    { id: 'pixverse-v7', label: 'PixVerse V7 视频生成（480P~2K）' },
-    { id: 'kling-45-preview', label: '可灵 Kling 4.5 Preview（480P样片/1080P正片）' },
+    { id: 'pixverse-v7', label: 'PixVerse V7' },
+    { id: 'kling-45-preview', label: '可灵 Kling 4.5 Preview' },
+    { id: 'muse2', label: 'muse2 视频生成' },
     { id: 'aicost-video-1.5-api', label: 'aicost-video-1.5' },
     { id: 'wanxiang30-api', label: '万相3.0视频生成' },
-    { id: 'smart-clip-api', label: '智能视频剪辑· (混剪+字幕)' }
+    { id: 'smart-clip-api', label: '智能视频剪辑·(混剪+字幕)' }
   ]},
   { title: '提示词生成', items: [
     { id: 'ad-prompts', label: '30秒微短剧带货提示词' }
@@ -17132,8 +17277,8 @@ const SIDEBAR_STRUCTURE = [
   { title: '数字人系列', items: [
     { id: 'language-detection', label: '语言自动检测与口播语速' },
     { id: 'fddhuman-api', label: '全驱数字人 · 特价版(多图)' },
-    { id: 'video-DMC-human-api', label: '全驱数字人 · 超燃版(多图)' },
-    { id: 'video-SD-human-api', label: '全驱数字人 · 超级版(多图)' },
+    //{ id: 'video-DMC-human-api', label: '全驱数字人 · 超燃版(多图)' },
+    //{ id: 'video-SD-human-api', label: '全驱数字人 · 超级版(多图)' },
     { id: 'video-crunai-human-api', label: '全驱数字人 · 高阶版(多图)' },
     { id: 'image-human-api', label: '全驱数字人 · (图+音频)' },
     { id: 'lipsync-api', label: 'Ai数字人对口型 · (音频+视频)' }

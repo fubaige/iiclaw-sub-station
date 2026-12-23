@@ -1732,6 +1732,54 @@ var STORYBOARD_STYLE_OPTS = [
     // 2026-12-19：PixVerse V7（pixverse-video-v7-y）视频生成（字节跳动AI/airandian 上游）
     //   扁平字段：first_frame_image_url（单张首帧）/ reference_image_url / reference_video_url / reference_audio_url
     //   （按所传素材自动切换文生 / 首帧图生 / 全能参考，不传 mode；不支持 ratio / size）
+    'muse2': {
+      method: 'POST', path: '/v1/generate', kind: 'async', poll: '/v1/generate/',
+      model: 'muse2',
+      modelOpts: ['muse2'],
+      fields: [
+        f('prompt', '提示词', 'textarea', { required: true, placeholder: '云雾从山谷间缓缓散开，镜头平稳前移。', desc: '必填，最长 32,000 字符；所有模式均必填' }),
+        f('first_frame_image_url', '首帧图片', 'images', { max: 1, desc: '首帧（首尾帧模式时与尾帧搭配；不可与全能参考素材混用）' }),
+        f('last_frame_image_url', '尾帧图片', 'images', { max: 1, desc: '尾帧（须同时提供首帧；不可与全能参考素材混用）' }),
+        f('images', '参考图片（全能参考）', 'images', { max: 20, desc: '全能参考：最多 20 张（不可与首帧/尾帧混用）' }),
+        f('videos', '参考视频（全能参考）', 'videos', { max: 5, desc: '全能参考：最多 5 段（MP4/MOV，合计 ≤60 秒）；按实测秒数计入计费时长' }),
+        f('audios', '参考音频（全能参考）', 'audios', { max: 5, desc: '全能参考：最多 5 段；不单独计费' }),
+        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'muse2' }),
+        f('seconds', '时长（秒）', 'number', { default: 4, min: 4, max: 30, desc: '整数 4~30 秒，默认 4 秒（不支持自动时长）' }),
+        f('ratio', '画面比例', 'select', { options: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'], default: '16:9' }),
+        f('resolution', '分辨率', 'select', { options: ['720p'], default: '720p', desc: '仅支持 720p' })
+      ],
+      build: function (v) {
+        var first = (v.first_frame_image_url || []).length ? v.first_frame_image_url[0] : '';
+        var last = (v.last_frame_image_url || []).length ? v.last_frame_image_url[0] : '';
+        var imgs = v.images || [];
+        var vids = v.videos || [];
+        var auds = v.audios || [];
+        if (last && !first) throw new Error('尾帧图片（last_frame_image_url）须同时提供首帧图片');
+        if ((first || last) && (imgs.length || vids.length || auds.length)) {
+          throw new Error('首帧/尾帧图片不可与全能参考素材混用，请二选一');
+        }
+        var body = {
+          model: v.model || 'muse2',
+          prompt: v.prompt,
+          seconds: v.seconds === '' || v.seconds == null ? 4 : Number(v.seconds),
+          ratio: v.ratio || '16:9',
+          resolution: v.resolution || '720p'
+        };
+        if (first) {
+          body.first_frame_image_url = first;
+          if (last) body.last_frame_image_url = last;
+        } else if (imgs.length || vids.length || auds.length) {
+          if (imgs.length) body.reference_image_url = imgs;
+          if (vids.length) body.reference_video_url = vids;
+          if (auds.length) body.reference_audio_url = auds;
+        }
+        return { path: '/v1/generate', body: body };
+      }
+    },
+
+    // 2026-12-19：PixVerse V7（pixverse-video-v7-y）视频生成（字节跳动AI/airandian 上游）
+    //   扁平字段：first_frame_image_url（单张首帧）/ reference_image_url / reference_video_url / reference_audio_url
+    //   （按所传素材自动切换文生 / 首帧图生 / 全能参考，不传 mode；不支持 ratio / size）
     'pixverse-v7': {
       method: 'POST', path: '/v1/generate', kind: 'async', poll: '/v1/generate/',
       model: 'pixverse-video-v7-y',

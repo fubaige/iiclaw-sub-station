@@ -50,6 +50,8 @@ const MODEL_NAME_DISPLAY_MAP = {
     'MAGI-2': 'MAGI-2',
     // PixVerse V7 视频生成（2026-12-19 新增，字节跳动AI/airandian 上游）
     'pixverse-video-v7-y': 'PixVerse V7',
+    // muse2 视频生成（2026-12-23 新增，字节跳动AI/airandian 上游）
+    'muse2': 'muse2',
     // Seedream 5.5 / 即梦 5.5（2026-12-18：统一模型名称为 doubao-seedream-5-5，迁移至字节跳动AI）
     'doubao-seedream-5-5': 'Seedream 5.5',
     'jimeng-5.5': 'Seedream 5.5',
@@ -567,7 +569,9 @@ async function fetchModels() {
         const happywanVideoModels = new Set(['happywan', 'happywan-deal', 'happywan-prime']);
         // ★ 2026-12-19：PixVerse V7（pixverse-video-v7-y）按分辨率展示（480P/720P/1080P/2K）
         const pixverseVideoModels = new Set(['pixverse-video-v7-y']);
-        const doubaoStyleVideoModels = new Set([...doubaoVideoModels, ...randianVideoModels, ...happywanVideoModels, ...pixverseVideoModels]);
+        // ★ 2026-12-23：muse2 按分辨率展示（720P）
+        const muse2VideoModels = new Set(['muse2']);
+        const doubaoStyleVideoModels = new Set([...doubaoVideoModels, ...randianVideoModels, ...happywanVideoModels, ...pixverseVideoModels, ...muse2VideoModels]);
         // ★ 2026-11-16：字节跳动AI Seedream 5.0 生图（按 1K/2K 展示 元/张 最终价）
         // ★ 2026-12-06：星霸AI 即梦 5.5 / 5.0 Pro 也按分辨率 + 输入图展示
         const seedreamImageModels = new Set([
@@ -785,6 +789,7 @@ async function fetchModels() {
                 const badgeLabel = isDoubaoVideo ? (m.alias === 'video-SD-human' ? '数字人视频'
                     : randianVideoModels.has(m.alias) ? '字节跳动Seedance'
                     : pixverseVideoModels.has(m.alias) ? 'PixVerse'
+                    : muse2VideoModels.has(m.alias) ? 'muse2'
                     : happywanVideoModels.has(m.alias) ? '特价版api'
                     : '豆包视频')
                     : (m.tierPricing && Array.isArray(m.tierPricing.rows) && m.tierPricing.rows.length) ? '分档计费'
