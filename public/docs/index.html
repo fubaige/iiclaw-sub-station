@@ -719,7 +719,7 @@ const DOCS = {
         <div class="card" onclick="navigateTo('muse2')">
           <div class="card-icon">🎬</div>
           <div class="card-title">muse2 视频生成</div>
-          <div class="card-desc">muse2 · 字节跳动AI 上游 · 720P · 4~30秒 · 文生/首帧/首尾帧/全能参考 · 按秒计费（含参考视频秒数）</div>
+          <div class="card-desc">muse2 · 字节跳动AI 上游 · 720P · 4~30秒 · 文生/首帧/首尾帧/全能参考</div>
           <div class="card-arrow">→</div>
         </div>
         <div class="card" onclick="navigateTo('seedream-5-image-api')">
@@ -957,10 +957,6 @@ Content-Type: application/json</code></pre>
       "cached_tokens": 3840
     }
   },
-  "x_costs": {
-    "total_cost": 0.0000159588,
-    "billing_type": "token"
-  }
 }</code></pre>
 
       <h3>响应字段说明</h3>
@@ -1209,7 +1205,7 @@ main();</code></pre>
           <tr><td>结构化输出</td><td><code>response_format</code> 支持 <code>text</code> / <code>json_object</code> / <code>json_schema</code>（含 strict JSON Schema）</td></tr>
           <tr><td>流式返回</td><td><code>stream: true</code> 返回 SSE，<code>data: [DONE]</code> 结束；<code>stream_options.include_usage: true</code> 时最后一条 chunk 携带完整 usage</td></tr>
           <tr><td>上下文缓存</td><td>相同长前缀（system / 历史消息）自动命中上下文缓存，<code>usage.prompt_tokens_details.cached_tokens</code> 返回命中的输入 token 数</td></tr>
-          <tr><td>思考过程</td><td>响应消息可能包含 <code>reasoning_content</code>（思考过程），<code>usage.completion_tokens_details.reasoning_tokens</code> 返回思考 token 数；思考 tokens 计入输出 tokens 计费</td></tr>
+          <tr><td>思考过程</td><td>响应消息可能包含 <code>reasoning_content</code>（思考过程），<code>usage.completion_tokens_details.reasoning_tokens</code> 返回思考 token 数；思考 tokens 计入输出 tokens</td></tr>
         </tbody>
       </table>
 
@@ -1270,7 +1266,7 @@ main();</code></pre>
     "index": 0,
     "message": {
       "role": "assistant",
-      "content": "Prompt Caching 用于缓存重复的前缀上下文，从而显著降低延迟和输入费用。"
+      "content": "Prompt Caching 用于缓存重复的前缀上下文，从而显著降低延迟。"
     },
     "finish_reason": "stop"
   }],
@@ -1280,7 +1276,6 @@ main();</code></pre>
     "total_tokens": 60,
     "prompt_tokens_details": { "cached_tokens": 0 }
   },
-  "x_costs": { "total_cost": 0.0001, "billing_type": "token" }
 }</code></pre>
       <p>💡 思考模型可能在 <code>message.reasoning_content</code> 中返回思考过程；<code>usage.completion_tokens_details.reasoning_tokens</code> 为思考 tokens（已计入 <code>completion_tokens</code>）。思考模型建议把 <code>max_tokens</code> 设大一些（如 2000 以上），避免思考过程占满预算导致 <code>finish_reason: "length"</code> 且正文为空。</p>
 
@@ -1294,7 +1289,7 @@ main();</code></pre>
     "stream": true,
     "stream_options": { "include_usage": true }
   }'</code></pre>
-      <p>流式响应以 SSE 返回，每条增量 chunk 形如 <code>data: {"id":"...","object":"chat.completion.chunk","model":"glm-5.3-flash","choices":[{"index":0,"delta":{"content":"..."}}]}</code>；思考过程在 <code>delta.reasoning_content</code>，工具调用在 <code>delta.tool_calls</code>（按 <code>index</code> 拼装）；最后一个携带 <code>usage</code> 的 chunk 会被注入 <code>x_costs</code>；以 <code>data: [DONE]</code> 结束。</p>
+      <p>流式响应以 SSE 返回，每条增量 chunk 形如 <code>data: {"id":"...","object":"chat.completion.chunk","model":"glm-5.3-flash","choices":[{"index":0,"delta":{"content":"..."}}]}</code>；思考过程在 <code>delta.reasoning_content</code>，工具调用在 <code>delta.tool_calls</code>（按 <code>index</code> 拼装）；最后一个携带 <code>usage</code> 的 chunk 结束；以 <code>data: [DONE]</code> 结束。</p>
 
       <h2>请求示例（图片输入）</h2>
       <p>仅 <code>glm-5.3-flash</code> / <code>glm-5.3-flashx</code> / <code>glm-5.4</code> 支持图片输入：<code>messages[].content</code> 传内容块数组，图片用 <code>{"type":"image_url","image_url":{"url":"..."}}</code>，<code>url</code> 支持<strong>公网可访问的图片 URL</strong>（推荐）或 <code>data:image/jpeg;base64,...</code> 内联；<code>image_url.detail</code> 可选 <code>low</code> / <code>high</code> / <code>auto</code>（默认 <code>auto</code>）。<code>glm-5.3</code> 为纯文本模型，传图片会返回 400。</p>
@@ -1406,7 +1401,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
 
       <h2>上下文缓存（Prompt Caching）</h2>
       <p>4 个模型均支持上下文缓存：当多次请求带有<strong>相同长前缀</strong>（例如相同的 system 提示词或长历史对话）时，上游自动命中缓存，在响应的 <code>usage.prompt_tokens_details.cached_tokens</code> 中返回命中的输入 token 数（<code>glm-5.3-flashx</code> 另返回 <code>prompt_cache_hit_tokens</code> / <code>prompt_cache_miss_tokens</code>）。</p>
-      <p>响应 <code>x_costs</code> 中会给出本次缓存命中的 <code>cached_tokens</code> 与 <code>cache_hit_rate</code>；上下文缓存为自动生效，无需请求额外参数。</p>
+      <p>上下文缓存为自动生效，无需请求额外参数。</p>
 
       <h2>错误响应</h2>
       <table>
@@ -1416,7 +1411,6 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
           <tr><td>400</td><td>invalid_request_error</td><td>参数不合法（如始终思考模型传 <code>thinking.disabled</code> / <code>reasoning_effort=none</code>、<code>max_tokens</code> 超上限、<code>json_schema</code> 缺少 schema 等）</td></tr>
           <tr><td>400</td><td>param_error</td><td>纯文本模型传入图片 / 视频 / 音频内容块，或支持图片的 GLM 模型传入视频 / 音频内容块</td></tr>
           <tr><td>401</td><td>auth_error</td><td>API Key 无效或缺失</td></tr>
-          <tr><td>403</td><td>billing_error</td><td>余额不足</td></tr>
           <tr><td>502</td><td>upstream_error</td><td>上游连接失败或返回异常</td></tr>
         </tbody>
       </table>
@@ -1681,12 +1675,6 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
     "total_tokens": 146
   },
   "system_fingerprint": "a26a7955944dc5c60445bff77fac9c8e",
-  "x_costs": {
-    "total_cost": 0.00009057,
-    "billing_type": "token",
-    "billing_period": "peak",
-    "peak_multiplier": 1
-  }
 }</code></pre>
 
 
@@ -1723,12 +1711,6 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
     "total_tokens": 284
   },
   "system_fingerprint": "a307abda487cd1b463329ccb945ce396",
-  "x_costs": {
-    "total_cost": 0.0008854,
-    "billing_type": "token",
-    "billing_period": "peak",
-    "peak_multiplier": 1
-  }
 }</code></pre>
 
 
@@ -2176,9 +2158,6 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
     "completion_tokens": 150,
     "total_tokens": 170
   },
-  "x_costs": {
-    "total_cost": 0.000000
-  }
 }</code></pre>
 
       <h2>函数调用响应示例</h2>
@@ -2688,10 +2667,6 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
     "completion_tokens": 34,
     "total_tokens": 1669
   },
-  "x_costs": {
-    "total_cost": 0.000000,
-    "billing_type": "token"
-  }
 }</code></pre>
 
       <h2>Gemini 调用示例（视频理解 · Python）</h2>
@@ -2726,7 +2701,6 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
           <tr><td>400</td><td>model_error</td><td>模型名称不在支持列表</td></tr>
           <tr><td>400</td><td>param_error</td><td>messages 参数缺失或为空；媒体下载失败 / 内联体积超过 18MB</td></tr>
           <tr><td>401</td><td>unauthorized</td><td>API Key 无效或缺失</td></tr>
-          <tr><td>403</td><td>billing_error</td><td>余额不足</td></tr>
           <tr><td>502</td><td>upstream_error</td><td>连接服务失败</td></tr>
           <tr><td>503</td><td>upstream_error</td><td>服务暂时不可用，请稍后重试</td></tr>
         </tbody>
@@ -2847,7 +2821,6 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
           <tr><td>400</td><td>model_error</td><td>模型名称不在支持列表</td></tr>
           <tr><td>400</td><td>param_error</td><td>messages 参数缺失或为空；媒体处理失败</td></tr>
           <tr><td>401</td><td>unauthorized</td><td>API Key 无效或缺失</td></tr>
-          <tr><td>403</td><td>billing_error</td><td>余额不足</td></tr>
           <tr><td>502</td><td>upstream_error</td><td>连接服务失败</td></tr>
           <tr><td>503</td><td>upstream_error</td><td>服务暂时不可用，请稍后重试</td></tr>
         </tbody>
@@ -3069,10 +3042,6 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
     "completion_tokens": 48,
     "total_tokens": 73
   },
-  "x_costs": {
-    "total_cost": 0.000000,
-    "billing_type": "token"
-  }
 }</code></pre>
 
 
@@ -3097,7 +3066,6 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
           <tr><td>400</td><td>model_error</td><td>模型名称不在支持列表</td></tr>
           <tr><td>400</td><td>param_error</td><td>messages 缺失或为空；媒体下载失败 / 内联体积超过 18MB</td></tr>
           <tr><td>401</td><td>unauthorized</td><td>API Key 无效或缺失</td></tr>
-          <tr><td>403</td><td>billing_error</td><td>余额不足</td></tr>
           <tr><td>502</td><td>upstream_error</td><td>服务连接失败或返回异常</td></tr>
           <tr><td>503</td><td>upstream_error</td><td>服务暂时不可用 / 额度不足</td></tr>
         </tbody>
@@ -3183,31 +3151,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
       "display_name": "video-SD-human",
       "description": "全驱数字人·超级版",
       "category": "video",
-      "endpoint": "/v1/generate",
-      "pricing_type": "per_second",
-      "total_price": 0.0000,
-      "resolution_pricing": {
-        "unit": "元/秒",
-        "rows": [
-          {
-            "resolution": "480p",
-            "label": "480P",
-            "unitPrice": 0.0000,
-            "tokensPerSecond": 9720,
-            "totalPerSecond": 0.0000,
-            "totalPerSecondWithVideo": 0
-          },
-          {
-            "resolution": "720p",
-            "label": "720P",
-            "unitPrice": 0.0000,
-            "tokensPerSecond": 21600,
-            "totalPerSecond": 0.0000,
-            "totalPerSecondWithVideo": 0
-          }
-        ]
-      },
-      "unit": "元/秒"
+      "endpoint": "/v1/generate"
     },
     {
       "id": "mimo-v2.5-asr",
@@ -3216,9 +3160,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
       "display_name": "mimo-v2.5-asr",
       "description": "MiMo ASR 语音识别",
       "category": "audio",
-      "endpoint": "/v1/mimo/generate",
-      "pricing_type": "per_hour",
-      "total_price": 0.0000
+      "endpoint": "/v1/mimo/generate"
     }
   ]
 }</code></pre>
@@ -3235,28 +3177,12 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
   "display_name": "sd-2.0-fast",
   "description": "火山引擎视频·极速版",
   "category": "video",
-  "endpoint": "/v1/generate",
-  "pricing_type": "per_second",
-  "total_price": 0.0000,
-  "resolution_pricing": {
-    "unit": "元/秒",
-    "rows": [
-      { "resolution": "480p", "label": "480P",
-        "totalPerSecond": 0.0000, "tokensPerSecond": 9720, "unitPrice": 0.0000,
-        "totalPerSecondWithVideo": 0.0000 },
-      { "resolution": "720p", "label": "720P",
-        "totalPerSecond": 0.0000, "tokensPerSecond": 21600, "unitPrice": 0.0000,
-        "totalPerSecondWithVideo": 0.0000 }
-    ]
-  },
-  "unit": "元/秒"
+  "endpoint": "/v1/generate"
 }</code></pre>
 
 
 
-      <p><strong>响应（节选）：</strong></p>
-  "unit": "元/次"
-}</code></pre>
+
 
 
       <h3>示例 4：只查询文本对话模型</h3>
@@ -3290,9 +3216,6 @@ for m in resp.json()["data"]:
 
         <li><strong>实时同步</strong>：模型列表会定期更新，以接口返回为准。</li>
         <li><strong>已过滤项</strong>：不可用的模型不会出现在返回结果中。后台已停用或标记为前端隐藏的模型会被剔除。</li>
-
-        <li><strong>4 位小数</strong>：所有金额均保留 4 位小数，不省略末尾 0。</li>
-
 
         <li><strong>upstream_model</strong>：模型的版本标识，调用时请传 <code>id</code>。</li>
       </ol>
@@ -3363,13 +3286,6 @@ for m in resp.json()["data"]:
       "index": 0
     }
   ],
-  "x_costs": {
-
-
-
-    "total_cost": 0.000303,
-    "billing_type": "token"
-  }
 }</code></pre>
 
       <h3>示例 2：多条文本向量化（批量）</h3>
@@ -3417,13 +3333,6 @@ for m in resp.json()["data"]:
       "index": 3
     }
   ],
-  "x_costs": {
-
-
-
-    "total_cost": 0.000045,
-    "billing_type": "token"
-  }
 }</code></pre>
 
       <h3>示例 3：自定义向量维度</h3>
@@ -3489,7 +3398,6 @@ print(completion.model_dump_json())</code></pre>
           <tr><td>400</td><td>param_error</td><td>缺少必需参数或参数格式错误</td></tr>
           <tr><td>400</td><td>model_error</td><td>不支持的模型名称或维度参数</td></tr>
           <tr><td>401</td><td>auth_error</td><td>API Key 无效或缺失</td></tr>
-          <tr><td>403</td><td>billing_error</td><td>余额不足</td></tr>
           <tr><td>503</td><td>server_error</td><td>服务暂时不可用，请稍后重试</td></tr>
           <tr><td>502</td><td>upstream_error</td><td>服务暂时不可用，请稍后重试</td></tr>
         </tbody>
@@ -3624,13 +3532,6 @@ public class Main {
     "total_tokens": 79
   },
   "request_id": "85ba5752-1900-47d2-8896-23f99b13f6e1",
-  "x_costs": {
-
-
-
-    "total_cost": 0.0000395,
-    "billing_type": "token"
-  }
 }</code></pre>
 
       <h3>示例 2：带排序指令</h3>
@@ -3678,7 +3579,6 @@ public class Main {
           <tr><td>400</td><td>param_error</td><td>缺少必需参数或参数格式错误</td></tr>
           <tr><td>400</td><td>model_error</td><td>不支持的模型名称</td></tr>
           <tr><td>401</td><td>auth_error</td><td>API Key 无效或缺失</td></tr>
-          <tr><td>403</td><td>billing_error</td><td>余额不足</td></tr>
           <tr><td>503</td><td>server_error</td><td>服务暂时不可用，请稍后重试</td></tr>
           <tr><td>502</td><td>upstream_error</td><td>服务暂时不可用，请稍后重试</td></tr>
         </tbody>
@@ -3838,12 +3738,6 @@ console.log(result);</code></pre>
       "authority": 3
     }
   ],
-  "x_costs": {
-    "total_cost": 0.005,
-    "billing_type": "per_request",
-    "billed": true,
-    "price_per_request": 0.005
-  }
 }</code></pre>
 
       <h2>响应字段说明</h2>
@@ -3872,8 +3766,6 @@ console.log(result);</code></pre>
         <tbody>
           <tr><td>400</td><td>请求头或请求体不合法（query 缺失/超长、count 超范围等）</td></tr>
           <tr><td>401</td><td>API Key 缺失或无效</td></tr>
-          <tr><td>402</td><td>账号余额不足</td></tr>
-          <tr><td>403</td><td>余额不足</td></tr>
           <tr><td>408</td><td>读取请求体超时</td></tr>
           <tr><td>413</td><td>请求体超过大小限制</td></tr>
           <tr><td>429</td><td>超过 QPS 限制（100/秒），请稍后重试</td></tr>
@@ -3968,12 +3860,6 @@ for (const r of data.results) {
       <pre><code>{
   "title": "Example article",
   "content": "# Example article\\n\\nArticle content.",
-  "x_costs": {
-    "total_cost": 0.005,
-    "billing_type": "per_request",
-    "billed": true,
-    "price_per_request": 0.005
-  }
 }</code></pre>
 
       <h2>响应字段说明</h2>
@@ -3995,8 +3881,6 @@ for (const r of data.results) {
         <tbody>
           <tr><td>400</td><td>请求体不合法（url 缺失 / 非 HTTP(S) / 含用户名密码 / 超 8192 字符）</td></tr>
           <tr><td>401</td><td>API Key 缺失或无效</td></tr>
-          <tr><td>402</td><td>账号余额不足</td></tr>
-          <tr><td>403</td><td>余额不足，或 Fetch 请求被安全策略拒绝</td></tr>
           <tr><td>404</td><td>未能获取可用的网页内容（URL 不可用、被站点策略拦截、内容类型不受支持或页面没有可提取的 Markdown 正文）</td></tr>
           <tr><td>408 / 413</td><td>读取请求体超时 / 请求体超过大小限制</td></tr>
           <tr><td>429</td><td>超过 QPS 限制（25/秒）或目标域名限速，请稍后重试</td></tr>
@@ -4098,12 +3982,6 @@ for r in search["results"]:
     { "index": 0, "text": "第一页识别文本", "finish_reason": "stop" }
   ],
   "usage": { "input_tokens": 1536, "output_tokens": 412, "total_tokens": 1948 },
-  "x_costs": {
-    "total_cost": 0.0015,
-    "billing_type": "per_page",
-    "page_count": 1,
-    "price_per_1000_pages": 1.5
-  }
 }</code></pre>
 
     `
@@ -4184,13 +4062,6 @@ for r in search["results"]:
   "request_id": "0b8c1c7e-3c0e-4d0f-9d3a-5f2a6f7e8b90",
   "text": "今天上海的天气怎么样？",
   "duration_ms": 3200,
-  "x_costs": {
-    "total_cost": 0.00034667,
-    "billing_type": "per_hour",
-    "duration_ms": 3200,
-    "billed_seconds": 3,
-    "price_per_hour": 0.39
-  }
 }</code></pre>
 
     `
@@ -4273,16 +4144,6 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
     "completion_tokens": 2229,
     "total_tokens": 2920
   },
-  "x_costs": {
-
-
-
-
-
-    "total_cost": "0.0015157",
-    "group_multiplier": 1.0,
-    "billing_type": "token_lconai"
-  }
 }</code></pre>
 
       <table>
@@ -4406,26 +4267,12 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
     "completion_tokens": 2159,
     "total_tokens": 4318
   },
-  "x_costs": {
-    "total_cost": "0.000000",
-    "billing_type": "ref2va_video_analysis",
-    "plan_mode": "video_deconstruct",
-    "total_shots": 4,
-    "total_duration": "17.5",
-    "degraded": false,
-    "cost_breakdown": {
-      "deconstruct": "0.000000",
-      "orchestrate": "0",
-      "total": "0.000000"
-    }
-  },
   "x_ref2va_meta": {
     "plan_mode": "video_deconstruct",
     "language": "zh",
     "total_shots": 4,
     "total_sub_shots": 4,
     "total_duration": "17.5",
-    "analysis_cost": "0.000000",
     "cost_breakdown": {"deconstruct": "0.000000", "orchestrate": "0", "total": "0.000000"},
     "storyboard": "| 镜头 | 时间 | 时长 | 景别 | 画面 | 台词 | 字数 | 语速 |\n|---|---|---|---|---|---|---|---|...",
     "visual_style": "温暖治愈田园复古风格，傍晚金色逆光与柔和暖色调",
@@ -4574,7 +4421,6 @@ print(prompt)   # 完整分镜提示词，可直接提交 MiniMax-H3</code></pre
     "finish_reason": "stop"
   }],
   "usage": { "prompt_tokens": 60, "completion_tokens": 3122, "total_tokens": 3182 },
-  "x_costs": { "total_cost": 0.06924984 },
   "x_ref2va_meta": {
     "total_shots": 7,
     "total_duration": 75,
@@ -4745,7 +4591,6 @@ non_diegetic_music: N/A</code></pre>
   "model": "image-2-pro",
   "category": "image",
   "status": "running",
-  "cost": 0,
   "result_url": "",
   "result_type": "",
   "duration": 0,
@@ -4761,7 +4606,6 @@ non_diegetic_music: N/A</code></pre>
   "model": "image-2-pro",
   "category": "image",
   "status": "succeeded",
-  "cost": 0.10,
   "result_url": "https://file1.aitohumanize.com/file/11ab83b9981949aeb566c887e42df163.png",
   "result_type": "image",
   "duration": 0,
@@ -4783,7 +4627,7 @@ non_diegetic_music: N/A</code></pre>
   "task_id": 18234,
   "status": "failed",
   "model": "image-2-pro",
-  "error_msg": "账户余额不足",
+  "error_msg": "任务失败",
   "finished_at": 1752398835000
 }</code></pre>
     `
@@ -4875,7 +4719,6 @@ non_diegetic_music: N/A</code></pre>
           <tr><td>400</td><td>model_error</td><td>model 不是 agnes-image-2.5-flash</td></tr>
           <tr><td>400</td><td>param_error</td><td>缺少 prompt / size，或参考图超过 10 张</td></tr>
           <tr><td>403</td><td>model_disabled</td><td>该模型已被禁用</td></tr>
-          <tr><td>403</td><td>billing_error</td><td>余额不足（INSUFFICIENT_BALANCE）</td></tr>
           <tr><td>401</td><td>unauthorized</td><td>API Key 无效或缺失</td></tr>
         </tbody>
       </table>
@@ -4932,9 +4775,6 @@ non_diegetic_music: N/A</code></pre>
   "model": "agnes-image-2.5-flash",
   "category": "image",
   "status": "running",
-  "cost": 0,
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "",
   "result_type": "",
   "duration": 0,
@@ -4950,9 +4790,6 @@ non_diegetic_music: N/A</code></pre>
   "model": "agnes-image-2.5-flash",
   "category": "image",
   "status": "succeeded",
-  "cost": 0,
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "https://cos-platform-outputs.agnes-ai.cn/images/t2i/.../output.png",
   "result_type": "image",
   "duration": 10,
@@ -5085,8 +4922,6 @@ non_diegetic_music: N/A</code></pre>
   "model": "gpt-image-2",
   "category": "image",
   "status": "running",
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "",
   "result_type": "",
   "duration": 0,
@@ -5102,7 +4937,6 @@ non_diegetic_music: N/A</code></pre>
   "model": "gpt-image-2",
   "category": "image",
   "status": "succeeded",
-  "finalCost": 0.269,
   "result_url": "https://cos.lingkeai.vip/uploads/2026.08/22/20260822142136_18ce0c5d399b1e79c84d.jpg",
   "result_type": "image",
   "duration": 78,
@@ -5137,8 +4971,6 @@ non_diegetic_music: N/A</code></pre>
   "model": "gpt-image-2",
   "category": "image",
   "status": "failed",
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "",
   "result_type": "",
   "duration": 0,
@@ -5595,8 +5427,6 @@ curl https://{{BASE_HOST}}/v1/xingba/image \\
     "model": "gemini-3.1-flash-image-preview",
   "category": "image",
   "status": "running",
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "",
   "result_type": "",
   "duration": 0,
@@ -5612,7 +5442,6 @@ curl https://{{BASE_HOST}}/v1/xingba/image \\
     "model": "gemini-3.1-flash-image-preview",
   "category": "image",
   "status": "succeeded",
-  "finalCost": 0.269,
   "result_url": "https://cos.lingkeai.vip/uploads/2026.08/22/20260822142136_18ce0c5d399b1e79c84d.jpg",
   "result_type": "image",
   "duration": 78,
@@ -5636,8 +5465,6 @@ curl https://{{BASE_HOST}}/v1/xingba/image \\
     "model": "gemini-3.1-flash-image-preview",
   "category": "image",
   "status": "failed",
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "",
   "result_type": "",
   "duration": 0,
@@ -5777,9 +5604,6 @@ Content-Type: application/json</code></pre>
           <tr><td><code>model</code></td><td>string</td><td>网关模型名（<code>doubao-seedream-5-0-pro</code> / <code>doubao-seedream-5-0-flash</code> / <code>doubao-seedream-5-5</code>）</td></tr>
           <tr><td><code>result_url</code></td><td>string</td><td>成功时返回图片下载地址（签名 URL）</td></tr>
           <tr><td><code>result_type</code></td><td>string</td><td>成功时固定为 <code>image</code></td></tr>
-          <tr><td><code>finalCost</code></td><td>number</td><td>成功后的实际扣费（元），按分辨率档位与张数计算；进行中为 0</td></tr>
-          <tr><td><code>base_cost</code></td><td>number</td><td>成本部分（元）；进行中为 0</td></tr>
-          <tr><td><code>addon</code></td><td>number</td><td>加价部分（元）；豁免用户为 0</td></tr>
           <tr><td><code>duration</code></td><td>number</td><td>生成耗时（毫秒）</td></tr>
           <tr><td><code>error_msg</code></td><td>string</td><td>失败原因（进行中为空）</td></tr>
           <tr><td><code>error_code</code></td><td>string</td><td>失败错误码（进行中为空）</td></tr>
@@ -5795,10 +5619,6 @@ Content-Type: application/json</code></pre>
   "model": "doubao-seedream-5-5",
   "category": "image",
   "status": "running",
-  "finalCost": 0,
-  "base_cost": 0,
-  "addon": 0,
-  "exempt": 0,
   "result_url": "",
   "result_type": "",
   "duration": 0,
@@ -5815,10 +5635,6 @@ Content-Type: application/json</code></pre>
   "model": "doubao-seedream-5-5",
   "category": "image",
   "status": "succeeded",
-  "finalCost": 0.4348,
-  "base_cost": 0.4,
-  "addon": 0.0348,
-  "exempt": 0,
   "result_url": "https://.../result.jpeg",
   "result_type": "image",
   "duration": 28450,
@@ -5835,10 +5651,6 @@ Content-Type: application/json</code></pre>
   "model": "doubao-seedream-5-0-pro",
   "category": "image",
   "status": "failed",
-  "finalCost": 0,
-  "base_cost": 0,
-  "addon": 0,
-  "exempt": 0,
   "result_url": "",
   "result_type": "",
   "duration": 0,
@@ -5848,7 +5660,7 @@ Content-Type: application/json</code></pre>
   "created_at": 1794795689000,
   "finished_at": 1794796289000
 }</code></pre>
-      <blockquote>返回的图片链接 24 小时后失效，请及时下载或转存。任务进行中 <code>router_task_id</code> 为空、<code>finalCost</code> 为 0；成功后 <code>finalCost = base_cost + addon</code>。</blockquote>
+      <blockquote>返回的图片链接 24 小时后失效，请及时下载或转存。任务进行中 <code>router_task_id</code> 为空。</blockquote>
 
       <h2>七、错误码</h2>
       <table>
@@ -5856,7 +5668,7 @@ Content-Type: application/json</code></pre>
         <tbody>
           <tr><td><code>400</code></td><td>参数错误或模型不在支持列表（不支持 <code>doubao-seedream-5-5-261028</code>）</td></tr>
           <tr><td><code>401</code></td><td>令牌无效、禁用或过期</td></tr>
-          <tr><td><code>403</code></td><td>余额不足或模型暂不可用</td></tr>
+          <tr><td><code>403</code></td><td>模型暂不可用</td></tr>
           <tr><td><code>404</code></td><td>轮询的任务不存在</td></tr>
           <tr><td><code>429</code></td><td>请求过于频繁，请稍后重试</td></tr>
           <tr><td><code>500</code></td><td>服务端内部错误</td></tr>
@@ -5911,7 +5723,6 @@ while time.time() < deadline:
     status = result.get("status")
     if status == "succeeded":
         print("result_url:", result["result_url"])
-        print("扣费:", result.get("finalCost"))
         break
     if status == "failed":
         raise RuntimeError(result.get("error_msg") or "生成失败")
@@ -6080,7 +5891,6 @@ print(response.json())</code></pre>
   "model": "gpt-2.6-flare",
   "task_id": "FlxRGVPicv",
   "status": "succeeded",
-  "finalCost": 0.2,
   "result_url": "https://your-cdn.com/generated-image.png"
 }</code></pre>
 
@@ -6278,9 +6088,6 @@ for (let i = 1; i <= 360; i++) {
   "model": "minimax-h3-news",
   "category": "video",
   "status": "running",
-  "cost": 0,
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "",
   "duration": 0,
   "error_msg": "",
@@ -6294,8 +6101,6 @@ for (let i = 1; i <= 360; i++) {
   "model": "minimax-h3-news",
   "category": "video",
   "status": "succeeded",
-  "cost": 0.6,
-  "finalCost": 0.6,
   "result_url": "https://example.com/outputs/video_result.mp4",
   "duration": 10,
   "error_msg": "",
@@ -6309,9 +6114,6 @@ for (let i = 1; i <= 360; i++) {
   "model": "minimax-h3-news",
   "category": "video",
   "status": "failed",
-  "cost": 0,
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "",
   "duration": 0,
   "error_msg": "抱歉！服务暂时不可用，请稍后再试。",
@@ -6331,7 +6133,6 @@ for (let i = 1; i <= 360; i++) {
           <tr><td>200</td><td>正常响应（含提交成功、轮询正常）</td><td>-</td></tr>
           <tr><td>303</td><td>参数校验失败</td><td>检查 prompt / ratio / referenceImages 是否合规</td></tr>
           <tr><td>401</td><td>API 密钥无效或过期</td><td>重新生成 API 密钥</td></tr>
-          <tr><td>403</td><td>余额不足或模型未开通</td><td>充值或开通模型</td></tr>
           <tr><td>429</td><td>并发超限</td><td>等待当前任务完成后再提交</td></tr>
           <tr><td>500</td><td>服务器错误</td><td>稍后重试，必要时联系技术支持</td></tr>
         </tbody>
@@ -6510,8 +6311,6 @@ for (let i = 1; i <= 720; i++) {
           <tr><td><code>result_url</code></td><td>string</td><td>与 <code>video_url</code> 相同的视频地址（兼容旧字段名）</td></tr>
           <tr><td><code>last_frame_url</code></td><td>string | null</td><td>尾帧图地址，<strong>可能为 null</strong>；网关自行截取的尾帧约 5 分钟后清理，请及时保存</td></tr>
           <tr><td><code>duration</code></td><td>number</td><td>视频实际生成时长（秒）</td></tr>
-          <tr><td><code>cost</code></td><td>number</td><td>本次扣费（元）</td></tr>
-          <tr><td><code>finalCost</code></td><td>number</td><td>同 <code>cost</code></td></tr>
           <tr><td><code>error_msg</code></td><td>string</td><td>面向用户的优雅中文文案（失败时有值）</td></tr>
           <tr><td><code>error_code</code></td><td>string</td><td>稳定错误码（失败时有值）</td></tr>
           <tr><td><code>error_detail</code></td><td>string</td><td>清洗后的真实报错（失败时有值）</td></tr>
@@ -6526,8 +6325,6 @@ for (let i = 1; i <= 720; i++) {
   "model": "seedance-2.5-router",
   "category": "video",
   "status": "running",
-  "cost": 0,
-  "finalCost": 0,
   "video_url": "",
   "result_url": "",
   "last_frame_url": null,
@@ -6559,8 +6356,6 @@ for (let i = 1; i <= 720; i++) {
   "model": "seedance-2.5-router",
   "category": "video",
   "status": "failed",
-  "cost": 0,
-  "finalCost": 0,
   "video_url": "",
   "result_url": "",
   "last_frame_url": null,
@@ -6591,7 +6386,6 @@ for (let i = 1; i <= 720; i++) {
           <tr><td>200</td><td>正常响应（含提交成功、轮询正常）</td><td>-</td></tr>
           <tr><td>400</td><td>参数校验失败（<code>type: param_error</code>）</td><td>检查 prompt / duration / 参考素材数组格式等参数</td></tr>
           <tr><td>401</td><td>API 密钥无效或过期</td><td>重新生成 API 密钥</td></tr>
-          <tr><td>403</td><td>余额不足或模型未开通</td><td>充值或开通模型</td></tr>
           <tr><td>429</td><td>并发超限</td><td>等待当前任务完成后再提交</td></tr>
           <tr><td>500</td><td>服务器错误</td><td>稍后重试，必要时联系技术支持</td></tr>
         </tbody>
@@ -6767,8 +6561,6 @@ for (let i = 1; i <= 720; i++) {
           <tr><td><code>result_url</code></td><td>string</td><td>与 <code>video_url</code> 相同的视频地址（兼容旧字段名）</td></tr>
           <tr><td><code>last_frame_url</code></td><td>string | null</td><td>尾帧图地址，<strong>可能为 null</strong>；网关自行截取的尾帧约 5 分钟后清理，请及时保存</td></tr>
           <tr><td><code>duration</code></td><td>number</td><td>视频实际生成时长（秒）</td></tr>
-          <tr><td><code>cost</code></td><td>number</td><td>本次扣费（元）</td></tr>
-          <tr><td><code>finalCost</code></td><td>number</td><td>同 <code>cost</code></td></tr>
           <tr><td><code>error_msg</code></td><td>string</td><td>面向用户的优雅中文文案（失败时有值）</td></tr>
           <tr><td><code>error_code</code></td><td>string</td><td>稳定错误码（失败时有值）</td></tr>
           <tr><td><code>error_detail</code></td><td>string</td><td>清洗后的真实报错（失败时有值）</td></tr>
@@ -6783,8 +6575,6 @@ for (let i = 1; i <= 720; i++) {
   "model": "happywan-router",
   "category": "video",
   "status": "running",
-  "cost": 0,
-  "finalCost": 0,
   "video_url": "",
   "result_url": "",
   "last_frame_url": null,
@@ -6816,8 +6606,6 @@ for (let i = 1; i <= 720; i++) {
   "model": "happywan-router",
   "category": "video",
   "status": "failed",
-  "cost": 0,
-  "finalCost": 0,
   "video_url": "",
   "result_url": "",
   "last_frame_url": null,
@@ -6848,7 +6636,6 @@ for (let i = 1; i <= 720; i++) {
           <tr><td>200</td><td>正常响应（含提交成功、轮询正常）</td><td>-</td></tr>
           <tr><td>400</td><td>参数校验失败（<code>type: param_error</code>）</td><td>检查 prompt / duration / 参考素材数组格式等参数</td></tr>
           <tr><td>401</td><td>API 密钥无效或过期</td><td>重新生成 API 密钥</td></tr>
-          <tr><td>403</td><td>余额不足或模型未开通</td><td>充值或开通模型</td></tr>
           <tr><td>429</td><td>并发超限</td><td>等待当前任务完成后再提交</td></tr>
           <tr><td>500</td><td>服务器错误</td><td>稍后重试，必要时联系技术支持</td></tr>
         </tbody>
@@ -7024,8 +6811,6 @@ for (let i = 1; i <= 720; i++) {
           <tr><td><code>result_url</code></td><td>string</td><td>与 <code>video_url</code> 相同的视频地址（兼容旧字段名）</td></tr>
           <tr><td><code>last_frame_url</code></td><td>string | null</td><td>尾帧图地址，<strong>可能为 null</strong>；网关自行截取的尾帧约 5 分钟后清理，请及时保存</td></tr>
           <tr><td><code>duration</code></td><td>number</td><td>视频实际生成时长（秒）</td></tr>
-          <tr><td><code>cost</code></td><td>number</td><td>本次扣费（元）</td></tr>
-          <tr><td><code>finalCost</code></td><td>number</td><td>同 <code>cost</code></td></tr>
           <tr><td><code>error_msg</code></td><td>string</td><td>面向用户的优雅中文文案（失败时有值）</td></tr>
           <tr><td><code>error_code</code></td><td>string</td><td>稳定错误码（失败时有值）</td></tr>
           <tr><td><code>error_detail</code></td><td>string</td><td>清洗后的真实报错（失败时有值）</td></tr>
@@ -7040,8 +6825,6 @@ for (let i = 1; i <= 720; i++) {
   "model": "seedance-2.0-full-router",
   "category": "video",
   "status": "running",
-  "cost": 0,
-  "finalCost": 0,
   "video_url": "",
   "result_url": "",
   "last_frame_url": null,
@@ -7073,8 +6856,6 @@ for (let i = 1; i <= 720; i++) {
   "model": "seedance-2.0-full-router",
   "category": "video",
   "status": "failed",
-  "cost": 0,
-  "finalCost": 0,
   "video_url": "",
   "result_url": "",
   "last_frame_url": null,
@@ -7106,7 +6887,6 @@ for (let i = 1; i <= 720; i++) {
           <tr><td>200</td><td>正常响应（含提交成功、轮询正常）</td><td>-</td></tr>
           <tr><td>400</td><td>参数校验失败（<code>type: param_error</code>）</td><td>检查 prompt / duration / 参考素材数组格式等参数</td></tr>
           <tr><td>401</td><td>API 密钥无效或过期</td><td>重新生成 API 密钥</td></tr>
-          <tr><td>403</td><td>余额不足或模型未开通</td><td>充值或开通模型</td></tr>
           <tr><td>429</td><td>并发超限</td><td>等待当前任务完成后再提交</td></tr>
           <tr><td>500</td><td>服务器错误</td><td>稍后重试，必要时联系技术支持</td></tr>
         </tbody>
@@ -7239,19 +7019,8 @@ curl -X POST 'https://{{BASE_HOST}}/v1/enhance' \\
       "width": 1280,
       "height": 720,
       "url_expires_at": 1788592107,
-      "pricing": {
-        "cost": 0.571623,
-        "minutes": 0.085,
-        "totalCoeff": 1,
-        "resCoeff": 1,
-        "fpsCoeff": 1,
-        "resolutionBucket": "720P (1280x720)",
-        "fpsBucket": "30fps",
-        "is1080pEnhance": false
-      }
     }
   ],
-  "cost": 0.571623,
   "duration": 5.089,
   "finished_at": 1788505714,
   "url_expires_at": 1788592107
@@ -7302,7 +7071,7 @@ curl -X POST 'https://{{BASE_HOST}}/v1/enhance' \\
           <tr><td><code>fpsCoeff</code></td><td>number</td><td>帧率档位系数</td></tr>
           <tr><td><code>resolutionBucket</code></td><td>string</td><td>分辨率档位名称（如 <code>"720P (1280x720)"</code>）</td></tr>
           <tr><td><code>fpsBucket</code></td><td>string</td><td>帧率档位名称（<code>"30fps"</code> / <code>"60fps"</code>）</td></tr>
-          <tr><td><code>is1080pEnhance</code></td><td>boolean</td><td>是否 720→1080 档位（true 用 <code>enhance_price_720_to_1080</code>，false 用 <code>enhance_price_480_to_720</code>）</td></tr>
+          <tr><td><code>is1080pEnhance</code></td><td>boolean</td><td>是否 720→1080 档位</td></tr>
         </tbody>
       </table>
 
@@ -7521,7 +7290,7 @@ while True:
       </table>
       <blockquote>
         <p><strong>异步报错说明：</strong>任务提交成功（HTTP 200）后，若在生成过程中发现参数不符合任务类型限制，模型会异步报错。此时轮询结果中 <code>status</code> 为 <code>failed</code>，<code>error</code> 字段描述失败原因（如 <code>InvalidParameter.TaskTypeMismatch</code>）。</p>
-        <p><strong>错误文案已中文化：</strong>轮询失败时 <code>error</code> / <code>error_msg</code> 直接返回中文含义（如「模型识别的任务类型与请求参数不一致，请调整提示词和参考素材后重试。」），不再把 <code>InvalidParameter</code> / <code>InputImageSensitiveContentDetected</code> / <code>RateLimitExceeded.*</code> 等英文错误码透传给客户。方舟全部推理错误码（参数、内容审核、鉴权、余额、限流、超时、模型未开通、服务异常等）均已内置中文翻译；原始错误码保留在 <code>error_detail</code> 字段，便于排查。</p>
+        <p><strong>错误文案已中文化：</strong>轮询失败时 <code>error</code> / <code>error_msg</code> 直接返回中文含义（如「模型识别的任务类型与请求参数不一致，请调整提示词和参考素材后重试。」），不再把 <code>InvalidParameter</code> / <code>InputImageSensitiveContentDetected</code> / <code>RateLimitExceeded.*</code> 等英文错误码透传给客户。方舟全部推理错误码（参数、内容审核、鉴权、限流、超时、模型未开通、服务异常等）均已内置中文翻译；原始错误码保留在 <code>error_detail</code> 字段，便于排查。</p>
       </blockquote>
 
       <h2>任务结果轮询（GET /v1/generate/:taskId）</h2>
@@ -7534,7 +7303,6 @@ while True:
   "model": "sd-2.0-fast",
   "video_url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/.../xxx.mp4",
   "last_frame_url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/.../last-frame.png",
-  "cost": 0.046,
   "tokens_in": 0,
   "tokens_out": 1500,
   "total_tokens": 1500,
@@ -7561,7 +7329,6 @@ while True:
   "model": "sd-2.0-fast",
   "video_url": "https://...vod.cn-north-1.volcvideo.com/...",
   "last_frame_url": "https://.../last-frame.png",
-  "cost": 0,
   "tokens_in": 0,
   "tokens_out": 50638,
   "total_tokens": 50638,
@@ -7969,7 +7736,6 @@ curl https://{{BASE_HOST}}/v1/generate \\
         <tbody>
           <tr><td>400</td><td>param_error</td><td>prompt / resolution / duration 缺失，或分辨率 / ratio / duration / 参考素材数量超出模型支持范围</td></tr>
           <tr><td>401</td><td>auth_error</td><td>未携带 API Key 或 Key 无效</td></tr>
-          <tr><td>403</td><td>INSUFFICIENT_BALANCE</td><td>余额不足（按模型+分辨率预扣成本 × 时长校验）</td></tr>
           <tr><td>403</td><td>model_disabled</td><td>模型已被平台禁用</td></tr>
           <tr><td>422</td><td>ASSET_REVIEW_FAILED</td><td>参考素材审核未通过（宽高比超限 / 内容违规等，details 字段给出原因）</td></tr>
           <tr><td>422</td><td>ASSET_REVIEW_PENDING</td><td>参考素材仍在审核中（可稍后重试）</td></tr>
@@ -7980,7 +7746,7 @@ curl https://{{BASE_HOST}}/v1/generate \\
         </tbody>
       </table>
       <blockquote>
-        <p><strong>错误文案已中文化：</strong>提交失败或轮询失败时，<code>error</code> / <code>error_msg</code> 直接返回中文含义（如「输入图片可能包含敏感信息，请更换后重试。」「请求过于频繁（触发上游限流），请稍后重试。」），不再把 <code>InvalidParameter.TaskTypeMismatch</code> / <code>InputImageSensitiveContentDetected</code> / <code>ServerOverloaded</code> 等英文错误码透传给客户。方舟全部推理错误码（参数、内容审核、鉴权、余额、限流、超时、模型未开通、服务异常等）均已内置中文翻译；原始错误码保留在 <code>error_detail</code> 字段，便于排查。</p>
+        <p><strong>错误文案已中文化：</strong>提交失败或轮询失败时，<code>error</code> / <code>error_msg</code> 直接返回中文含义（如「输入图片可能包含敏感信息，请更换后重试。」「请求过于频繁（触发上游限流），请稍后重试。」），不再把 <code>InvalidParameter.TaskTypeMismatch</code> / <code>InputImageSensitiveContentDetected</code> / <code>ServerOverloaded</code> 等英文错误码透传给客户。方舟全部推理错误码（参数、内容审核、鉴权、限流、超时、模型未开通、服务异常等）均已内置中文翻译；原始错误码保留在 <code>error_detail</code> 字段，便于排查。</p>
       </blockquote>
 
       <h2>任务结果轮询（GET /v1/generate/:taskId）</h2>
@@ -7993,8 +7759,6 @@ curl https://{{BASE_HOST}}/v1/generate \\
   "status": "succeeded",
   "model": "rd-2.0-mini",
   "video_url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/.../xxx.mp4",
-  "cost": 0.38534,
-  "finalCost": 0.38534,
   "duration": 5,
   "prompt": "让图中的角色保持面部特征不变，微笑着点头",
   "resolution": "480p",
@@ -8257,7 +8021,7 @@ curl https://{{BASE_HOST}}/v1/generate \\
         <span class="method post">POST</span> https://{{BASE_HOST}}/v1/generate
       </div>
 
-      <p>2026-12-20 起，<code>rd-2.6</code> / <code>rd-2.6-flash</code> 已并入<strong>字节跳动AI（airandian）Seedance 主链路</strong>，上游模型为 <code>doubao-seedance-2-6</code> / <code>doubao-seedance-2-6-flash</code>，<strong>按 tokens 计费</strong>；请求参数、轮询、扣费与 <code>rd-2.5</code> / <code>rd-2.5-flash</code> 一致，参考素材与 <code>rd-2.0-mini</code> / <code>rd-2.0-fast</code> 一样走<strong>素材库 <code>asset://</code></strong>（AiToken 通道）。</p>
+      <p>2026-12-20 起，<code>rd-2.6</code> / <code>rd-2.6-flash</code> 已并入<strong>字节跳动AI（airandian）Seedance 主链路</strong>，上游模型为 <code>doubao-seedance-2-6</code> / <code>doubao-seedance-2-6-flash</code>，请求参数、轮询与 <code>rd-2.5</code> / <code>rd-2.5-flash</code> 一致，参考素材与 <code>rd-2.0-mini</code> / <code>rd-2.0-fast</code> 一样走<strong>素材库 <code>asset://</code></strong>（AiToken 通道）。</p>
 
       <blockquote><p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code> · 提交：<code>POST /v1/generate</code>（<code>model</code> 传 <code>rd-2.6</code> 或 <code>rd-2.6-flash</code>）· 查询：<code>GET /v1/generate/{task_id}</code></p></blockquote>
 
@@ -8375,7 +8139,6 @@ curl https://{{BASE_HOST}}/v1/generate \\
         <tbody>
           <tr><td>400</td><td>param_error</td><td>prompt / resolution / duration 缺失，或分辨率 / ratio / duration / 参考素材数量超出模型支持范围</td></tr>
           <tr><td>401</td><td>auth_error</td><td>未携带 API Key 或 Key 无效</td></tr>
-          <tr><td>403</td><td>INSUFFICIENT_BALANCE</td><td>余额不足（按模型 + 分辨率预扣成本 × 时长校验）</td></tr>
           <tr><td>403</td><td>model_disabled</td><td>模型已被平台禁用</td></tr>
           <tr><td>429</td><td>rate_limited</td><td>单用户并发任务数达上限</td></tr>
           <tr><td>502</td><td>upstream_error</td><td>字节跳动AI任务提交失败（上游繁忙 / 参数被上游拒绝）</td></tr>
@@ -8394,8 +8157,6 @@ curl https://{{BASE_HOST}}/v1/generate \\
   "status": "succeeded",
   "model": "rd-2.6",
   "video_url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/.../xxx.mp4",
-  "cost": 6.526,
-  "finalCost": 6.526,
   "duration": 5,
   "prompt": "雨夜霓虹街道，镜头平稳向前推进。",
   "resolution": "720p",
@@ -8410,7 +8171,6 @@ curl https://{{BASE_HOST}}/v1/generate \\
         <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
         <tbody>
           <tr><td><code>video_url</code></td><td>string</td><td>生成视频的访问 URL（24 小时内有效，请尽快下载保存）</td></tr>
-          <tr><td><code>cost</code> / <code>finalCost</code></td><td>number</td><td>本次实际扣费（元，保留 4 位小数）= 上游 <code>usage.completion_tokens</code> × 对应分辨率单价 / 1M + 分辨率加价（元/秒）× 生成视频秒数</td></tr>
           <tr><td><code>duration</code></td><td>number</td><td>视频时长（秒）</td></tr>
           <tr><td><code>prompt</code></td><td>string</td><td>提交时的文本提示词（原样回显）</td></tr>
           <tr><td><code>resolution</code></td><td>string</td><td>提交时的视频分辨率（720p / 1080p / 4k）</td></tr>
@@ -8774,8 +8534,6 @@ Content-Type: application/json</code></pre>
   "task_id": "72d23f62-5b26-4268-a69d-43e5aab2a7c5",
   "status": "running",
   "model": "grok-imagine-video-1.5-preview",
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "",
   "error_msg": ""
 }</code></pre>
@@ -8786,8 +8544,6 @@ Content-Type: application/json</code></pre>
   "task_id": "72d23f62-5b26-4268-a69d-43e5aab2a7c5",
   "model": "grok-imagine-video-1.5-preview",
   "status": "succeeded",
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "https://tempfile.mediaoss.bar/.../generated_video.mp4",
   "result_type": "video",
   "duration": 10,
@@ -8834,7 +8590,6 @@ curl "https://{{BASE_HOST}}/v1/crunai/generate/97" \
           <tr><td>400</td><td>param_error</td><td>缺少必需参数或参数格式错误</td></tr>
           <tr><td>400</td><td>model_error</td><td>不支持的模型名称</td></tr>
           <tr><td>401</td><td>auth_error</td><td>无效的 API Key</td></tr>
-          <tr><td>403</td><td>billing_error</td><td>余额不足</td></tr>
           <tr><td>403</td><td>model_disabled</td><td>模型当前不可用</td></tr>
           <tr><td>404</td><td>not_found</td><td>任务不存在</td></tr>
           <tr><td>429</td><td>rate_limited</td><td>请求过于频繁</td></tr>
@@ -8921,9 +8676,6 @@ curl "https://{{BASE_HOST}}/v1/crunai/generate/97" \
   "model": "omni-flash",
   "category": "video",
   "poll_url": "/v1/xingba/generate/XYZ9876543",
-  "cost": 0,
-  "cost": 0,
-  "finalCost": 0,
   "created": 1728000000
 }</code></pre>
 
@@ -8934,9 +8686,6 @@ curl "https://{{BASE_HOST}}/v1/crunai/generate/97" \
   "model": "omni-flash",
   "category": "video",
   "status": "running",
-  "cost": 0,
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "",
   "result_type": "",
   "duration": 0,
@@ -8954,8 +8703,6 @@ curl "https://{{BASE_HOST}}/v1/crunai/generate/97" \
   "model": "omni-flash",
   "category": "video",
   "status": "succeeded",
-  "cost": 0.23,
-  "finalCost": 0.23,
   "result_url": "https://cdn.example.com/output.mp4",
   "result_type": "video",
   "duration": 6,
@@ -9065,9 +8812,6 @@ curl "https://{{BASE_HOST}}/v1/crunai/generate/97" \
   "model": "omni_flash-10s",
   "category": "video",
   "poll_url": "/v1/xingba/generate/ABC1234567",
-  "cost": 0,
-  "cost": 0,
-  "finalCost": 0,
   "created": 1728000000
 }</code></pre>
 
@@ -9078,9 +8822,6 @@ curl "https://{{BASE_HOST}}/v1/crunai/generate/97" \
   "model": "omni_flash-10s",
   "category": "video",
   "status": "running",
-  "cost": 0,
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "",
   "result_type": "",
   "duration": 0,
@@ -9098,8 +8839,6 @@ curl "https://{{BASE_HOST}}/v1/crunai/generate/97" \
   "model": "omni_flash-10s",
   "category": "video",
   "status": "succeeded",
-  "cost": 0.23,
-  "finalCost": 0.23,
   "result_url": "https://cdn.example.com/output.mp4",
   "result_type": "video",
   "duration": 10,
@@ -9117,9 +8856,6 @@ curl "https://{{BASE_HOST}}/v1/crunai/generate/97" \
   "model": "omni_flash-10s",
   "category": "video",
   "status": "failed",
-  "cost": 0,
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "",
   "result_type": "",
   "duration": 0,
@@ -9247,7 +8983,6 @@ Authorization: Bearer {你的API密钥}</code></pre>
   "aspectRatio": "9:16",
   "language": "zh",
   "plan_mode": "hybrid",              // 分镜模式说明
-  "analysis_cost": 0.005016,          // 智能分析费用（并入任务总价）
   "total_shots": 3,
   "total_duration": 33,
   "image_mode": "multi",
@@ -9382,8 +9117,6 @@ Authorization: Bearer {你的API密钥}</code></pre>
   "total_shots": 3,
   "succeeded_shots": 3,
   "failed_shots": [],
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "https://oss.../fddhuman/final/YI_ucndNxu_....mp4"
 }</code></pre>
 
@@ -9488,7 +9221,6 @@ while True:
         <tbody>
           <tr><td>400</td><td>param_error</td><td>缺少必需参数或参数格式错误</td></tr>
           <tr><td>401</td><td>auth_error</td><td>无效的 API Key</td></tr>
-          <tr><td>403</td><td>billing_error</td><td>余额不足</td></tr>
           <tr><td>404</td><td>not_found</td><td>任务不存在</td></tr>
           <tr><td>500</td><td>server_error</td><td>服务器错误（含处理异常回退失败）</td></tr>
         </tbody>
@@ -9739,7 +9471,6 @@ Authorization: Bearer {你的API密钥}</code></pre>
   "action": "...",
   "language": "zh",
   "plan_mode": "deterministic",
-  "analysis_cost": 0.002112,
   "analysis_meta": { "characterBible": {...}, "dialogueExtraction": {...}, "warnings": [] },
   "total_shots": 3,
   "total_duration": 33,
@@ -9982,8 +9713,6 @@ Authorization: Bearer {你的API密钥}</code></pre>
   "total_duration": 30,
   "succeeded_shots": 2,
   "failed_shots": [],
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "https://cdn.example.com/video_final.mp4",
   "shots": [
     {
@@ -10650,8 +10379,6 @@ Authorization: Bearer {你的API密钥}</code></pre>
   "total_duration": 23,
   "succeeded_shots": 2,
   "failed_shots": [],
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "https://cdn.example.com/video_final.mp4",
   "shots": [
     {
@@ -10865,9 +10592,6 @@ while True:
       </blockquote>
 
       <h2>一、模型说明</h2>
-      <div class="info-badge" style="margin:10px 0;">
-        <span><strong>计费说明：</strong>仅按输出视频时长计费（<code>wan3.0-video-prime</code> / <code>wan3.0-video</code>）。参考视频、参考图片、参考音频仅作为生成素材，<strong>不额外计费</strong>。</span>
-      </div>
       <table>
         <thead><tr><th>model 参数值</th><th>版本</th><th>说明</th></tr></thead>
         <tbody>
@@ -10908,7 +10632,7 @@ while True:
           <tr><td><code>aspectRatio</code></td><td>string</td><td>否</td><td>16:9</td><td>与 aspect_ratio 作用相同</td></tr>
           <tr><td><code>images</code></td><td>array</td><td>否</td><td>[]</td><td><strong>推荐</strong>：参考图片 URL 数组，最多 10 张（推荐纯字符串数组）</td></tr>
           <tr><td><code>reference_images</code></td><td>array</td><td>否</td><td>[]</td><td>参考图片 URL 数组，最多 10 张（与 images 作用相同，二选一，不要同时传）</td></tr>
-          <tr><td><code>referenceVideos</code></td><td>array</td><td>否</td><td>[]</td><td>参考视频 URL 数组，每项需包含 <code>url</code> 和 <code>duration</code>（仅作生成素材，不额外计费）</td></tr>
+          <tr><td><code>referenceVideos</code></td><td>array</td><td>否</td><td>[]</td><td>参考视频 URL 数组，每项需包含 <code>url</code> 和 <code>duration</code></td></tr>
           <tr><td><code>reference_videos</code></td><td>array</td><td>否</td><td>[]</td><td>与 referenceVideos 作用相同</td></tr>
           <tr><td><code>reference_audios</code></td><td>array</td><td>否</td><td>[]</td><td>参考音频 URL 数组，最多 5 段</td></tr>
           <tr><td><code>videos</code></td><td>array</td><td>否</td><td>[]</td><td>简写参考视频，与 referenceVideos 作用相同</td></tr>
@@ -11031,8 +10755,6 @@ while True:
   "resolution": "720p",
   "seconds": 10,
   "aspect_ratio": "9:16",
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "",
   "result_type": "",
   "duration": 0,
@@ -11050,13 +10772,10 @@ while True:
   "video_url": "https://dream-media.tos-cn-beijing.volces.com/videos/ad68572c-2cc8-457a-891e-240d9d1f9137/0.mp4",
   "result_url": "https://dream-media.tos-cn-beijing.volces.com/videos/ad68572c-2cc8-457a-891e-240d9d1f9137/0.mp4",
   "last_frame_url": "",
-  "cost": 0,
   "tokens_in": 0,
   "tokens_out": 0,
   "total_tokens": 0,
   "duration": 15,
-  "cost": 0,
-  "finalCost": 0,
   "finished_at": 1793291502771,
   "_source": "router_tasks"
 }</code></pre>
@@ -11067,8 +10786,8 @@ while True:
   "task_id": "CpQCdQknzL",
   "status": "failed",
   "model": "wan3.0th",
-  "error": "平台暂时不可用（HTTP 502），任务未提交、未扣费，请稍后重试",
-  "error_msg": "平台暂时不可用（HTTP 502），任务未提交、未扣费，请稍后重试",
+  "error": "平台暂时不可用（HTTP 502），任务未提交，请稍后重试",
+  "error_msg": "平台暂时不可用（HTTP 502），任务未提交，请稍后重试",
   "error_code": "UPSTREAM_ERROR",
   "error_detail": "",
   "finished_at": 1793270025008
@@ -11093,7 +10812,7 @@ while True:
           <tr><td><code>duration</code></td><td>number</td><td>生成视频的实际时长（秒），由接口返回（包含参考视频时长）</td></tr>
           <tr><td><code>tokens_in</code> / <code>tokens_out</code> / <code>total_tokens</code></td><td>number</td><td>视频生成通常为 0（预留字段）</td></tr>
           <tr><td><code>error</code> / <code>error_msg</code></td><td>string</td><td>错误信息（失败时返回，两字段同值）</td></tr>
-          <tr><td><code>error_code</code></td><td>string</td><td>稳定错误码，便于程序化分支：<code>UPSTREAM_ERROR</code>（服务故障）、<code>PARAM_ERROR</code>（参数错误）、<code>INSUFFICIENT_BALANCE</code>（余额不足）、<code>MODEL_DISABLED</code>（模型停用）、<code>UPSTREAM_TIMEOUT</code>（任务超时）、<code>RATE_LIMITED</code>（限流）、<code>CONTENT_REJECTED</code>（审核不通过）</td></tr>
+          <tr><td><code>error_code</code></td><td>string</td><td>稳定错误码，便于程序化分支：<code>UPSTREAM_ERROR</code>（服务故障）、<code>PARAM_ERROR</code>（参数错误）、<code>MODEL_DISABLED</code>（模型停用）、<code>UPSTREAM_TIMEOUT</code>（任务超时）、<code>RATE_LIMITED</code>（限流）、<code>CONTENT_REJECTED</code>（审核不通过）</td></tr>
           <tr><td><code>error_detail</code></td><td>string</td><td>详细错误信息</td></tr>
           <tr><td><code>created_at</code></td><td>number</td><td>任务创建时间（Unix 毫秒时间戳）</td></tr>
           <tr><td><code>finished_at</code></td><td>number</td><td>任务完成时间（Unix 毫秒时间戳），进行中为 <code>null</code></td></tr>
@@ -11157,7 +10876,7 @@ while True:
 
         <li><strong>时长范围</strong>：视频时长支持 2～30 秒（<code>wan3.0th</code> 为 5～30 秒），默认 10 秒</li>
 
-        <li><strong>参考视频 duration 必须为正数</strong>：<code>reference_videos[].duration</code> 必须是正数（不能为 0），服务端不接受非正数时长，否则报 <code>400 - reference video duration must be a positive number of seconds</code>（参考视频仅作素材，不额外计费）</li>
+        <li><strong>参考视频 duration 必须为正数</strong>：<code>reference_videos[].duration</code> 必须是正数（不能为 0），服务端不接受非正数时长，否则报 <code>400 - reference video duration must be a positive number of seconds</code></li>
 
 
         <li><strong>轮询建议</strong>：建议每 5～10 秒轮询一次，任务通常需要 3～60 分钟完成（实测 15 秒 720P 可达约 20 分钟）；平台侧轮询上限 120 分钟</li>
@@ -11404,9 +11123,7 @@ Authorization: Bearer YOUR_API_KEY</code></pre>
   "model": "smart-clip-realman",
   "video_url": "https://...mp4",
   "result_url": "https://...mp4",
-  "cost": 30.24,
   "duration": 15.12,
-  "finalCost": 30.24,
   "finished_at": 1762556000000
 }</code></pre>
       <p>失败时返回 <code>status: "failed"</code> 与 <code>error</code> / <code>error_msg</code> 字段。建议每 5～10 秒轮询一次。</p>
@@ -11521,9 +11238,7 @@ Authorization: Bearer YOUR_API_KEY</code></pre>
   "model": "lipsync-xiaojiayu-1.0",
   "video_url": "https://...mp4",
   "result_url": "https://...mp4",
-  "cost": 0.03,
   "duration": 2,
-  "finalCost": 0.03,
   "finished_at": 1794123900000
 }</code></pre>
       <p>失败时返回 <code>status: "failed"</code> 与 <code>error</code> / <code>error_msg</code> 字段。对口型任务处理通常需要 1～5 分钟，建议每 10～15 秒轮询一次（平台侧轮询上限 120 分钟）。</p>
@@ -11624,9 +11339,7 @@ Authorization: Bearer YOUR_API_KEY</code></pre>
   "model": "image-human",
   "video_url": "https://...mp4",
   "result_url": "https://...mp4",
-  "cost": 0.14,
   "duration": 2,
-  "finalCost": 0.14,
   "finished_at": 1794124200000
 }</code></pre>
       <p>失败时返回 <code>status: "failed"</code> 与 <code>error</code> / <code>error_msg</code> 字段。数字人生成通常需要 1～10 分钟，建议每 10～15 秒轮询一次（平台侧轮询上限 120 分钟）。</p>
@@ -11657,7 +11370,7 @@ Authorization: Bearer YOUR_API_KEY</code></pre>
       <h1>特价版api视频生成</h1>
       <p>特价版api视频生成 API，支持 <code>happywan</code> / <code>happywan-deal</code> / <code>happywan-prime</code> 三款模型，提供 <strong>文生视频、图生视频（多图）、全能生视频（图 + 视频 + 音频）</strong> 3 种生成模式，支持直接上传本地素材。</p>
       <ul>
-        <li><code>happywan</code> — 时长 4–45 秒（默认 5），480p / 720p / 1080p（默认 480p）；计费：无参考视频 = 输出秒 × 输出单价 + 加价 × 输出秒；有参考视频 = 参考视频实测秒 × 含视频参考单价 + 加价 × 参考秒（不再叠加输出秒 × 输出单价）</li>
+        <li><code>happywan</code> — 时长 4–45 秒（默认 5），480p / 720p / 1080p（默认 480p）</li>
         <li><code>happywan-deal</code> — 时长 5–45 秒（默认 5），其余能力同 happywan</li>
         <li><code>happywan-prime</code> — 时长 4–45 秒（默认 5），其余能力同 happywan</li>
       </ul>
@@ -11868,8 +11581,6 @@ while True:
   "model": "happywan-prime",
   "category": "video",
   "status": "succeeded",
-  "cost": 1.8,
-  "finalCost": 1.8,
   "result_url": "https://<上游返回的带签名成片直链>",
   "result_type": "video",
   "duration": 6,
@@ -12062,9 +11773,7 @@ Authorization: Bearer {你的API密钥}</code></pre>
   "video_url": "https://h3-gz-public-1483601991.cos.ap-guangzhou.myqcloud.com/outputs/dfcfe1e2427e83b9870dcd2404d53377026bb2666478add4d7d7e353ca2e08a3.mp4",
   "result_url": "https://h3-gz-public-1483601991.cos.ap-guangzhou.myqcloud.com/outputs/dfcfe1e2427e83b9870dcd2404d53377026bb2666478add4d7d7e353ca2e08a3.mp4",
   "last_frame_url": "",
-  "cost": 0.09,
   "duration": 3,
-  "finalCost": 0.09,
   "finished_at": 1792427994738
 }</code></pre>
 
@@ -12090,7 +11799,6 @@ Authorization: Bearer {你的API密钥}</code></pre>
         <tbody>
           <tr><td>400</td><td><code>param_error</code></td><td>参数错误（prompt 为空/超长、duration 不在 1~15、ratio 不支持、参考素材超量、首尾帧与参考素材混用、纯文本/纯音频传了 <code>adaptive</code>、素材非公网 HTTPS 直链等）</td></tr>
           <tr><td>401</td><td><code>auth_error</code></td><td>API 密钥无效</td></tr>
-          <tr><td>403</td><td><code>billing_error</code></td><td>余额不足</td></tr>
           <tr><td>403</td><td><code>model_disabled</code></td><td>模型当前不可用</td></tr>
           <tr><td>404</td><td><code>not_found</code></td><td>任务不存在或不属于当前用户</td></tr>
           <tr><td>429</td><td><code>rate_limited</code></td><td>请求过于频繁</td></tr>
@@ -12204,7 +11912,7 @@ while True:
           <tr><td><strong>参考视频</strong></td><td>0～5 段（公网 HTTPS 直链，<code>reference_video</code>）</td></tr>
           <tr><td><strong>参考音频</strong></td><td>0～5 段（公网 HTTPS 直链，<code>reference_audio</code>）</td></tr>
           <tr><td><strong>素材总数</strong></td><td>文本 + 参考图 + 参考视频 + 参考音频合计最多 21 项，且必须包含且仅包含 1 项非空文本</td></tr>
-          <tr><td><strong>视频时长</strong></td><td>整数 4～30 秒（按秒计费）</td></tr>
+          <tr><td><strong>视频时长</strong></td><td>整数 4～30 秒</td></tr>
           <tr><td><strong>输出分辨率</strong></td><td>固定 <code>1080p</code>（目前仅此一档）</td></tr>
           <tr><td><strong>画幅比例</strong></td><td><code>21:9</code>、<code>16:9</code>（默认）、<code>9:16</code>、<code>1:1</code>、<code>4:3</code>、<code>3:4</code></td></tr>
           <tr><td><strong>音频</strong></td><td><code>generateAudio</code> 控制是否为成片生成音频，默认 <code>true</code></td></tr>
@@ -12361,9 +12069,7 @@ Authorization: Bearer {你的API密钥}</code></pre>
   "video_url": "https://media.example.com/outputs/magi2-result.mp4",
   "result_url": "https://media.example.com/outputs/magi2-result.mp4",
   "last_frame_url": "",
-  "cost": 3.00,
   "duration": 5,
-  "finalCost": 3.00,
   "finished_at": 1792427994738
 }</code></pre>
 
@@ -12389,7 +12095,6 @@ Authorization: Bearer {你的API密钥}</code></pre>
         <tbody>
           <tr><td>400</td><td><code>param_error</code></td><td>参数错误（prompt 为空/超长、duration 不在 4~30、aspectRatio 不支持、resolution 非 1080p、参考素材超量、parts 不含唯一文本、素材非公网 HTTPS 直链等）</td></tr>
           <tr><td>401</td><td><code>auth_error</code></td><td>API 密钥无效</td></tr>
-          <tr><td>403</td><td><code>billing_error</code></td><td>余额不足</td></tr>
           <tr><td>403</td><td><code>model_disabled</code></td><td>模型当前不可用</td></tr>
           <tr><td>404</td><td><code>not_found</code></td><td>任务不存在或不属于当前用户</td></tr>
           <tr><td>429</td><td><code>rate_limited</code></td><td>请求过于频繁</td></tr>
@@ -12471,7 +12176,7 @@ while True:
 
       <h2>八、注意事项</h2>
       <ol>
-        <li><strong>分辨率</strong>：目前仅支持 <code>1080p</code>，传其他值会返回 <code>400 param_error</code>；按秒计费</li>
+        <li><strong>分辨率</strong>：目前仅支持 <code>1080p</code>，传其他值会返回 <code>400 param_error</code></li>
         <li><strong>参考素材限制</strong>：参考图最多 10 张、参考视频最多 5 段、参考音频最多 5 段；<code>parts</code> 合计最多 21 项，且必须包含且仅包含 1 项非空文本</li>
         <li><strong>素材地址</strong>：必须为公网可访问的 HTTPS 直链，单个 URL 最长 8192 个字符；不支持 Base64 / data URI / 内网地址 / <code>asset://</code> / <code>#fragment</code></li>
         <li><strong>轮询建议</strong>：建议每 10～20 秒轮询一次，长任务可能需要数十分钟</li>
@@ -12753,7 +12458,7 @@ Authorization: Bearer 你的_API_KEY</code></pre>
       <ol>
         <li><strong>画幅跟随样片</strong>：正片输出画幅与原 480p 样片一致（样片跟随首帧图比例；实测竖版样片输出 <code>1072×1888</code>）</li>
         <li><strong>draft_id 时效</strong>：<code>metadata.draft_id</code> 来自样片查询结果（形如 <code>vt_01a29bd8-...</code>），建议样片完成后<strong>尽快</strong>提交转正片；样片直链有效期以上游为准</li>
-        <li><strong>失败重试</strong>：上游偶发 <code>provider state stayed unknown for too long</code>（正片渲染排队超时，平台自动退费不扣费），遇到时直接用同一 <code>draft_id</code> 重新提交即可</li>
+        <li><strong>失败重试</strong>：上游偶发 <code>provider state stayed unknown for too long</code>（正片渲染排队超时），遇到时直接用同一 <code>draft_id</code> 重新提交即可</li>
       </ol>
 
       <h2>六、常见校验错误（400）</h2>
@@ -12792,7 +12497,6 @@ Authorization: Bearer 你的_API_KEY</code></pre>
           <tr><td><strong>画幅比例</strong></td><td><code>16:9</code>（默认）/ <code>9:16</code> / <code>1:1</code> / <code>4:3</code> / <code>3:4</code> / <code>21:9</code></td></tr>
           <tr><td><strong>首帧 / 首尾帧</strong></td><td><code>first_frame_image_url</code> 首帧、<code>last_frame_image_url</code> 尾帧（尾帧须同时提供首帧）；首尾帧不可与全能参考素材混用</td></tr>
           <tr><td><strong>全能参考素材</strong></td><td><code>reference_image_url</code> 最多 20 张 · <code>reference_video_url</code> 最多 5 段（MP4 / MOV，合计不超过 60 秒）· <code>reference_audio_url</code> 最多 5 段</td></tr>
-          <tr><td><strong>计费</strong></td><td>按秒计费（元/秒）；<strong>计费时长 = 生成秒数 + 所有参考视频的实际时长</strong>；图片和音频不单独计费</td></tr>
           <tr><td><strong>禁止字段</strong></td><td>请勿传入 <code>size</code> / <code>seed</code> / <code>negative_prompt</code> / <code>generate_audio</code>（传入会返回 400）</td></tr>
         </tbody>
       </table>
@@ -12817,8 +12521,8 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
           <tr><td><code>first_frame_image_url</code></td><td>string</td><td>否</td><td>-</td><td>首帧图片公网 HTTPS 直链；首尾帧不可与全能参考素材混用</td></tr>
           <tr><td><code>last_frame_image_url</code></td><td>string</td><td>否</td><td>-</td><td>尾帧图片公网 HTTPS 直链，须同时提供首帧</td></tr>
           <tr><td><code>reference_image_url</code></td><td>string[]</td><td>否</td><td>-</td><td>全能参考图片公网 HTTPS 直链数组，最多 20 张</td></tr>
-          <tr><td><code>reference_video_url</code></td><td>string[]</td><td>否</td><td>-</td><td>全能参考视频公网 HTTPS 直链数组，最多 5 段（MP4 / MOV，合计不超过 60 秒）；按实测秒数计入计费时长</td></tr>
-          <tr><td><code>reference_audio_url</code></td><td>string[]</td><td>否</td><td>-</td><td>全能参考音频公网 HTTPS 直链数组，最多 5 段；不单独计费</td></tr>
+          <tr><td><code>reference_video_url</code></td><td>string[]</td><td>否</td><td>-</td><td>全能参考视频公网 HTTPS 直链数组，最多 5 段（MP4 / MOV，合计不超过 60 秒）</td></tr>
+          <tr><td><code>reference_audio_url</code></td><td>string[]</td><td>否</td><td>-</td><td>全能参考音频公网 HTTPS 直链数组，最多 5 段</td></tr>
         </tbody>
       </table>
 
@@ -12884,19 +12588,9 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
   "video_url": "https://your-host/output/muse2/muse2_xxx.mp4",
   "result_url": "https://your-host/output/muse2/muse2_xxx.mp4",
   "duration": 8,
-  "cost": 0.66,
-  "finalCost": 0.66
 }</code></pre>
 
-      <h2>五、计费说明</h2>
-      <ol>
-        <li><strong>计费时长</strong> = 生成秒数（<code>seconds</code>）+ 所有参考视频的实际时长（重复地址只计一次）</li>
-        <li><strong>单价</strong>：按秒计费（元/秒），在管理后台「模型计费」页 <code>muse2</code> 卡片配置；加价按同一计费时长叠加</li>
-        <li><strong>图片和音频不单独计费</strong>；任务失败不扣费（上游失败自动退费）</li>
-        <li>示例：生成 8 秒视频需 ¥0.48；若再提供 3 秒参考视频，合计 ¥0.66（按上游平台价 ¥0.06/秒）</li>
-      </ol>
-
-      <h2>六、注意事项</h2>
+      <h2>五、注意事项</h2>
       <ol>
         <li><code>seconds 必须是 4~30 的整数</code>：不支持 <code>auto</code> / <code>-1</code> 自动时长</li>
         <li><code>resolution 仅支持 720p</code>：传其他值会返回 <code>400 param_error</code></li>
@@ -13030,8 +12724,6 @@ Authorization: Bearer {你的API密钥}</code></pre>
   "model": "aicost-video-1.5",
   "category": "video",
   "status": "running",
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "",
   "duration": 0,
   "error_msg": "",
@@ -13045,8 +12737,6 @@ Authorization: Bearer {你的API密钥}</code></pre>
   "model": "aicost-video-1.5",
   "category": "video",
   "status": "succeeded",
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "https://cdn.example.com/video/output.mp4",
   "duration": 15,
   "error_msg": "",
@@ -13060,8 +12750,6 @@ Authorization: Bearer {你的API密钥}</code></pre>
   "model": "aicost-video-1.5",
   "category": "video",
   "status": "failed",
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "",
   "duration": 0,
   "error_msg": "aicost 连接失败: Request failed with status code 503",
@@ -13076,7 +12764,6 @@ Authorization: Bearer {你的API密钥}</code></pre>
           <tr><td>400</td><td><code>model_error</code></td><td>模型名称错误（如传入了未支持的模型名）</td></tr>
           <tr><td>400</td><td><code>param_error</code></td><td>参数错误（如 prompt 为空、image 缺失等）</td></tr>
           <tr><td>401</td><td><code>unauthorized</code></td><td>未授权（API 密钥无效）</td></tr>
-          <tr><td>403</td><td><code>forbidden</code></td><td>余额不足或模型不可用</td></tr>
           <tr><td>404</td><td><code>not_found</code></td><td>任务不存在</td></tr>
           <tr><td>500</td><td><code>server_error</code></td><td>服务器错误</td></tr>
           <tr><td>503</td><td><code>upstream_error</code></td><td>服务异常</td></tr>
@@ -13245,7 +12932,6 @@ while True:
   "action": "...",
   "language": "zh",
   "plan_mode": "hybrid",           // llm / hybrid / deterministic
-  "analysis_cost": 0.002331,       // LLM+vision 分析费用（并入任务总价）
   "analysis_meta": {               // 扩展信息
     "characterBible": {...},
     "dialogueExtraction": { "hasQuotes": true, "dialogueLength": 149, "stageDirections": "美女手持产品向顾客:" },
@@ -13355,7 +13041,6 @@ while True:
   "completed_shots": 2,
   "succeeded_shots": 2,
   "failed_shots": [],
-  "cost": 0,
   "created_at": 1753123456,
   "finished_at": null
 }</code></pre>
@@ -13368,9 +13053,6 @@ while True:
   "total_shots": 5,
   "succeeded_shots": 4,
   "failed_shots": [{"index": 2, "reason": "generation_failed"}],
-  "cost": 0,
-  "finalCost": 0,
-  "cost": 0,
   "result_url": "https://cdn.example.com/video-crunai-human/53_merged.mp4"
 }</code></pre>
 
@@ -13510,7 +13192,6 @@ curl "https://{{BASE_HOST}}/v1/video-crunai-human/generate/53" \
           <tr><td>400</td><td>param_error</td><td>缺少必需参数或参数格式错误</td></tr>
           <tr><td>400</td><td>model_error</td><td>不支持的模型名称</td></tr>
           <tr><td>401</td><td>auth_error</td><td>无效的 API Key</td></tr>
-          <tr><td>403</td><td>billing_error</td><td>余额不足</td></tr>
           <tr><td>403</td><td>model_disabled</td><td>模型当前不可用</td></tr>
           <tr><td>404</td><td>not_found</td><td>任务不存在</td></tr>
           <tr><td>429</td><td>rate_limited</td><td>请求过于频繁</td></tr>
@@ -13602,7 +13283,6 @@ curl "https://{{BASE_HOST}}/v1/video-crunai-human/generate/53" \
   "model": "suno-v4.5",
   "category": "music",
   "status": "running",
-  "cost": 0,
   "result_url": ""
 }</code></pre>
 
@@ -13613,7 +13293,6 @@ curl "https://{{BASE_HOST}}/v1/video-crunai-human/generate/53" \
   "model": "suno-v6",
   "category": "music",
   "status": "succeeded",
-  "cost": 0.4488,
   "result_url": "https://cdn.aicost.ai/audio/xxx.mp3",
   "result_type": "audio",
   "duration": 240,
@@ -13892,7 +13571,6 @@ submitSunoV6(
   "model": "doubao-tts-2.0",
   "category": "audio",
   "status": "running",
-  "cost": 0,
   "result_url": ""
 }</code></pre>
 
@@ -13903,7 +13581,6 @@ submitSunoV6(
   "model": "doubao-tts-2.0",
   "category": "audio",
   "status": "succeeded",
-  "cost": 0.05,
   "result_url": "https://cdn.example.com/output.mp3",
   "result_type": "audio",
   "duration": 5,
@@ -14171,8 +13848,6 @@ submitDoubaoTts(
   "model": "video-audio",
   "category": "video",
   "status": "running",
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "",
   "result_type": "",
   "duration": 0,
@@ -14188,7 +13863,6 @@ submitDoubaoTts(
   "model": "video-audio",
   "category": "video",
   "status": "succeeded",
-  "finalCost": 0.088,
   "result_url": "https://xxx.myqcloud.com/output/audio_copy.mp4",
   "result_type": "video",
   "duration": 54,
@@ -14204,8 +13878,6 @@ submitDoubaoTts(
   "model": "video-audio",
   "category": "video",
   "status": "failed",
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "",
   "result_type": "",
   "duration": 0,
@@ -14327,7 +13999,6 @@ if __name__ == '__main__':
           <tr><td>400</td><td>param_error</td><td>缺少必需参数或参数格式错误</td></tr>
           <tr><td>400</td><td>model_error</td><td>不支持的模型名称</td></tr>
           <tr><td>401</td><td>auth_error</td><td>API Key 无效或已过期</td></tr>
-          <tr><td>403</td><td>billing_error</td><td>账户余额不足</td></tr>
           <tr><td>403</td><td>model_disabled</td><td>模型当前不可用</td></tr>
           <tr><td>404</td><td>not_found</td><td>任务不存在</td></tr>
           <tr><td>429</td><td>rate_limited</td><td>请求过于频繁</td></tr>
@@ -14437,7 +14108,6 @@ Authorization: Bearer $USER_API_KEY
   "model": "r-watermark",
   "status": "succeeded",
   "result_url": "https://xxx.myqcloud.com/output/video_clean.mp4",
-  "cost": 0.20,
   "duration": 19.6
 }</code></pre>
       <table>
@@ -14579,8 +14249,6 @@ while True:
   "model": "vmouth-shape",
   "category": "video",
   "status": "succeeded",
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "https://xxx.myqcloud.com/output/video_result.mp4",
   "result_type": "video",
   "duration": 1200,
@@ -14791,8 +14459,6 @@ print(f"完成！视频: {result['result_url']}")</code></pre>
   "model": "img2video",
   "category": "video",
   "status": "succeeded",
-  "cost": 0.18,
-  "finalCost": 0.18,
   "result_url": "https://example.com/output.mp4",
   "result_type": "video",
   "duration": 6,
@@ -14915,8 +14581,6 @@ curl "https://{{BASE_HOST}}/v1/generate/123" \
   "model": "baokuan",
   "category": "video",
   "status": "succeeded",
-  "cost": 0.21,
-  "finalCost": 0.21,
   "result_url": "https://example.com/output.mp4",
   "result_type": "video",
   "duration": 6,
@@ -15046,8 +14710,6 @@ curl "https://{{BASE_HOST}}/v1/generate/123" \
   "model": "video-to-depth",
   "category": "video",
   "status": "succeeded",
-  "cost": 0,
-  "finalCost": 0,
   "video_url": "https://example.volcvideo.com/video-depth/result.mp4",
   "result_url": "https://example.volcvideo.com/video-depth/result.mp4",
   "result_type": "video",
@@ -15231,8 +14893,6 @@ if __name__ == "__main__":
   "model": "video-greenscreen-matte",
   "category": "video",
   "status": "succeeded",
-  "cost": 0,
-  "finalCost": 0,
   "video_url": "https://example.volcvideo.com/matted_output.mov",
   "result_url": "https://example.volcvideo.com/matted_output.mov",
   "result_type": "video",
@@ -15246,8 +14906,6 @@ if __name__ == "__main__":
   "task_id": 123,
   "model": "video-greenscreen-matte",
   "status": "failed",
-  "cost": 0,
-  "finalCost": 0,
   "error_msg": "视频抠图失败: ...",
   "error_code": "...",
   "error_detail": "..."
@@ -15425,8 +15083,6 @@ if __name__ == "__main__":
   "model": "video-portrait-matte",
   "category": "video",
   "status": "succeeded",
-  "cost": 0,
-  "finalCost": 0,
   "video_url": "https://example.volcvideo.com/matted_output.mov",
   "result_url": "https://example.volcvideo.com/matted_output.mov",
   "result_type": "video",
@@ -15440,8 +15096,6 @@ if __name__ == "__main__":
   "task_id": 123,
   "model": "video-portrait-matte",
   "status": "failed",
-  "cost": 0,
-  "finalCost": 0,
   "error_msg": "视频抠图失败: ...",
   "error_code": "...",
   "error_detail": "..."
@@ -15590,7 +15244,6 @@ if __name__ == "__main__":
   "model": "image-cutout",
   "category": "image",
   "status": "succeeded",
-  "finalCost": 0.50,
   "result_url": "https://rh-images-xxx.myqcloud.com/output/cutout.png",
   "result_type": "image",
   "duration": 15,
@@ -15750,7 +15403,7 @@ if __name__ == "__main__":
           <tr><td><code>url</code></td><td>string</td><td>是</td><td>视频分享链接/完整分享文本（链接模式），或视频文件公网直链（AI 模式）</td></tr>
           <tr><td><code>mode</code></td><td>string</td><td>否</td><td>仅 AI 模式：<code>auto</code>（默认，全画面自动识别）/ <code>regions</code>（只在指定区域内识别）</td></tr>
           <tr><td><code>regions</code></td><td>string</td><td>否</td><td>仅 AI 模式：比例坐标 JSON 数组，最多 20 个</td></tr>
-          <tr><td><code>duration</code></td><td>number</td><td>否</td><td>仅 AI 模式：视频时长（秒，支持小数），仅用于余额预检</td></tr>
+          <tr><td><code>duration</code></td><td>number</td><td>否</td><td>仅 AI 模式：视频时长（秒，支持小数）</td></tr>
         </tbody>
       </table>
 
@@ -15769,8 +15422,6 @@ if __name__ == "__main__":
   "status": "succeeded",
   "model": "short-video-download",
   "category": "video",
-  "cost": 0.10,
-  "finalCost": 0.10,
   "result_url": "https://example.com/video.mp4",
   "result_type": "video",
   "cover_url": "https://example.com/cover.jpg",
@@ -16079,8 +15730,6 @@ def ai_remove_watermark(video_url):
   "status": "succeeded",
   "model": "audio-ocr",
   "category": "tool",
-  "cost": 0.03,
-  "finalCost": 0.03,
   "content": "识别到的文本内容……",
   "text": "识别到的文本内容……",
   "now_time": "2026-11-01 12:00:00",
@@ -16222,8 +15871,6 @@ if __name__ == '__main__':
   "model": "role-reversal",
   "category": "video",
   "status": "succeeded",
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "https://rh-images-xxx.myqcloud.com/output/video.mp4",
   "result_type": "mp4",
   "duration": 1299,
@@ -16562,7 +16209,6 @@ curl "https://{{BASE_HOST}}/v1/runninghub/generate/abc123xyz" \\
   "status": "succeeded",
   "model": "mimo-v2.5-asr",
   "category": "asr",
-  "finalCost": 0.0014,
   "result_url": "识别出的文字内容",
   "result_type": "text",
   "duration": 10,
@@ -16614,8 +16260,6 @@ curl "https://{{BASE_HOST}}/v1/runninghub/generate/abc123xyz" \\
   "status": "succeeded",
   "model": "mimo-v2.5-tts",
   "category": "tts",
-  "cost": 0,
-  "finalCost": 0,
   "result_url": "https://{{BASE_HOST}}/output/mimo/xxx.wav",
   "result_type": "audio",
   "duration": 15,
@@ -16861,7 +16505,6 @@ submitAsrTask('audio.wav').then(pollTask).catch(console.error);</code></pre>
           <tr><td>400</td><td>param_error</td><td>缺少必需参数或参数格式错误</td></tr>
           <tr><td>400</td><td>model_error</td><td>不支持的模型名称</td></tr>
           <tr><td>401</td><td>auth_error</td><td>无效的 API Key</td></tr>
-          <tr><td>403</td><td>billing_error</td><td>余额不足</td></tr>
           <tr><td>403</td><td>model_disabled</td><td>模型当前不可用</td></tr>
           <tr><td>404</td><td>not_found</td><td>任务不存在</td></tr>
           <tr><td>429</td><td>rate_limited</td><td>请求过于频繁</td></tr>
@@ -17162,7 +16805,6 @@ else:
           <tr><td>400</td><td><code>param_error</code></td><td>缺少 <code>brand</code> 或 <code>product</code>；<code>topic</code> 不是 22 题材原名之一</td></tr>
           <tr><td>400</td><td><code>model_error</code></td><td><code>model</code> 不是当前支持的文本对话模型</td></tr>
           <tr><td>401</td><td>-</td><td>API Key 无效或未提供</td></tr>
-          <tr><td>403</td><td><code>billing_error</code></td><td>余额不足</td></tr>
           <tr><td>403</td><td><code>quota_exceeded</code></td><td>该 API 密钥专属配额已耗尽</td></tr>
           <tr><td>502</td><td><code>upstream_error</code></td><td>平台文本模型调用失败或返回无效（可更换 <code>model</code> 重试）</td></tr>
         </tbody>
@@ -17740,7 +17382,7 @@ function navigateTo(id) {
 
 // ============== 模型健康状态（2026-11-07 新增）==============
 //   - 数据源：GET /api/public/model-health（服务端 60s 缓存）
-//   - 口径：每个模型最近 100 次（统计截止到 5 分钟前）；用户侧失败（余额不足/内容审核/参数错误）不计入健康
+//   - 口径：每个模型最近 100 次（统计截止到 5 分钟前）；用户侧失败（内容审核/参数错误）不计入健康
 //   - 展示：成功率 ≥90% 绿 / 70-90% 黄 / <70% 红；柱状图 绿=成功 红=失败 灰=不计入健康
 const MH_TIP_EL_ID = 'mhTip';
 

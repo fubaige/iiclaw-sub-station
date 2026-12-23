@@ -3,7 +3,7 @@
  *   - 每个模型接口页面顶部「复制 Markdown」左侧提供「在线体验」按钮
  *   - 点击弹出宽屏窗口：左侧参数 / 上传，右侧请求体预览 + 响应预览
  *   - 鉴权：Bearer API Key（登录用户自动带出，也可手动输入）
- *   - 扣费：直接调用平台真实接口，由服务端按模型计费配置从用户余额扣除
+ *   - 说明：直接调用平台真实接口
  * ========================================================================== */
 (function () {
   'use strict';
@@ -530,7 +530,7 @@ var STORYBOARD_STYLE_OPTS = [
         }),
         f('max_tokens', '最大输出 tokens', 'number', { default: 2048, min: 1, max: 393216, desc: '思考模型建议 ≥ 2048，避免思考占满预算' }),
         f('temperature', 'temperature', 'number', { default: 0.7, min: 0, max: 2, step: 0.1 }),
-        f('stream', '流式输出', 'switch', { default: false, desc: 'SSE 流式返回，最后一条 chunk 携带 usage 与 x_costs' })
+        f('stream', '流式输出', 'switch', { default: false, desc: 'SSE 流式返回，最后一条 chunk 携带 usage' })
       ],
       build: function (v) {
         var model = String(v.model || '');
@@ -658,7 +658,7 @@ var STORYBOARD_STYLE_OPTS = [
     'deepseek-tts-api': {
       method: 'POST', path: '/v1/tools/tts', kind: 'audio', model: 'deepseek-tts',
       fields: [
-        f('text', '朗读文本', 'textarea', { required: true, placeholder: '你好，我是 DeepSeek。', desc: '最多 10,000 计费字符（汉字算 2 字符，其他算 1 字符）' }),
+        f('text', '朗读文本', 'textarea', { required: true, placeholder: '你好，我是 DeepSeek。', desc: '最多 10,000 字符（汉字算 2 字符，其他算 1 字符）' }),
         f('voice_id', '音色', 'select', {
           default: 'stella',
           options: [
@@ -1386,7 +1386,7 @@ var STORYBOARD_STYLE_OPTS = [
         if ((scene === 'omni_auto' || scene === 'omni_edit' || scene === 'omni_extend') && vids.length) {
           body.referenceVideos = vids.map(function (u) {
             var item = { url: u, role: 'reference_video' };
-            // 2026-12-20：上传本地视频后记录的文件时长（秒）随请求提交，便于服务端计费（参考视频总秒数 + 生成秒数）
+            // 2026-12-20：上传本地视频后记录的文件时长（秒）随请求提交
             var d = (state.videoDurations && state.videoDurations[u]) || 0;
             if (d > 0) item.duration = Number(Number(d).toFixed(3));
             return item;
@@ -1586,7 +1586,7 @@ var STORYBOARD_STYLE_OPTS = [
       ],
       fields: [
         f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'lipsync-xiaojiayu-1.0', desc: '1.0 性价比 / 2.0 标准 / 3.0 高品质，口型效果依次提升' }),
-        f('lipsyncAudio', '驱动语音（audio_url）', 'media', { required: true, placeholder: '公网 URL，或点击上传选择本地音频文件（驱动口型的语音，wav/mp3 等）', desc: '按音频时长与视频时长中较长者计费；需公网可访问' }),
+        f('lipsyncAudio', '驱动语音（audio_url）', 'media', { required: true, placeholder: '公网 URL，或点击上传选择本地音频文件（驱动口型的语音，wav/mp3 等）', desc: '需公网可访问' }),
         f('lipsyncVideo', '数字人视频（video_url）', 'media', { required: true, placeholder: '公网 URL，或点击上传选择本地 mp4/mov（数字人原始视频）', desc: '正面口播画面效果最佳；单边分辨率 < 2000px；与 audio_url 地址不能相同' })
       ],
       build: function (v) {
@@ -1598,7 +1598,7 @@ var STORYBOARD_STYLE_OPTS = [
     },
 
     // 全驱动数字人（算力超市）2026-11-09 新增（独立文档页 + 独立面板）
-    //   图片 + 音频驱动口型数字人；mode 同时是生成模式与计费档位（fast/standard/2k/4k）
+    //   图片 + 音频驱动口型数字人；mode 为生成模式（fast/standard/2k/4k）
     //   提交走 POST /v1/generate（model 分流到 image_human 上游应用）
     'image-human-api': {
       method: 'POST', path: '/v1/generate', kind: 'async', poll: '/v1/generate/',
@@ -1606,8 +1606,8 @@ var STORYBOARD_STYLE_OPTS = [
       modelOpts: ['image-human'],
       fields: [
         f('ihImage', '人物图片（file_url）', 'media', { required: true, placeholder: '公网 URL，或点击上传选择本地 jpg/png（人物图片）', desc: '单边分辨率 < 2000px；与音频地址不能相同' }),
-        f('ihAudio', '参考音频（ref_file_url）', 'media', { required: true, placeholder: '公网 URL，或点击上传选择本地音频文件', desc: '平台按该音频时长计费；系统无法自动解析时长时须在下方填写 duration' }),
-        f('ihMode', '生成模式/清晰度', 'select', { options: ['standard', 'fast', '2k', '4k'], default: 'standard', desc: 'mode 同时是计费档位：fast 3点/秒 · standard 4点/秒 · 2K 7点/秒 · 4K 12点/秒' }),
+        f('ihAudio', '参考音频（ref_file_url）', 'media', { required: true, placeholder: '公网 URL，或点击上传选择本地音频文件', desc: '系统无法自动解析时长时须在下方填写 duration' }),
+        f('ihMode', '生成模式/清晰度', 'select', { options: ['standard', 'fast', '2k', '4k'], default: 'standard', desc: '生成模式：fast / standard / 2k / 4k' }),
         f('ihPrompt', '提示词', 'textarea', { placeholder: '选填，如：一个男人在说话；不填则使用默认提示词' }),
         f('ihDuration', '音频时长（秒）', 'number', { min: 1, max: 3600, desc: '选填：仅当系统无法自动解析音频时长时必须传入' })
       ],
@@ -1741,8 +1741,8 @@ var STORYBOARD_STYLE_OPTS = [
         f('first_frame_image_url', '首帧图片', 'images', { max: 1, desc: '首帧（首尾帧模式时与尾帧搭配；不可与全能参考素材混用）' }),
         f('last_frame_image_url', '尾帧图片', 'images', { max: 1, desc: '尾帧（须同时提供首帧；不可与全能参考素材混用）' }),
         f('images', '参考图片（全能参考）', 'images', { max: 20, desc: '全能参考：最多 20 张（不可与首帧/尾帧混用）' }),
-        f('videos', '参考视频（全能参考）', 'videos', { max: 5, desc: '全能参考：最多 5 段（MP4/MOV，合计 ≤60 秒）；按实测秒数计入计费时长' }),
-        f('audios', '参考音频（全能参考）', 'audios', { max: 5, desc: '全能参考：最多 5 段；不单独计费' }),
+        f('videos', '参考视频（全能参考）', 'videos', { max: 5, desc: '全能参考：最多 5 段（MP4/MOV，合计 ≤60 秒）' }),
+        f('audios', '参考音频（全能参考）', 'audios', { max: 5, desc: '全能参考：最多 5 段' }),
         f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'muse2' }),
         f('seconds', '时长（秒）', 'number', { default: 4, min: 4, max: 30, desc: '整数 4~30 秒，默认 4 秒（不支持自动时长）' }),
         f('ratio', '画面比例', 'select', { options: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'], default: '16:9' }),
@@ -1788,7 +1788,7 @@ var STORYBOARD_STYLE_OPTS = [
         f('prompt', '提示词', 'textarea', { required: true, placeholder: '海浪缓慢拍打礁石，镜头从低处平稳向前推进。', desc: '必填，最长 20,000 字符；所有模式均必填' }),
         f('first_frame_image_url', '首帧图片', 'images', { max: 1, desc: '首帧图生视频：单张首帧（不可与参考素材混用）' }),
         f('images', '参考图片（全能参考）', 'images', { max: 10, desc: '全能参考：最多 10 张，与参考视频/音频合计不超过 20 项' }),
-        f('videos', '参考视频（全能参考）', 'videos', { max: 5, desc: '全能参考：最多 5 段；参考视频按实测秒数 × 分辨率单价计费（不叠加输出秒）' }),
+        f('videos', '参考视频（全能参考）', 'videos', { max: 5, desc: '全能参考：最多 5 段' }),
         f('audios', '参考音频（全能参考）', 'audios', { max: 5, desc: '全能参考：最多 5 段' }),
         f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'pixverse-video-v7-y' }),
         f('seconds', '时长（秒）', 'number', { default: 5, min: 3, max: 60, desc: '整数 3~60 秒，默认 5 秒（不支持自动时长）' }),
@@ -2256,7 +2256,7 @@ var STORYBOARD_STYLE_OPTS = [
       model: 'img2video', modelOpts: ['img2video'],
       fields: [
         f('images', '参考人物图', 'images', { required: true, max: 7, desc: 'png / jpg / webp；多图参考配合处理人数' }),
-        f('videos', '输入视频', 'videos', { required: true, max: 1, desc: '动作来源，也是计费时长来源' }),
+        f('videos', '输入视频', 'videos', { required: true, max: 1, desc: '动作来源' }),
         f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'img2video' }),
         f('prompt', '提示词', 'textarea', { desc: '动作 / 人物 / 场景补充描述（可选）' }),
         f('mode', '生成模式', 'select', { options: ['fast', 'standard', 'max'], default: 'standard' }),
@@ -2285,7 +2285,7 @@ var STORYBOARD_STYLE_OPTS = [
       model: 'baokuan', modelOpts: ['baokuan'],
       fields: [
         f('images', '参考人物图', 'images', { required: true, max: 7, desc: 'png / jpg / webp；多图参考配合处理人数' }),
-        f('videos', '输入视频', 'videos', { required: true, max: 1, desc: '计费时长来源' }),
+        f('videos', '输入视频', 'videos', { required: true, max: 1, desc: '输入视频' }),
         f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'baokuan' }),
         f('prompt', '提示词', 'textarea', { desc: '动作 / 人物 / 场景补充描述（可选）' }),
         f('mode', '生成模式', 'select', { options: ['fast', 'standard', 'max'], default: 'standard' }),
@@ -2541,11 +2541,10 @@ var STORYBOARD_STYLE_OPTS = [
     values: {},
     b64: {},           // key -> dataURL（ASR 等需要本地 base64 的场景）
     localKeys: {},     // key -> 本地素材 key 列表（请求完成后清理）
-    videoDurations: {},// url -> 参考视频时长（秒，上传/填写时探测，计费随请求提交）
+    videoDurations: {},// url -> 参考视频时长（秒，上传/填写时探测）
     taskRunning: false,// 异步生成中（暂不清理素材，等任务终态）
     apiKey: '',
     userId: '',
-    balance: null,
     sessionToken: '',       // 登录会话 Token
     sessionExpiresAt: 0,    // 会话过期时间戳
     // ★ 2026-12-10：素材审核模式（true=开启 / false=禁用 / null=未知）
@@ -2566,12 +2565,6 @@ var STORYBOARD_STYLE_OPTS = [
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-  function fmtCost(c) {
-    if (c == null || c === '') return '';
-    var n = Number(c);
-    if (isNaN(n)) return String(c);
-    return '¥' + n.toFixed(6).replace(/0+$/, '').replace(/\.$/, '');
   }
   function mdEscape(s) {
     return String(s == null ? '' : s)
@@ -2623,8 +2616,6 @@ var STORYBOARD_STYLE_OPTS = [
       '      <span class="pg-endpoint" id="pgEndpoint"></span>' +
       '    </div>' +
       '    <div class="pg-head-right">' +
-      '      <span class="pg-balance" id="pgBalance">余额 <b>—</b></span>' +
-      '      <button class="pg-icon-btn" id="pgRefresh" title="刷新余额">↻</button>' +
       '      <button class="pg-icon-btn" id="pgClose" title="关闭">✕</button>' +
       '    </div>' +
       '  </div>' +
@@ -2640,11 +2631,11 @@ var STORYBOARD_STYLE_OPTS = [
       '          <input class="pg-input" id="pgPassword" type="password" placeholder="请输入密码" autocomplete="current-password">' +
       '          <button class="pg-mini-btn pg-mini-primary" id="pgLogin">登录</button>' +
       '        </div>' +
-      '        <div class="pg-auth-tip" id="pgAuthTip">需输入账号密码登录后方可读取该账号的 API Key 与余额；登录状态 24 小时后自动失效，需重新登录。提交将按模型计费配置从该账户余额扣除。</div>' +
+      '        <div class="pg-auth-tip" id="pgAuthTip">需输入账号密码登录后方可读取该账号的 API Key；登录状态 24 小时后自动失效，需重新登录。</div>' +
       '      </div>' +
       '      <div class="pg-fields" id="pgFields"></div>' +
       '      <div class="pg-left-foot">' +
-      '        <span class="pg-foot-hint" id="pgFootHint">提交将真实调用接口并从余额扣费</span>' +
+      '        <span class="pg-foot-hint" id="pgFootHint">提交将真实调用接口</span>' +
       '        <button class="pg-reset" id="pgReset">重置</button>' +
       '        <button class="pg-submit" id="pgSubmit">发送请求</button>' +
       '      </div>' +
@@ -2654,7 +2645,6 @@ var STORYBOARD_STYLE_OPTS = [
       '        <span class="pg-dot" id="pgDot"></span>' +
       '        <span id="pgStatusText">就绪</span>' +
       '        <span class="spacer"></span>' +
-      '        <span class="pg-cost" id="pgCost"></span>' +
       '        <span class="pg-elapsed" id="pgElapsed"></span>' +
       '      </div>' +
       '      <div class="pg-tabs">' +
@@ -2673,8 +2663,7 @@ var STORYBOARD_STYLE_OPTS = [
     document.body.appendChild(d);
 
     $('pgClose').onclick = closeOverlay;
-    $('pgRefresh').onclick = function () { loadUserInfo(true); };
-    // 账号输入：仅记录账号，不再自动读取（必须登录成功才能读取 Key / 余额）
+    // 账号输入：仅记录账号，不再自动读取（必须登录成功才能读取 Key）
     $('pgUserId').addEventListener('input', function () {
       state.userId = this.value.trim();
     });
@@ -3075,7 +3064,7 @@ var STORYBOARD_STYLE_OPTS = [
         }
         if (fd.key === 'audioUrl' && currentModel === 'smart-clip-mixcut') {
           fd = Object.assign({}, fd, {
-            desc: 'mixcut 选填：音频驱动链路（< 5 分钟，≤ 100MB）；不填则按素材时长计费'
+            desc: 'mixcut 选填：音频驱动链路（< 5 分钟，≤ 100MB）'
           });
         }
         if (fd.key === 'language') {
@@ -3783,7 +3772,7 @@ var STORYBOARD_STYLE_OPTS = [
 
   /* ---------------- 参考视频时长探测（2026-12-20） ----------------
      在线体验上传/填写参考视频后，若能拿到时长（秒）则缓存到 state.videoDurations[url]
-     提交生成请求时随 referenceVideos[].duration 传给服务端参与计费（参考视频总秒数 + 生成秒数）。
+     提交生成请求时随 referenceVideos[].duration 传给服务端。
      服务端另有 ffprobe 兜底实测，前端探测仅为了减少一次服务端探测等待。 */
   function probeVideoDuration(url, cb) {
     if (!url || /^asset:/.test(url)) { if (cb) cb(0); return; }
@@ -3816,7 +3805,7 @@ var STORYBOARD_STYLE_OPTS = [
 
   /* ---------------- 参考视频时长探测（2026-12-20） ----------------
      在线体验上传/填写参考视频后探测时长（秒）缓存到 state.videoDurations[url]，
-     提交生成请求时随 referenceVideos[].duration 传给服务端参与计费（参考视频总秒数 + 生成秒数）。
+     提交生成请求时随 referenceVideos[].duration 传给服务端。
      服务端另有 ffprobe 兜底实测。 */
   function probeVideoDuration(url, cb) {
     if (!url || /^asset:/.test(url)) { if (cb) cb(0); return; }
@@ -3921,16 +3910,11 @@ var STORYBOARD_STYLE_OPTS = [
     }).catch(function () { /* 清理失败由服务端 TTL 兜底 */ });
   }
 
-  /* ---------------- 登录 / 会话 / 余额 ---------------- */
+  /* ---------------- 登录 / 会话 ---------------- */
   // 登录鉴权流程：
   //   1. POST /api/playground/login  { userId, password } → 服务端校验密码并签发会话 Token
-  //   2. GET  /api/playground/userinfo?token=xxx → 读取余额 + API Key（明文）
+  //   2. GET  /api/playground/userinfo?token=xxx → 读取 API Key（明文）
   //   3. 会话 Token 有效期 24 小时，过期后服务端拒绝，需重新输入账号密码登录
-  function applyBalance(balance) {
-    state.balance = Number(balance || 0);
-    $('pgBalance').innerHTML = '余额 <b>' + esc('¥' + state.balance.toFixed(4)) + '</b>';
-    writeCache('pg_balance', String(state.balance));
-  }
 
   // 更新登录区 UI（已登录 / 未登录 / 已过期）
   function renderAuthState(loggedIn, expired) {
@@ -3955,7 +3939,7 @@ var STORYBOARD_STYLE_OPTS = [
       uid.disabled = false;
       $('pgAuthTip').textContent = expired
         ? '登录已超过 24 小时自动失效，请重新输入账号密码登录。'
-        : '需输入账号密码登录后方可读取该账号的 API Key 与余额；登录状态 24 小时后自动失效，需重新登录。提交将按模型计费配置从该账户余额扣除。';
+        : '需输入账号密码登录后方可读取该账号的 API Key；登录状态 24 小时后自动失效，需重新登录。';
     }
   }
 
@@ -3981,8 +3965,6 @@ var STORYBOARD_STYLE_OPTS = [
     state.sessionToken = '';
     state.sessionExpiresAt = 0;
     state.apiKey = '';
-    state.balance = null;
-    $('pgBalance').innerHTML = '余额 <b>—</b>';
   }
 
   // 执行登录
@@ -4010,11 +3992,11 @@ var STORYBOARD_STYLE_OPTS = [
           renderAuthState(false, false);
           return;
         }
-        // 登录成功：保存会话（密码不落盘），随后读取余额与 API Key
+        // 登录成功：保存会话（密码不落盘），随后读取 API Key
         saveSession(j.token, j.expiresAt, j.userId || uid);
         $('pgUserId').value = state.userId;
         renderAuthState(true, false);
-        setStatus('ok', '登录成功，正在读取余额与 API Key…');
+        setStatus('ok', '登录成功，正在读取 API Key…');
         loadUserInfo(true);
       })
       .catch(function (e) { setStatus('err', '登录失败：' + e.message); });
@@ -4027,11 +4009,10 @@ var STORYBOARD_STYLE_OPTS = [
     setStatus('', '已退出登录');
   }
 
-  // 读取余额与 API Key（必须携带有效会话 Token）
+  // 读取 API Key（必须携带有效会话 Token）
   function loadUserInfo(manual) {
     var token = state.sessionToken || '';
     if (!token) {
-      $('pgBalance').innerHTML = '余额 <b>—</b>';
       if (manual) setStatus('err', '请先登录');
       return;
     }
@@ -4061,9 +4042,6 @@ var STORYBOARD_STYLE_OPTS = [
 
   function handleUserInfo(res, manual) {
     var j = res.j || {};
-    var balance = j.balance != null ? j.balance : (j.data && j.data.balance);
-    if (balance != null) applyBalance(balance);
-
     // 回填真实账号（数据库存储的 userId / email）
     var realUser = j.userId || j.email || (j.data && (j.data.userId || j.data.email));
     if (realUser && realUser !== state.userId) {
@@ -4098,7 +4076,7 @@ var STORYBOARD_STYLE_OPTS = [
       if (picked) keySuffix = '，已读取 API Key';
       else if (keys.length > 0) keySuffix = '，⚠ API Key 无法解密读取（服务端密钥文件已更换），请到管理后台重新生成 Key 后重试';
       else keySuffix = '，⚠ 该账号还没有 API Key，请到管理后台生成后重试';
-      setStatus('ok', (balance != null ? ('余额 ¥' + Number(balance).toFixed(4)) : '') + keySuffix);
+      setStatus('ok', keySuffix.replace(/^，/, ''));
     }
   }
 
@@ -4108,14 +4086,12 @@ var STORYBOARD_STYLE_OPTS = [
     dot.className = 'pg-dot' + (kind ? ' ' + kind : '');
     $('pgStatusText').textContent = text || '';
   }
-  function setCost(c) { $('pgCost').textContent = c ? '扣费 ' + fmtCost(c) : ''; }
   function setElapsed(ms) { $('pgElapsed').textContent = ms ? (ms / 1000).toFixed(1) + 's' : ''; }
   // 清空结果区（不动「请求体」页签，由调用方按需写入）
   function clearResult() {
     revokeAudioUrls();
     $('paneResult').innerHTML = '<div class="pg-empty">提交请求后，响应结果将在此展示</div>';
     $('pgRawPre').textContent = '—';
-    setCost('');
     setElapsed('');
   }
   function switchTab(paneId) {
@@ -4231,14 +4207,6 @@ var STORYBOARD_STYLE_OPTS = [
     }
   }
 
-  function extractCost(j) {
-    if (!j) return null;
-    if (j.cost != null) return j.cost;
-    if (j.finalCost != null) return j.finalCost;
-    if (j.x_costs && j.x_costs.total_cost != null) return j.x_costs.total_cost;
-    return null;
-  }
-
   function authOnlyHeaders() {
     var h = {};
     if (state.apiKey) h['Authorization'] = 'Bearer ' + state.apiKey;
@@ -4272,7 +4240,6 @@ var STORYBOARD_STYLE_OPTS = [
         finish(false, '请求失败（HTTP ' + res.status + '）');
         return;
       }
-      setCost(extractCost(res.json));
       safeRender(function () { renderResult(cfg, res.json); });
       switchTab('paneResult');
       finish(true, '请求成功');
@@ -4284,7 +4251,7 @@ var STORYBOARD_STYLE_OPTS = [
     });
   }
 
-  // TTS：响应为音频二进制，播放 + 下载，并从响应头读取计费信息
+  // TTS：响应为音频二进制，播放 + 下载
   function runAudio(cfg, built) {
     setStatus('run', '合成中…');
     fetch(API_BASE + built.path, {
@@ -4300,8 +4267,6 @@ var STORYBOARD_STYLE_OPTS = [
           finish(false, '请求失败（HTTP ' + r.status + '）');
         });
       }
-      var cost = r.headers.get('X-Cost-Total');
-      var chars = r.headers.get('X-Billing-Chars');
       var voice = r.headers.get('X-Voice-Id');
       var ctype = r.headers.get('Content-Type') || '';
       return r.blob().then(function (blob) {
@@ -4310,8 +4275,7 @@ var STORYBOARD_STYLE_OPTS = [
         state.audioUrls = [url];
         var isPcm = ctype.indexOf('pcm') >= 0;
         var fname = 'deepseek-tts-' + Date.now() + (isPcm ? '.pcm' : '.wav');
-        var html = '<div class="pg-card"><div class="pg-card-title">语音合成结果' +
-          (chars ? ' · ' + esc(chars) + ' 计费字符' : '') + '</div>' +
+        var html = '<div class="pg-card"><div class="pg-card-title">语音合成结果</div>' +
           '<audio controls autoplay src="' + url + '" style="width:100%;margin:6px 0"></audio>' +
           '<div class="pg-field-desc">格式：' + esc(ctype || 'audio') + ' · 大小：' + (blob.size / 1024).toFixed(1) + ' KB' +
           (voice ? ' · 音色：' + esc(voice) : '') +
@@ -4320,11 +4284,8 @@ var STORYBOARD_STYLE_OPTS = [
           '<a class="pg-mini-btn" style="display:inline-block;margin-top:8px;text-decoration:none" href="' + url + '" download="' + fname + '">下载音频</a>' +
           '</div>';
         $('paneResult').innerHTML = html;
-        setCost(cost);
         $('pgRawPre').textContent = JSON.stringify({
           'Content-Type': ctype,
-          'X-Cost-Total': cost,
-          'X-Billing-Chars': chars,
           'X-Voice-Id': voice,
           bytes: blob.size
         }, null, 2);
@@ -4405,7 +4366,6 @@ var STORYBOARD_STYLE_OPTS = [
               var last = raw.split('\n').filter(function (l) { return l.indexOf('data:') === 0; }).map(function (l) {
                 try { return JSON.parse(l.slice(5).trim()); } catch (e) { return null; }
               }).filter(Boolean).pop();
-              if (last) setCost(extractCost(last));
               // 2026-12-10：整条流没有任何文本 → 提示空响应，不再显示「流式响应结束」误导用户
               // ★ 2026-12-15：但若收到 tool_calls，则属于正常结束（content 本来就可能为空）
               if (!acc && !accReasoning && !streamHasToolCalls()) {
@@ -4459,7 +4419,6 @@ var STORYBOARD_STYLE_OPTS = [
     httpJson(built.path, built.body, 'POST').then(function (res) {
       $('pgRawPre').textContent = JSON.stringify(res.json, null, 2);
       if (!res.ok) { renderError(res); finish(false, '请求失败（HTTP ' + res.status + '）'); return; }
-      setCost(extractCost(res.json));
       safeRender(function () { renderResult(cfg, res.json); });
       switchTab('paneResult');
       finish(true, '请求成功');
@@ -4479,7 +4438,6 @@ var STORYBOARD_STYLE_OPTS = [
       var taskId = j.task_id != null ? j.task_id : (j.id != null ? j.id : null);
       var status = String(j.status || '').toLowerCase();
       if (cfg.kind === 'hybrid' && (status === 'succeeded' || !taskId)) {
-        setCost(extractCost(j));
         safeRender(function () { renderResult(cfg, j); });
         switchTab('paneResult');
         finish(true, '同步返回成功');
@@ -4487,8 +4445,7 @@ var STORYBOARD_STYLE_OPTS = [
         return;
       }
       if (!taskId) {
-        setCost(extractCost(j));
-        safeRender(function () { renderResult(cfg, j); });
+          safeRender(function () { renderResult(cfg, j); });
         switchTab('paneResult');
         finish(true, '请求成功');
         return;
@@ -4521,8 +4478,7 @@ var STORYBOARD_STYLE_OPTS = [
         $('pgRawPre').textContent = JSON.stringify(j, null, 2);
         var st = String(j.status || '').toLowerCase();
         if (st === 'succeeded' || st === 'success' || st === 'completed' || st === 'finished' || st === 'partial_success') {
-          setCost(extractCost(j));
-        safeRender(function () { renderResult(cfg, j); });
+          safeRender(function () { renderResult(cfg, j); });
           switchTab('paneResult');
           var _pm = Date.now() - (state.pollStartedAt || Date.now());
           var _ptxt = '（实际轮询 ' + Math.floor(_pm / 60000) + ' 分 ' + Math.floor((_pm % 60000) / 1000) + ' 秒）';
@@ -4838,57 +4794,13 @@ var STORYBOARD_STYLE_OPTS = [
         html += '<thead><tr>' +
           '<th style="text-align:left;padding:6px;border-bottom:1px solid #e5e7eb">模型 ID</th>' +
           '<th style="text-align:left;padding:6px;border-bottom:1px solid #e5e7eb">端点</th>' +
-          '<th style="text-align:right;padding:6px;border-bottom:1px solid #e5e7eb">单价</th>' +
           '</tr></thead><tbody>';
         list.forEach(function (m) {
-          var priceHtml = '';
-          // 2026-11-10：RunningHub 工具类 6 模型移除「动态计费」硬编码，
-          //   改为服务端下发的按秒公式单价（total_price = 每秒对外单价，即 基础价/秒 + 加价/次折算），
-          //   显示「¥X.XXXX/秒」，与「支持的模型与价格」页口径一致。实际扣费仍按上游算力结算。
-          //   image-cutout 按运行秒数（taskCostTime）计费，total_price = 基础价/秒 + 加价/秒。
-          var RH_PERSEC_MODELS = ['baokuan', 'img2video', 'role-reversal', 'video-audio', 'vmouth-shape'];
-          if (Array.isArray(m.price_tiers) && m.price_tiers.length) {
-            // 多档位最终单价（如 Seedream 5.0 生图：1K / 2K，元/张，已含成本价 + 加价）
-            priceHtml = m.price_tiers.map(function (t) {
-              // 单位由「元/张」转成「/张」，与 ¥ 前缀组合显示为 ¥0.2030/张
-              var unit = String(t.unit || m.unit || '元/张').replace(/^元/, '');
-              return '<div style="font-weight:600">' + esc(t.label || t.resolution || '') + ' ¥' +
-                Number(t.total_price || 0).toFixed(4) + esc(unit) + '</div>';
-            }).join('');
-          } else if (RH_PERSEC_MODELS.indexOf(m.id) >= 0) {
-            priceHtml = esc((Number(m.total_price) > 0) ? '¥' + Number(m.total_price).toFixed(4) + '/秒' : '按实际秒数计费');
-          } else if (m.total_price != null) {
-            if (m.pricing_type === 'per_token') {
-              // 2026-11-12：per_token 模型同时展示输入/输出单价（元/M tokens，均为用户实付口径）——
-              //   输入价 = input_price（输入部分无加价，加价按 1M 输出 tokens 计入输出价），
-              //   输出价 = total_price；embedding/rerank 计费 = 输入价格 + 按1M加价，仍只展示输入口径一行
-              var inpP = Number(m.input_price || 0);
-              var outP = Number(m.total_price || 0);
-              if (m.id === 'qwen3.7-text-embedding' || m.id === 'qwen3.7-text-rerank') {
-                priceHtml = esc('¥' + outP.toFixed(4) + '/M tokens（输入）');
-              } else if (inpP > 0) {
-                priceHtml = '<div style="color:#64748b">输入 ¥' + inpP.toFixed(4) + '/M tokens</div>' +
-                  '<div style="font-weight:600">输出 ¥' + outP.toFixed(4) + '/M tokens</div>';
-              } else {
-                priceHtml = esc('¥' + outP.toFixed(4) + '/M tokens（输出）');
-              }
-            } else {
-              var price = '¥' + Number(m.total_price).toFixed(4);
-              if (m.pricing_type === 'per_second') price += '/秒';
-              else if (m.pricing_type === 'per_request' || m.pricing_type === 'per_fixed') price += '/次';
-              else if (m.pricing_type === 'per_hour') price += '/小时';
-              else if (m.pricing_type === 'per_1k_pages') price += '/千页';
-              else if (m.pricing_type === 'per_10k_chars') price += '/万字符';
-              else if (m.pricing_type === 'per_minute') price += '/分钟';
-              priceHtml = esc(price);
-            }
-          }
           html += '<tr>' +
             '<td style="padding:6px;border-bottom:1px solid #f1f5f9;word-break:break-all"><b>' + esc(m.id || '') + '</b>' +
             (m.description ? '<div style="font-size:11px;color:#64748b;margin-top:2px">' + esc(String(m.description).slice(0, 80)) + '</div>' : '') +
             '</td>' +
             '<td style="padding:6px;border-bottom:1px solid #f1f5f9;font-family:ui-monospace,Monaco,monospace;font-size:11px">' + esc(m.endpoint || '') + '</td>' +
-            '<td style="padding:6px;border-bottom:1px solid #f1f5f9;text-align:right;white-space:nowrap">' + (priceHtml || '—') + '</td>' +
             '</tr>';
         });
         html += '</tbody></table>';
@@ -4914,7 +4826,7 @@ var STORYBOARD_STYLE_OPTS = [
       } else if (j.emptyResult) {
         html += '<div class="pg-card"><div class="pg-card-title">转写结果</div>' +
           '<div class="pg-field-desc" style="color:#b45309">未识别到有效语音（emptyResult = true）。上游已完成处理，' +
-          '本次调用仍按次计费。如需再次尝试，请确认音视频中含有人声。</div></div>';
+          '如需再次尝试，请确认音视频中含有人声。</div></div>';
       } else {
         html += '<div class="pg-card"><div class="pg-card-title">转写结果</div>' +
           '<div class="pg-field-desc">未返回文本内容，请查看「原始 JSON」确认完整响应。</div></div>';
@@ -4925,7 +4837,7 @@ var STORYBOARD_STYLE_OPTS = [
     // DeepSeek OCR：逐页展示识别文本
     if (j && j.object === 'ocr.result' && Array.isArray(j.pages)) {
       html += '<div class="pg-card"><div class="pg-card-title">OCR 识别结果 · ' + (j.page_count || j.pages.length) + ' 页</div>' +
-        '<div class="pg-field-desc">模式：' + esc(j.purpose || '—') + (j.x_costs ? ' · 扣费 ¥' + Number(j.x_costs.total_cost || 0).toFixed(8) : '') + '</div></div>';
+        '<div class="pg-field-desc">模式：' + esc(j.purpose || '—') + '</div></div>';
       j.pages.forEach(function (p, idx) {
         html += '<div class="pg-card"><div class="pg-card-title">第 ' + ((p.index != null ? p.index : idx) + 1) + ' 页' +
           (p.finish_reason === 'length' ? ' · 输出达到上限（文本不完整）' : '') + '</div>' +
@@ -4939,8 +4851,6 @@ var STORYBOARD_STYLE_OPTS = [
     if (j && typeof j.text === 'string' && j.duration_ms != null && j.request_id) {
       html += '<div class="pg-card"><div class="pg-card-title">ASR 识别结果 · ' + (Number(j.duration_ms) / 1000).toFixed(1) + ' 秒</div>' +
         '<div class="pg-text-out">' + esc(j.text || '（未识别到文本）') + '</div>' +
-        (j.x_costs ? '<div class="pg-field-desc" style="margin-top:8px">按 ' + esc(j.x_costs.billed_seconds || 0) +
-          ' 秒计费 · 扣费 ¥' + Number(j.x_costs.total_cost || 0).toFixed(8) + '</div>' : '') +
         '</div>';
       html += renderKV(j, ['text', 'duration_ms']);
       return finish2(html);
@@ -4992,7 +4902,7 @@ var STORYBOARD_STYLE_OPTS = [
       html += renderKV(j, ['results']);
       return finish2(html);
     }
-    if (j && typeof j.content === 'string' && j.title !== undefined && j.x_costs) {
+    if (j && typeof j.content === 'string' && j.title !== undefined && j.content.indexOf('#') === 0) {
       // web-fetch：Markdown 正文
       html += '<div class="pg-card"><div class="pg-card-title">页面标题</div><div class="pg-text-out">' + esc(j.title || '(无标题)') + '</div></div>';
       html += '<div class="pg-card"><div class="pg-card-title">Markdown 正文（' + j.content.length + ' 字符）</div><textarea readonly style="width:100%;min-height:320px;font-family:ui-monospace,Monaco,monospace;font-size:12px;border:1px solid #e5e7eb;border-radius:6px;padding:8px;box-sizing:border-box">' + esc(j.content) + '</textarea></div>';
@@ -5129,7 +5039,7 @@ var STORYBOARD_STYLE_OPTS = [
     switchTab('paneResult');
 
     // 会话恢复：读取本地保存的登录 Token，超过 24 小时自动失效
-    //   - 有效：直接带出余额与 API Key，无需重复输入密码
+    //   - 有效：直接带出 API Key，无需重复输入密码
     //   - 过期/无效：清除本地会话，要求重新输入账号密码登录
     var savedUser = '';
     var savedToken = '';
@@ -5148,9 +5058,6 @@ var STORYBOARD_STYLE_OPTS = [
     state.sessionExpiresAt = 0;
     $('pgUserId').value = savedUser;
 
-    var cachedBal = readCache('pg_balance');
-    if (cachedBal != null) applyBalance(cachedBal);
-    else $('pgBalance').innerHTML = '余额 <b>—</b>';
 
     if (savedToken && savedExp && savedExp > Date.now()) {
       // 本地未过期，先用本地 Token 试读服务端（服务端是最终裁决方）
@@ -5176,7 +5083,7 @@ var STORYBOARD_STYLE_OPTS = [
     document.body.style.overflow = 'hidden';
   }
 
-  /* ---------------- 本地缓存（余额 / 上次请求） ---------------- */
+  /* ---------------- 本地缓存（上次请求） ---------------- */
   function readCache(k) {
     try { return localStorage.getItem(k); } catch (e) { return null; }
   }
