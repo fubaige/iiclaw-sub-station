@@ -844,7 +844,8 @@ async function fetchModels() {
                             }
                         });
                     } else {
-                        priceLines.push(`<div class="mp-price-row"><span class="mp-price-key">计费方式</span><span class="mp-price-val muted">按分辨率实际算</span></div>`);
+                        // 未下发 resolutionPricing 时的兜底展示：按秒计费（避免出现「按分辨率实际算」这种非正式口径）
+                        priceLines.push(`<div class="mp-price-row"><span class="mp-price-key">计费方式</span><span class="mp-price-val muted">按秒计费</span></div>`);
                     }
                 } else if (isPerToken) {
                     if (isUpstream) {
