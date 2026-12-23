@@ -255,7 +255,9 @@ module.exports = function createStationProxy() {
             proxyRes.pipe(res);
         });
 
-        proxyReq.setTimeout(15 * 60 * 1000, () => proxyReq.destroy(new Error('master timeout')));
+        // 30-minute poll budget aligns with the desktop auth-server; the
+        // gateway chain must not cut a still-running video task early.
+        proxyReq.setTimeout(30 * 60 * 1000, () => proxyReq.destroy(new Error('master timeout')));
         proxyReq.on('error', err => {
             console.error('[proxy] 转发失败:', err.message);
             if (logId) {
