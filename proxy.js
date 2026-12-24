@@ -238,9 +238,22 @@ module.exports = function createStationProxy() {
             path: target.pathname + target.search,
             method: req.method,
             headers,
+            // Do not reuse Node 22's global keep-alive agent here: its idle
+            // socket timeout (5s) can fire a 'timeout' event on a reused socket
+            // while a long video request is still in flight.
+            agent: false,
+        };
+
+        let settled = false;
+        let timer = null;
+        const finish = () => {
+            if (settled) return;
+            settled = true;
+            if (timer) { clearTimeout(timer); timer = null; }
         };
 
         const proxyReq = client.request(options, proxyRes => {
+            finish();
             const status = Number(proxyRes.statusCode || 502);
             if (status >= 400 && logId) {
                 db.run(
@@ -255,10 +268,17 @@ module.exports = function createStationProxy() {
             proxyRes.pipe(res);
         });
 
-        // 30-minute poll budget aligns with the desktop auth-server; the
-        // gateway chain must not cut a still-running video task early.
-        proxyReq.setTimeout(30 * 60 * 1000, () => proxyReq.destroy(new Error('master timeout')));
+        // 30-minute budget covers the full upstream poll for long video tasks.
+        // Use a plain timer rather than proxyReq.setTimeout(): Node's socket
+        // timeout is a per-request idle timer tied to the agent socket, and a
+        // reused keep-alive socket from the global agent (5s idle timeout) can
+        // emit 'timeout' a few seconds in and abort a healthy request.
+        timer = setTimeout(() => {
+            timer = null;
+            if (!settled) proxyReq.destroy(new Error('master timeout'));
+        }, 30 * 60 * 1000);
         proxyReq.on('error', err => {
+            finish();
             console.error('[proxy] 转发失败:', err.message);
             if (logId) {
                 db.run(
