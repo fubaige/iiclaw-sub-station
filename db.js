@@ -926,6 +926,7 @@ async function collectStationModels(userExempt = false) {
             else if (ptype === 'per_hour') m.displayLabel = m.displayPrice > 0 ? `¥${m.displayPrice.toFixed(4)}/小时` : '按小时计费';
             else if (ptype === 'per_1k_pages') m.displayLabel = m.displayPrice > 0 ? `¥${m.displayPrice.toFixed(4)}/千页` : '按千页计费';
             else if (ptype === 'per_10k_chars') m.displayLabel = m.displayPrice > 0 ? `¥${m.displayPrice.toFixed(4)}/万字` : '按字符计费';
+            else if (m.alias === 'doubao-tts-2.0') m.displayLabel = '上游计费（上游返回 cost + 按次加价）';
             else if (ptype === 'per_fixed' || ptype === 'per_request') m.displayLabel = m.displayPrice > 0 ? `¥${m.displayPrice.toFixed(4)}/次` : '按次计费';
             else m.displayLabel = '';
         }
