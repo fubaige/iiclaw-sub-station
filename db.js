@@ -830,6 +830,8 @@ async function collectStationModels(userExempt = false) {
                 description: ep.description || '',
                 displayPrice: Number(ep.basePrice || 0),
                 inputPrice: Number(ep.inputPrice || 0),
+                inputCachedPrice: Number((ep.inputCachedPrice || 0) * 1000000),
+                inputCacheWritePrice: Number((ep.inputCacheWritePrice || 0) * 1000000),
                 outputPrice: Number(ep.outputPrice || 0),
                 prepaidCost: Number(ep.prepaidCost || 0),
                 fixedCostExempt: ep.fixedCostExempt ? 1 : 0,

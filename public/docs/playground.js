@@ -343,7 +343,7 @@ var STORYBOARD_STYLE_OPTS = [
       // ★ 2026-11-12：新增 Gemini 4 系列（同通道同能力，支持图片/视频/音频输入）
       // ★ 2026-11-23：新增 doubao-seed-2-1-lite（同面板，多模态上传复用）
       // 注：GM Gemini（gm-*）为独立模型系列，使用独立文档页与独立在线体验面板，不混入本页
-      modelOpts: ['gemini-3.8-flash-max', 'gemini-3.8-flash-high', 'gemini-4-argon-max', 'gemini-4-argon-high', 'gemini-4-carbon-max', 'gemini-4-hydrogen-max', 'doubao-seed-2-1-lite-260915', 'gemini-3.8-flash', 'claude-opus-5-5-high', 'claude-opus-5-5-max', 'claude-fable-5-2-max', 'claude-fable-5-2-high'],
+      modelOpts: ['gemini-3.8-flash-max', 'gemini-3.8-flash-high', 'gemini-4-argon-max', 'gemini-4-argon-high', 'gemini-4-carbon-max', 'gemini-4-hydrogen-max', 'doubao-seed-2-1-lite-260915', 'gemini-3.8-flash', 'claude-opus-5-6', 'claude-fable-5-2', 'claude-sonnet-5-6', 'claude-opus-5-5-high', 'claude-opus-5-5-max', 'claude-fable-5-2-max', 'claude-fable-5-2-high'],
       fields: [
         f('system', '系统提示词', 'textarea', {}),
         f('prompt', '用户消息', 'textarea', { required: true, placeholder: '你好，请介绍一下你自己' }),
@@ -383,9 +383,13 @@ var STORYBOARD_STYLE_OPTS = [
           if (!v.thinking) body.thinking_budget = 0;
           else if (v.thinking_budget !== '' && v.thinking_budget != null) body.thinking_budget = Number(v.thinking_budget);
         }
-        if (v.max_tokens) body.max_tokens = Number(v.max_tokens);
-        if (v.temperature !== '' && v.temperature != null) body.temperature = Number(v.temperature);
-        if (v.top_p !== '' && v.top_p != null) body.top_p = Number(v.top_p);
+        var isNewClaude = /^claude-(opus-5-6|fable-5-2|sonnet-5-6)$/.test(String(v.model || ''));
+        if (v.max_tokens) body.max_tokens = Math.min(Number(v.max_tokens), isNewClaude ? 128000 : Number(v.max_tokens));
+        // 新 Claude 模型（claude-opus-5-6 / claude-fable-5-2 / claude-sonnet-5-6）不支持 temperature / top_p
+        if (!isNewClaude) {
+          if (v.temperature !== '' && v.temperature != null) body.temperature = Number(v.temperature);
+          if (v.top_p !== '' && v.top_p != null) body.top_p = Number(v.top_p);
+        }
         return { path: '/v1/chat/completions', body: body };
       }
     },

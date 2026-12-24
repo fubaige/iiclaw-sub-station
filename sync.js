@@ -182,9 +182,14 @@ async function syncCatalogNow() {
             if (ptype === 'per_token') {
                 ep.inputPrice = Number(m.inputPrice || 0) / 1000000;
                 ep.outputPrice = Number(m.outputPrice || 0) / 1000000;
+                // 2026-12-24：同步上下文缓存读取 / 写入价（元/M → 元/token），GLM / Claude 等模型
+                ep.inputCachedPrice = Number(m.inputCachedPrice || 0) / 1000000;
+                ep.inputCacheWritePrice = Number(m.inputCacheWritePrice || 0) / 1000000;
             } else {
                 ep.inputPrice = 0;
                 ep.outputPrice = 0;
+                ep.inputCachedPrice = 0;
+                ep.inputCacheWritePrice = 0;
             }
             if (ep.fixedCost == null) ep.fixedCost = 0;
         }
