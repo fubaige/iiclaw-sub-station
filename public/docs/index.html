@@ -1452,7 +1452,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
           <tr><td><code>response_format</code></td><td>object</td><td>否</td><td>{"type":"text"}</td><td><code>{"type":"text"}</code> 或 <code>{"type":"json_object"}</code>（JSON 模式需在提示词中明确要求输出 JSON）</td></tr>
           <tr><td><code>tools</code></td><td>array</td><td>否</td><td>null</td><td>工具列表：Function 工具，以及联网工具 <code>{"type":"deepseek_web_search"}</code>、<code>{"type":"deepseek_read_url"}</code></td></tr>
           <tr><td><code>tool_choice</code></td><td>string | object</td><td>否</td><td>none / auto</td><td><code>none</code> / <code>auto</code> / <code>required</code>，或 <code>{"type":"function","function":{"name":"fn"}}</code>。思考模式下不支持 <code>required</code> 与指定具体工具；声明联网工具时 <code>required</code> 按 <code>auto</code> 处理</td></tr>
-          <tr><td><code>safety_check</code></td><td>object</td><td>否</td><td>low</td><td>内容安全审核：<code>{"level":"high"}</code> 开启基础风控（审核输入与输出），<code>low</code> 为默认检查</td></tr>
+          <tr><td><code>safety_check</code></td><td>object</td><td>否</td><td>{"level":"high"}</td><td>内容安全审核：默认开启基础风控 <code>{"level":"high"}</code>（审核模型输入与输出）；显式传入 <code>{"level":"low"}</code> 可退回 API 默认检查</td></tr>
           <tr><td><code>title</code></td><td>object</td><td>否</td><td>-</td><td>透传会话标题参数 <code>{"enabled":true}</code>（<code>message.title</code> 是否返回取决于模型支持情况）</td></tr>
           <tr><td><code>logprobs</code></td><td>boolean</td><td>否</td><td>false</td><td>是否返回输出 token 的对数概率</td></tr>
           <tr><td><code>top_logprobs</code></td><td>integer</td><td>否</td><td>null</td><td>0～20，每个位置返回 top N token 的对数概率；必须先设置 <code>logprobs: true</code></td></tr>
@@ -1589,6 +1589,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
   "title": {"enabled": true},
   "user_id": "biz_user_10086"
 }</code></pre>
+      <p>默认已开启 <code>safety_check.level=high</code>。输入未通过审核时请求返回 <code>400 Content Exists Risk</code>；输出未通过审核时响应以拒答结束（<code>finish_reason: "content_filter"</code>，<code>message.content</code> 为空字符串，图片拒答说明见 <code>message.refusal</code>），流式响应需在收到拒答后清除已展示文本。</p>
 
       <h3>8. 对数概率</h3>
       <pre><code>{

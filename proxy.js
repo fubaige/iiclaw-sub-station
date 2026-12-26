@@ -16,6 +16,20 @@ const prepaidCalc = require('./lib/station-prepaid-calc');
 const upstream = require('./lib/upstream-client');
 
 const MAX_JSON_BYTES = Number(process.env.STATION_PROXY_JSON_MAX || 100 * 1024 * 1024);
+// ★ 2026-12-26：DeepSeek 文本对话默认开启内容安全前置审核（与主站保持一致）
+const DEEPSEEK_CHAT_MODELS = new Set(['deepseek-flash', 'deepseek-v4-pro']);
+
+// 为 DeepSeek /v1/chat/completions 请求补默认 safety_check（显式传入时保留用户值）
+function applyDeepSeekSafetyDefault(method, url, body) {
+    if (String(method || '').toUpperCase() !== 'POST') return false;
+    const pathname = String(url || '').split('?')[0].replace(/\/+$/, '');
+    if (pathname !== '/v1/chat/completions') return false;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
+    if (!DEEPSEEK_CHAT_MODELS.has(String(body.model || '').trim())) return false;
+    if (body.safety_check !== undefined && body.safety_check !== null) return false;
+    body.safety_check = { level: 'high' };
+    return true;
+}
 
 function env(name, fallback = '') {
     const v = process.env[name];
@@ -115,6 +129,9 @@ module.exports = function createStationProxy() {
                     duration: parsed.duration,
                 };
                 taskParams = JSON.stringify(params).slice(0, 20000);
+                if (applyDeepSeekSafetyDefault(req.method, req.originalUrl, parsed)) {
+                    bodyBuf = Buffer.from(JSON.stringify(parsed), 'utf8');
+                }
             } catch (e) {
                 return res.status(400).json({ error: { message: '请求体不是合法 JSON', type: 'param_error' } });
             }
