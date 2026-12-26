@@ -8,13 +8,12 @@
 'use strict';
 
 const express = require('express');
-const http = require('http');
-const https = require('https');
 const crypto = require('crypto');
 const { URL } = require('url');
 const db = require('./db');
 const masterClient = require('./master-client');
 const prepaidCalc = require('./lib/station-prepaid-calc');
+const upstream = require('./lib/upstream-client');
 
 const MAX_JSON_BYTES = Number(process.env.STATION_PROXY_JSON_MAX || 100 * 1024 * 1024);
 
@@ -216,7 +215,6 @@ module.exports = function createStationProxy() {
             return res.status(500).json({ error: { message: '主站地址配置不合法', type: 'station_config_error' } });
         }
 
-        const client = target.protocol === 'https:' ? https : http;
         const headers = Object.assign({}, req.headers);
         for (const h of ['host', 'connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade', 'te', 'trailer', 'content-length', 'authorization']) {
             delete headers[h];
@@ -229,73 +227,96 @@ module.exports = function createStationProxy() {
         headers['x-station-request-id'] = requestId;
         headers['x-station-user-ref'] = crypto.createHash('sha256').update(String(userRecord.userId)).digest('hex').slice(0, 32);
         headers['accept-encoding'] = 'identity';
-        if (bodyBuf) headers['content-length'] = String(bodyBuf.length);
+        if (bodyBuf) {
+            headers['content-length'] = String(bodyBuf.length);
+        } else if (isWrite && req.headers['content-length']) {
+            // Preserve content-length for streamed (non-JSON) uploads.
+            headers['content-length'] = String(req.headers['content-length']);
+        }
 
-        const options = {
-            protocol: target.protocol,
-            hostname: target.hostname,
-            port: target.port || (target.protocol === 'https:' ? 443 : 80),
-            path: target.pathname + target.search,
-            method: req.method,
-            headers,
-            // Do not reuse Node 22's global keep-alive agent here: its idle
-            // socket timeout (5s) can fire a 'timeout' event on a reused socket
-            // while a long video request is still in flight.
-            agent: false,
+        const isIdempotent = ['GET', 'HEAD', 'OPTIONS'].includes(String(req.method || '').toUpperCase());
+        const startedAt = Date.now();
+        const abortCtrl = new AbortController();
+        const abortUpstream = () => {
+            if (!res.writableEnded && !abortCtrl.signal.aborted) abortCtrl.abort();
         };
+        res.on('close', abortUpstream);
+        req.on('aborted', abortUpstream);
 
-        let settled = false;
-        let timer = null;
-        const finish = () => {
-            if (settled) return;
-            settled = true;
-            if (timer) { clearTimeout(timer); timer = null; }
-        };
-
-        const proxyReq = client.request(options, proxyRes => {
-            finish();
-            const status = Number(proxyRes.statusCode || 502);
-            if (status >= 400 && logId) {
-                db.run(
-                    `UPDATE api_logs SET status = 'failed', error_msg = ?, updated_at = ? WHERE id = ?`,
-                    [`主站返回 HTTP ${status}`, Date.now(), logId]
-                ).catch(() => {});
+        let proxyRes;
+        try {
+            proxyRes = await upstream.requestWithRetry(target, {
+                method: req.method,
+                headers,
+                bodyBuf: bodyBuf || undefined,
+                stream: (!bodyBuf && isWrite) ? req : undefined,
+                streamBody: (!bodyBuf && isWrite),
+                idempotent: isIdempotent,
+                maxAttempts: isIdempotent
+                    ? Math.max(1, Number(env('STATION_PROXY_GET_ATTEMPTS', '4')) || 4)
+                    : Math.max(1, Number(env('STATION_PROXY_MAX_ATTEMPTS', '5')) || 5),
+                connectTimeout: Math.max(1000, Number(env('STATION_PROXY_CONNECT_TIMEOUT_MS', '5000')) || 5000),
+                totalTimeout: Math.max(30000, Number(env('STATION_PROXY_MAX_TOTAL_MS', String(30 * 60 * 1000))) || 30 * 60 * 1000),
+                signal: abortCtrl.signal,
+            });
+        } catch (err) {
+            if (err && err.code === 'ABORT_ERR') {
+                // Client went away; no response to send.
+                if (logId) {
+                    db.run(
+                        `UPDATE api_logs SET status = 'failed', error_msg = ?, updated_at = ? WHERE id = ?`,
+                        ['客户端已断开', Date.now(), logId]
+                    ).catch(() => {});
+                }
+                return;
             }
-            const outHeaders = Object.assign({}, proxyRes.headers);
-            delete outHeaders.connection;
-            delete outHeaders['keep-alive'];
-            res.writeHead(status, outHeaders);
-            proxyRes.pipe(res);
-        });
-
-        // 30-minute budget covers the full upstream poll for long video tasks.
-        // Use a plain timer rather than proxyReq.setTimeout(): Node's socket
-        // timeout is a per-request idle timer tied to the agent socket, and a
-        // reused keep-alive socket from the global agent (5s idle timeout) can
-        // emit 'timeout' a few seconds in and abort a healthy request.
-        timer = setTimeout(() => {
-            timer = null;
-            if (!settled) proxyReq.destroy(new Error('master timeout'));
-        }, 30 * 60 * 1000);
-        proxyReq.on('error', err => {
-            finish();
-            console.error('[proxy] 转发失败:', err.message);
+            const elapsed = Date.now() - startedAt;
+            const attempts = Number(err && err.attempts) || 1;
+            console.error(`[proxy] 转发失败 request=${requestId} model=${model || '-'} ${req.method} ${req.originalUrl} attempts=${attempts} elapsed=${elapsed}ms err=${err && (err.code || '')} ${err && err.message}`);
             if (logId) {
                 db.run(
                     `UPDATE api_logs SET status = 'failed', error_msg = ?, updated_at = ? WHERE id = ?`,
-                    [`主站请求失败: ${err.message}`, Date.now(), logId]
+                    [`主站请求失败: ${err && err.message ? err.message : '未知错误'}`, Date.now(), logId]
                 ).catch(() => {});
             }
             if (!res.headersSent) {
-                res.status(502).json({ error: { message: '主站请求失败，请稍后再试', type: 'station_upstream_error' } });
+                const isTimeout = !!(err && (err.connectPhase || /timeout|ETIMEDOUT/i.test(String(err.message || ''))));
+                res.status(502).json({
+                    error: {
+                        message: isTimeout ? '主站连接超时，请稍后再试' : '主站请求失败，请稍后再试',
+                        type: isTimeout ? 'station_upstream_timeout' : 'station_upstream_error',
+                        request_id: requestId,
+                    },
+                });
             } else {
                 res.end();
             }
-        });
+            return;
+        }
 
-        if (bodyBuf) proxyReq.end(bodyBuf);
-        else if (isWrite) req.pipe(proxyReq);
-        else proxyReq.end();
+        if (Number(proxyRes.__attempts || 1) > 1) {
+            console.warn(`[proxy] 重连成功 request=${requestId} model=${model || '-'} attempts=${proxyRes.__attempts} elapsed=${proxyRes.__elapsedMs}ms`);
+        }
+
+        const status = Number(proxyRes.statusCode || 502);
+        if (status >= 400 && logId) {
+            db.run(
+                `UPDATE api_logs SET status = 'failed', error_msg = ?, updated_at = ? WHERE id = ?`,
+                [`主站返回 HTTP ${status}`, Date.now(), logId]
+            ).catch(() => {});
+        }
+        const outHeaders = Object.assign({}, proxyRes.headers);
+        delete outHeaders.connection;
+        delete outHeaders['keep-alive'];
+        if (!res.headersSent) res.writeHead(status, outHeaders);
+        proxyRes.on('error', err => {
+            console.error(`[proxy] 上游响应中断 request=${requestId} model=${model || '-'}: ${err && err.message}`);
+            if (!res.writableEnded) res.destroy(err);
+        });
+        res.on('close', () => {
+            if (!proxyRes.complete) proxyRes.destroy();
+        });
+        proxyRes.pipe(res);
     });
 
     return router;

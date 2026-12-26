@@ -11,13 +11,12 @@
 'use strict';
 
 const express = require('express');
-const http = require('http');
-const https = require('https');
 const crypto = require('crypto');
 const { URL } = require('url');
 const db = require('./db');
 const pgSession = require('./playground-session');
 const masterClient = require('./master-client');
+const upstream = require('./lib/upstream-client');
 const { createMediaPreviewHandler } = require('./lib/media-preview-proxy');
 
 const router = express.Router();
@@ -179,17 +178,18 @@ async function forwardJson(req, res, { method = 'GET', pathname, body, requireAu
             headers['Content-Type'] = 'application/json';
             payload = JSON.stringify(body);
         }
-        const r = await fetch(cfg.baseUrl + pathname, {
+        const r = await upstream.requestBuffer(cfg.baseUrl + pathname, {
             method,
             headers,
             body: payload,
-            signal: AbortSignal.timeout(120000),
+            timeout: 120000,
+            maxAttempts: method === 'GET' || method === 'HEAD' ? 4 : 3,
+            connectTimeout: 5000,
         });
-        const text = await r.text();
         res.status(r.status);
-        const ct = r.headers.get('content-type');
+        const ct = r.headers['content-type'];
         if (ct) res.setHeader('Content-Type', ct);
-        res.send(text);
+        res.send(r.text);
     } catch (e) {
         console.error(`[playground] 转发主站失败 ${pathname}:`, e && e.message);
         if (!res.headersSent) {
@@ -240,7 +240,6 @@ router.post('/upload', async (req, res) => {
     } catch (_) {
         return res.status(500).json({ error: { message: '主站地址配置不合法', type: 'station_config_error' } });
     }
-    const client = target.protocol === 'https:' ? https : http;
     const headers = Object.assign({}, req.headers);
     for (const h of ['host', 'connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade', 'te', 'trailer', 'content-length', 'authorization']) delete headers[h];
     for (const h of Object.keys(headers)) {
@@ -250,32 +249,47 @@ router.post('/upload', async (req, res) => {
     headers['x-station-id'] = cfg.stationId || '';
     headers['x-station-request-id'] = 'pg_' + crypto.randomBytes(8).toString('hex');
     headers['accept-encoding'] = 'identity';
+    if (req.headers['content-length']) headers['content-length'] = String(req.headers['content-length']);
 
-    const options = {
-        protocol: target.protocol,
-        hostname: target.hostname,
-        port: target.port || (target.protocol === 'https:' ? 443 : 80),
-        path: target.pathname + target.search,
-        method: 'POST',
-        headers,
-    };
-    const proxyReq = client.request(options, (proxyRes) => {
-        const outHeaders = Object.assign({}, proxyRes.headers);
-        delete outHeaders.connection;
-        delete outHeaders['keep-alive'];
-        res.writeHead(proxyRes.statusCode || 502, outHeaders);
-        proxyRes.pipe(res);
-    });
-    proxyReq.setTimeout(5 * 60 * 1000, () => proxyReq.destroy(new Error('master upload timeout')));
-    proxyReq.on('error', (err) => {
-        console.error('[playground] 上传转发失败:', err.message);
+    const abortCtrl = new AbortController();
+    res.on('close', () => { if (!res.writableEnded && !abortCtrl.signal.aborted) abortCtrl.abort(); });
+    let proxyRes;
+    try {
+        proxyRes = await upstream.requestWithRetry(target, {
+            method: 'POST',
+            headers,
+            stream: req,
+            streamBody: true,
+            idempotent: false,
+            maxAttempts: 1,
+            connectTimeout: 5000,
+            totalTimeout: 5 * 60 * 1000,
+            signal: abortCtrl.signal,
+        });
+    } catch (err) {
+        console.error('[playground] 上传转发失败:', err && err.message);
         if (!res.headersSent) {
-            res.status(502).json({ error: { message: '素材上传失败，请稍后再试', type: 'station_upstream_error' } });
-        } else {
+            const isTimeout = !!(err && (err.connectPhase || /timeout|ETIMEDOUT/i.test(String(err.message || ''))));
+            res.status(502).json({
+                error: {
+                    message: isTimeout ? '主站连接超时，请稍后再试' : '素材上传失败，请稍后再试',
+                    type: isTimeout ? 'station_upstream_timeout' : 'station_upstream_error',
+                },
+            });
+        } else if (!res.writableEnded) {
             res.end();
         }
+        return;
+    }
+    const outHeaders = Object.assign({}, proxyRes.headers);
+    delete outHeaders.connection;
+    delete outHeaders['keep-alive'];
+    res.writeHead(proxyRes.statusCode || 502, outHeaders);
+    proxyRes.on('error', err => {
+        console.error('[playground] 上传响应中断:', err && err.message);
+        if (!res.writableEnded) res.destroy(err);
     });
-    req.pipe(proxyReq);
+    proxyRes.pipe(res);
 });
 
 module.exports = router;

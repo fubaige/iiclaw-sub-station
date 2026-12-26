@@ -10,6 +10,7 @@
 
 const db = require('./db');
 const env = require('./lib/env');
+const upstream = require('./lib/upstream-client');
 
 const CFG_KEYS = {
     baseUrl: 'master_base_url',
@@ -94,21 +95,21 @@ async function masterRequest(pathname, { method = 'GET', body, timeout = 30000, 
     }
     let res;
     try {
-        res = await fetch(url, {
+        res = await upstream.requestBuffer(url, {
             method,
             headers,
             body: payload,
-            signal: AbortSignal.timeout(timeout),
+            timeout: Math.max(3000, Math.min(Number(timeout) || 30000, 15000)),
+            maxAttempts: method === 'GET' || method === 'HEAD' ? 4 : 3,
         });
     } catch (e) {
         const err = new Error('无法连接主站：' + (e && e.message ? e.message : '网络错误'));
         err.code = 'network_error';
         throw err;
     }
-    const text = await res.text();
     let data = null;
-    try { data = JSON.parse(text); } catch (_) { data = null; }
-    if (!res.ok) throw buildError(data, text.slice(0, 200), res.status);
+    try { data = JSON.parse(res.text); } catch (_) { data = null; }
+    if (res.status < 200 || res.status >= 300) throw buildError(data, res.text.slice(0, 200), res.status);
     return data || {};
 }
 
@@ -124,16 +125,21 @@ async function publicRequest(baseUrl, pathname, { method = 'POST', body, timeout
     }
     let res;
     try {
-        res = await fetch(url, { method, headers, body: payload, signal: AbortSignal.timeout(timeout) });
+        res = await upstream.requestBuffer(url, {
+            method,
+            headers,
+            body: payload,
+            timeout: Math.max(3000, Math.min(Number(timeout) || 30000, 15000)),
+            maxAttempts: method === 'GET' || method === 'HEAD' ? 4 : 3,
+        });
     } catch (e) {
         const err = new Error('无法连接主站：' + (e && e.message ? e.message : '网络错误'));
         err.code = 'network_error';
         throw err;
     }
-    const text = await res.text();
     let data = null;
-    try { data = JSON.parse(text); } catch (_) { data = null; }
-    if (!res.ok) throw buildError(data, text.slice(0, 200), res.status);
+    try { data = JSON.parse(res.text); } catch (_) { data = null; }
+    if (res.status < 200 || res.status >= 300) throw buildError(data, res.text.slice(0, 200), res.status);
     return data || {};
 }
 

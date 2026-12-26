@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const db = require('./db');
 const masterClient = require('./master-client');
+const upstream = require('./lib/upstream-client');
 const { sanitizeModelDescription, sanitizeModelName } = require('./lib/sanitize');
 
 function env(name, fallback = '') {
@@ -39,11 +40,16 @@ let _notifyLastAttempt = 0;
 const DEFAULT_DOCS_FILES = ['index.html', 'playground.js', 'playground.css', 'dark-tech-docs.css'];
 
 async function fetchJson(url, headers) {
-    const res = await fetch(url, { headers, signal: AbortSignal.timeout(30000) });
-    const text = await res.text();
+    const res = await upstream.requestBuffer(url, {
+        method: 'GET',
+        headers,
+        timeout: upstream.SYNC_TIMEOUT_MS,
+        maxAttempts: upstream.SYNC_ATTEMPTS,
+    });
+    const text = res.text;
     let data = null;
     try { data = JSON.parse(text); } catch (_) { data = null; }
-    if (!res.ok) {
+    if (res.status < 200 || res.status >= 300) {
         const msg = (data && data.error && (data.error.message || data.error)) || text.slice(0, 300) || `HTTP ${res.status}`;
         const err = new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
         err.status = res.status;
@@ -301,9 +307,14 @@ async function syncDocsNow(opts = {}) {
             if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$/.test(name) || name.includes('..')) continue;
             const dest = path.resolve(dir, name);
             if (!dest.startsWith(path.resolve(dir) + path.sep)) continue;
-            const res = await fetch(`${masterBase}/docs/${encodeURIComponent(name)}?t=${Date.now()}`, { signal: AbortSignal.timeout(60000) });
-            if (!res.ok) throw new Error(`docs ${name} HTTP ${res.status}`);
-            let text = await res.text();
+            const res = await upstream.requestBuffer(`${masterBase}/docs/${encodeURIComponent(name)}?t=${Date.now()}`, {
+                method: 'GET',
+                timeout: 60000,
+                maxAttempts: 3,
+                maxBytes: 16 * 1024 * 1024,
+            });
+            if (res.status < 200 || res.status >= 300) throw new Error(`docs ${name} HTTP ${res.status}`);
+            let text = res.text;
             if (name === 'index.html') {
                 // 分站文档：品牌名直接使用数据库 brand_name（不额外拼接 API），标签页标题使用 site_title
                 text = text.replace(
@@ -414,6 +425,36 @@ async function syncCatalogIfChanged() {
     }
 }
 
+const _syncBackoff = new Map();
+const _syncWarnAt = new Map();
+
+function syncJitter(ms) {
+    return Math.max(0, Math.round(ms * (0.5 + Math.random() * 0.5)));
+}
+function canSyncAttempt(key) {
+    const s = _syncBackoff.get(key);
+    return !s || Date.now() >= s.nextAt;
+}
+function markSyncOk(key) {
+    _syncBackoff.delete(key);
+}
+function markSyncFail(key) {
+    const s = _syncBackoff.get(key) || { fails: 0, nextAt: 0 };
+    s.fails += 1;
+    // Keep a slow retry alive during master outages instead of hammering a
+    // lossy link every 3 seconds; max backoff 60s.
+    const delay = Math.min(60000, 1000 * Math.pow(2, Math.min(s.fails - 1, 6)));
+    s.nextAt = Date.now() + syncJitter(delay);
+    _syncBackoff.set(key, s);
+}
+function warnSyncThrottled(key, ...args) {
+    const last = Number(_syncWarnAt.get(key) || 0);
+    const now = Date.now();
+    if (now - last < 60000) return;
+    _syncWarnAt.set(key, now);
+    console.warn(...args);
+}
+
 function startStationSync() {
     if (_started) return;
     _started = true;
@@ -422,34 +463,76 @@ function startStationSync() {
     const catalogCheckMs = Math.max(2000, Number(env('STATION_CATALOG_CHECK_MS', '30000')) || 30000);
 
     const runCatalog = async () => {
+        if (!canSyncAttempt('catalog')) return;
         const cfg = await masterClient.getConfig();
         if (!cfg.configured) return;
-        syncCatalogNow().catch(e => console.warn('[sync] 模型目录同步失败:', e.message));
+        try {
+            await syncCatalogNow();
+            markSyncOk('catalog');
+        } catch (e) {
+            markSyncFail('catalog');
+            warnSyncThrottled('catalog', '[sync] 模型目录同步失败:', e.message);
+        }
     };
     const runDocs = async () => {
+        if (!canSyncAttempt('docs')) return;
         const cfg = await masterClient.getConfig();
         if (!cfg.baseUrl) return;
-        syncDocsNow().catch(e => console.warn('[sync] 文档同步失败:', e.message));
+        try {
+            await syncDocsNow();
+            markSyncOk('docs');
+        } catch (e) {
+            markSyncFail('docs');
+            warnSyncThrottled('docs', '[sync] 文档同步失败:', e.message);
+        }
     };
     const runUsage = async () => {
+        if (!canSyncAttempt('usage')) return;
         const cfg = await masterClient.getConfig();
         if (!cfg.configured) return;
-        syncUsageNow().catch(() => {});
+        try {
+            await syncUsageNow();
+            markSyncOk('usage');
+        } catch (e) {
+            markSyncFail('usage');
+            warnSyncThrottled('usage', '[sync] 用量同步失败:', e.message);
+        }
     };
     const runNotify = async () => {
+        if (!canSyncAttempt('notify')) return;
         const cfg = await masterClient.getConfig();
         if (!cfg.configured) return;
-        syncNotificationsNow().catch(() => {});
+        try {
+            await syncNotificationsNow();
+            markSyncOk('notify');
+        } catch (e) {
+            markSyncFail('notify');
+            warnSyncThrottled('notify', '[sync] 通知同步失败:', e.message);
+        }
     };
     const runCatalogCheck = async () => {
+        if (!canSyncAttempt('catalogCheck')) return;
         const cfg = await masterClient.getConfig();
         if (!cfg.configured) return;
-        syncCatalogIfChanged().catch(e => console.warn('[sync] 模型版本检查失败:', e.message));
+        try {
+            await syncCatalogIfChanged();
+            markSyncOk('catalogCheck');
+        } catch (e) {
+            markSyncFail('catalogCheck');
+            warnSyncThrottled('catalogCheck', '[sync] 模型版本检查失败:', e.message);
+        }
     };
     const runDocsCheck = async () => {
+        if (!canSyncAttempt('docsCheck')) return;
         const cfg = await masterClient.getConfig();
         if (!cfg.configured) return;
-        syncDocsIfChanged().catch(e => console.warn('[sync] 文档版本检查失败:', e.message));
+        try {
+            await syncDocsIfChanged();
+            markSyncOk('docsCheck');
+        } catch (e) {
+            markSyncFail('docsCheck');
+            warnSyncThrottled('docsCheck', '[sync] 文档版本检查失败:', e.message);
+        }
     };
 
     setTimeout(() => {
