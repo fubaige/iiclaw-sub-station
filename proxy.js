@@ -280,10 +280,10 @@ module.exports = function createStationProxy() {
             if (err && err.code === 'ABORT_ERR') {
                 // Client went away; no response to send.
                 if (logId) {
-                    db.run(
+                    await db.run(
                         `UPDATE api_logs SET status = 'failed', error_msg = ?, updated_at = ? WHERE id = ?`,
                         ['客户端已断开', Date.now(), logId]
-                    ).catch(() => {});
+                    ).catch(e => console.error(`[proxy] 更新断开日志失败 id=${logId}: ${e.message}`));
                 }
                 return;
             }
@@ -291,10 +291,10 @@ module.exports = function createStationProxy() {
             const attempts = Number(err && err.attempts) || 1;
             console.error(`[proxy] 转发失败 request=${requestId} model=${model || '-'} ${req.method} ${req.originalUrl} attempts=${attempts} elapsed=${elapsed}ms err=${err && (err.code || '')} ${err && err.message}`);
             if (logId) {
-                db.run(
+                await db.run(
                     `UPDATE api_logs SET status = 'failed', error_msg = ?, updated_at = ? WHERE id = ?`,
                     [`主站请求失败: ${err && err.message ? err.message : '未知错误'}`, Date.now(), logId]
-                ).catch(() => {});
+                ).catch(e => console.error(`[proxy] 更新失败日志失败 id=${logId}: ${e.message}`));
             }
             if (!res.headersSent) {
                 const isTimeout = !!(err && (err.connectPhase || /timeout|ETIMEDOUT/i.test(String(err.message || ''))));
@@ -317,21 +317,38 @@ module.exports = function createStationProxy() {
 
         const status = Number(proxyRes.statusCode || 502);
         if (status >= 400 && logId) {
-            db.run(
+            await db.run(
                 `UPDATE api_logs SET status = 'failed', error_msg = ?, updated_at = ? WHERE id = ?`,
                 [`主站返回 HTTP ${status}`, Date.now(), logId]
-            ).catch(() => {});
+            ).catch(e => console.error(`[proxy] 更新主站错误日志失败 id=${logId}: ${e.message}`));
         }
         const outHeaders = Object.assign({}, proxyRes.headers);
         delete outHeaders.connection;
         delete outHeaders['keep-alive'];
         if (!res.headersSent) res.writeHead(status, outHeaders);
+        let logClosed = false;
         proxyRes.on('error', err => {
             console.error(`[proxy] 上游响应中断 request=${requestId} model=${model || '-'}: ${err && err.message}`);
+            if (!logClosed && logId) {
+                logClosed = true;
+                db.run(
+                    `UPDATE api_logs SET status = 'failed', error_msg = ?, updated_at = ? WHERE id = ?`,
+                    [`上游响应中断: ${err && err.message ? err.message : '未知错误'}`, Date.now(), logId]
+                ).catch(e => console.error(`[proxy] 更新中断日志失败 id=${logId}: ${e.message}`));
+            }
             if (!res.writableEnded) res.destroy(err);
         });
         res.on('close', () => {
-            if (!proxyRes.complete) proxyRes.destroy();
+            if (!proxyRes.complete) {
+                proxyRes.destroy();
+                if (!logClosed && logId) {
+                    logClosed = true;
+                    db.run(
+                        `UPDATE api_logs SET status = 'failed', error_msg = ?, updated_at = ? WHERE id = ?`,
+                        ['客户端已断开或上游响应未完成', Date.now(), logId]
+                    ).catch(e => console.error(`[proxy] 更新未完成日志失败 id=${logId}: ${e.message}`));
+                }
+            }
         });
         proxyRes.pipe(res);
     });
