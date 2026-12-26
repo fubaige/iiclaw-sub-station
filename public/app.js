@@ -1390,6 +1390,286 @@ if (typeof document !== 'undefined' && !window.__balancePollVisibleBound) {
     });
 }
 
+// ============================================================
+// ★ 2026-12-26：用户仪表盘安全合规提醒（每 24 小时强制展示一次）
+//   - 登录成功进入仪表盘 / 已登录刷新页面时触发；
+//   - localStorage 按用户记录上次确认时间，关闭后 24 小时内不再弹出；
+//   - 自带样式与无障碍属性，主站 / 分站共用。
+// ============================================================
+const SAFETY_NOTICE_ACK_PREFIX = 'uc_safety_compliance_ack_v1:';
+const SAFETY_NOTICE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+let _safetyNoticeActiveKey = '';
+
+function _safetyNoticeStorageKey() {
+    let uid = currentUser || '';
+    if (!uid) {
+        try { uid = localStorage.getItem('userId') || ''; } catch (_) {}
+    }
+    return SAFETY_NOTICE_ACK_PREFIX + (uid ? String(uid) : 'anonymous');
+}
+
+function _injectSafetyNoticeStyles() {
+    if (document.getElementById('ucSafetyNoticeStyles')) return;
+    const style = document.createElement('style');
+    style.id = 'ucSafetyNoticeStyles';
+    style.textContent = `
+@keyframes ucSafetyFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ucSafetyPop { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+#ucSafetyComplianceModal {
+    position: fixed; inset: 0; z-index: 100000;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    background: rgba(15, 23, 42, .58);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    animation: ucSafetyFade .22s ease both;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+#ucSafetyComplianceModal *, #ucSafetyComplianceModal *::before, #ucSafetyComplianceModal *::after { box-sizing: border-box; }
+.uc-safety-panel {
+    position: relative; width: min(720px, 100%); max-height: min(88vh, 780px);
+    display: flex; flex-direction: column;
+    background: #fff; border-radius: 24px; overflow: hidden;
+    box-shadow: 0 30px 80px rgba(2, 6, 23, .38), 0 0 0 1px rgba(255, 255, 255, .35);
+    animation: ucSafetyPop .28s cubic-bezier(.2, .8, .2, 1) both;
+}
+.uc-safety-head {
+    position: relative; flex-shrink: 0;
+    padding: 26px 58px 24px 28px;
+    color: #fff;
+    background:
+        radial-gradient(circle at 88% -10%, rgba(96, 165, 250, .55), transparent 44%),
+        radial-gradient(circle at 0% 110%, rgba(45, 212, 191, .26), transparent 42%),
+        linear-gradient(135deg, #0f172a 0%, #172554 52%, #1d4ed8 100%);
+}
+.uc-safety-head-main { display: flex; align-items: flex-start; gap: 16px; }
+.uc-safety-icon {
+    flex-shrink: 0; width: 52px; height: 52px; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+    background: rgba(255, 255, 255, .12);
+    border: 1px solid rgba(255, 255, 255, .28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+.uc-safety-kicker {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-bottom: 7px; padding: 3px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; letter-spacing: .04em;
+    color: #dbeafe; background: rgba(255, 255, 255, .12);
+    border: 1px solid rgba(255, 255, 255, .18);
+}
+.uc-safety-kicker i { width: 6px; height: 6px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, .18); }
+.uc-safety-title { margin: 0; font-size: 21px; line-height: 1.35; font-weight: 800; letter-spacing: .01em; }
+.uc-safety-subtitle { margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: rgba(219, 234, 254, .86); }
+.uc-safety-close {
+    position: absolute; top: 18px; right: 18px;
+    width: 34px; height: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid rgba(255, 255, 255, .22);
+    background: rgba(255, 255, 255, .10); color: #fff;
+    cursor: pointer; transition: background .18s ease, transform .18s ease;
+}
+.uc-safety-close:hover { background: rgba(255, 255, 255, .22); transform: rotate(90deg); }
+.uc-safety-body {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto;
+    padding: 20px 28px 18px;
+    background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+}
+.uc-safety-alert {
+    display: flex; align-items: flex-start; gap: 11px;
+    padding: 12px 14px; border-radius: 14px;
+    background: #fff7ed; border: 1px solid #fed7aa;
+    color: #9a3412; font-size: 13px; line-height: 1.65;
+}
+.uc-safety-alert svg { flex-shrink: 0; margin-top: 2px; color: #ea580c; }
+.uc-safety-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.uc-safety-card {
+    display: flex; align-items: flex-start; gap: 11px;
+    padding: 14px; border-radius: 16px;
+    background: #fff; border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+}
+.uc-safety-card-icon {
+    flex-shrink: 0; width: 34px; height: 34px; border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+}
+.uc-safety-card-icon.red { color: #dc2626; background: #fee2e2; }
+.uc-safety-card-icon.blue { color: #2563eb; background: #dbeafe; }
+.uc-safety-card-icon.green { color: #16a34a; background: #dcfce7; }
+.uc-safety-card-icon.purple { color: #7c3aed; background: #ede9fe; }
+.uc-safety-card h4 { margin: 0 0 4px; font-size: 14px; line-height: 1.4; font-weight: 700; color: #0f172a; }
+.uc-safety-card p { margin: 0; font-size: 12.5px; line-height: 1.65; color: #64748b; }
+.uc-safety-note {
+    display: flex; align-items: flex-start; gap: 8px;
+    margin-top: 14px; padding: 10px 12px; border-radius: 12px;
+    background: #f1f5f9; color: #64748b; font-size: 12px; line-height: 1.6;
+}
+.uc-safety-note svg { flex-shrink: 0; margin-top: 2px; color: #64748b; }
+.uc-safety-foot {
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 14px 28px; background: #fff; border-top: 1px solid #e2e8f0;
+}
+.uc-safety-foot-text { font-size: 12px; line-height: 1.5; color: #94a3b8; }
+.uc-safety-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 20px; border: none; border-radius: 12px;
+    color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+    background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
+    box-shadow: 0 8px 20px rgba(29, 78, 216, .24);
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.uc-safety-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(29, 78, 216, .32); filter: brightness(1.04); }
+.uc-safety-btn:active { transform: translateY(0); }
+.uc-safety-btn:focus-visible, .uc-safety-close:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+@media (max-width: 640px) {
+    #ucSafetyComplianceModal { padding: 12px; }
+    .uc-safety-panel { border-radius: 20px; max-height: 92vh; }
+    .uc-safety-head { padding: 22px 50px 20px 20px; }
+    .uc-safety-head-main { gap: 12px; }
+    .uc-safety-icon { width: 44px; height: 44px; border-radius: 14px; }
+    .uc-safety-title { font-size: 18px; }
+    .uc-safety-body { padding: 16px 18px 14px; }
+    .uc-safety-grid { grid-template-columns: 1fr; gap: 10px; }
+    .uc-safety-foot { padding: 12px 18px; }
+    .uc-safety-btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #ucSafetyComplianceModal, .uc-safety-panel { animation: none; }
+    .uc-safety-close, .uc-safety-btn { transition: none; }
+}
+`;
+    document.head.appendChild(style);
+}
+
+function closeSafetyComplianceNotice() {
+    const modal = document.getElementById('ucSafetyComplianceModal');
+    if (!modal) return;
+    try {
+        if (_safetyNoticeActiveKey) {
+            localStorage.setItem(_safetyNoticeActiveKey, String(Date.now()));
+        }
+    } catch (_) {}
+    _safetyNoticeActiveKey = '';
+    modal.remove();
+    if (window.__ucSafetyPrevOverflow !== undefined) {
+        document.body.style.overflow = window.__ucSafetyPrevOverflow;
+        window.__ucSafetyPrevOverflow = undefined;
+    }
+    if (window.__ucSafetyEscHandler) {
+        document.removeEventListener('keydown', window.__ucSafetyEscHandler);
+        window.__ucSafetyEscHandler = null;
+    }
+}
+
+function maybeShowSafetyComplianceNotice() {
+    if (document.getElementById('ucSafetyComplianceModal')) return;
+    let storageKey = '';
+    try {
+        storageKey = _safetyNoticeStorageKey();
+        const last = Number(localStorage.getItem(storageKey) || 0);
+        const elapsed = Date.now() - last;
+        if (Number.isFinite(last) && last > 0 && elapsed >= 0 && elapsed < SAFETY_NOTICE_INTERVAL_MS) {
+            return;
+        }
+    } catch (_) {}
+
+    _injectSafetyNoticeStyles();
+    _safetyNoticeActiveKey = storageKey;
+    window.__ucSafetyPrevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const modal = document.createElement('div');
+    modal.id = 'ucSafetyComplianceModal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'ucSafetyNoticeTitle');
+    modal.setAttribute('aria-describedby', 'ucSafetyNoticeSubtitle');
+    modal.innerHTML = `
+<div class="uc-safety-panel">
+    <div class="uc-safety-head">
+        <button type="button" class="uc-safety-close" id="ucSafetyNoticeClose" aria-label="关闭，24 小时内不再提示" title="关闭，24 小时内不再提示">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <div class="uc-safety-head-main">
+            <div class="uc-safety-icon" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.4c0 4.8-3.1 8.7-7.5 10.1-4.4-1.4-7.5-5.3-7.5-10.1V6L12 3z"/><path d="M9 12.1l2.1 2.1 4-4.2"/></svg>
+            </div>
+            <div>
+                <div class="uc-safety-kicker"><i></i>每日安全合规提醒 · 24H</div>
+                <h3 class="uc-safety-title" id="ucSafetyNoticeTitle">安全合规使用告知</h3>
+                <p class="uc-safety-subtitle" id="ucSafetyNoticeSubtitle">请在使用本平台 API 前阅读以下内容，共同维护安全、合法、可信的 AI 服务环境。</p>
+            </div>
+        </div>
+    </div>
+    <div class="uc-safety-body">
+        <div class="uc-safety-alert">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.6L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.6a2 2 0 00-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            <div><strong>平台已启用内容安全前置审核。</strong>任何违法违规请求将被直接拦截，请勿尝试通过越狱提示词、角色扮演或其他方式绕过审核规则。</div>
+        </div>
+        <div class="uc-safety-grid">
+            <div class="uc-safety-card">
+                <div class="uc-safety-card-icon red" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.4-2.8 8.1-7 9.5-4.2-1.4-7-5.1-7-9.5V6l7-3z"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+                </div>
+                <div>
+                    <h4>严禁违法违规内容</h4>
+                    <p>不得利用本平台生成、上传或传播危害国家安全、恐怖主义、暴力犯罪、色情低俗、赌博诈骗、毒品武器、侵犯隐私、网络攻击等违法违规模块与素材。</p>
+                </div>
+            </div>
+            <div class="uc-safety-card">
+                <div class="uc-safety-card-icon blue" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.4c0 4.8-3.1 8.7-7.5 10.1-4.4-1.4-7.5-5.3-7.5-10.1V6L12 3z"/><path d="M9 12.1l2.1 2.1 4-4.2"/></svg>
+                </div>
+                <div>
+                    <h4>内容安全审核</h4>
+                    <p>请确保输入内容、上传文件及模型输出均符合法律法规与平台规则；违规请求会被直接拦截，并可能触发账号限制或封禁。</p>
+                </div>
+            </div>
+            <div class="uc-safety-card">
+                <div class="uc-safety-card-icon green" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M15 8l3 3M18 5l3 3"/></svg>
+                </div>
+                <div>
+                    <h4>账号与密钥安全</h4>
+                    <p>妥善保管账号密码与 API Key，不要转借、公开或泄露。因账号或密钥被他人使用产生的调用与责任，由账号持有人承担。</p>
+                </div>
+            </div>
+            <div class="uc-safety-card">
+                <div class="uc-safety-card-icon purple" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
+                </div>
+                <div>
+                    <h4>使用责任与义务</h4>
+                    <p>您需对通过本平台 API 调用的全部内容及生成结果负责，并依法履行内容审核、AI 生成内容标识等义务。</p>
+                </div>
+            </div>
+        </div>
+        <div class="uc-safety-note">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+            <div>本提醒每 24 小时展示一次；点击确认或关闭后，24 小时内不再弹出。平台有权对违规账号采取限流、限制功能、封禁等措施。</div>
+        </div>
+    </div>
+    <div class="uc-safety-foot">
+        <div class="uc-safety-foot-text">关闭后 24 小时内不再弹出，逾期将再次提醒。</div>
+        <button type="button" class="uc-safety-btn" id="ucSafetyNoticeConfirm">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 6.8"/></svg>
+            我已知悉，24 小时内不再提示
+        </button>
+    </div>
+</div>`;
+    document.body.appendChild(modal);
+
+    const confirmBtn = document.getElementById('ucSafetyNoticeConfirm');
+    const closeBtn = document.getElementById('ucSafetyNoticeClose');
+    if (confirmBtn) confirmBtn.addEventListener('click', closeSafetyComplianceNotice);
+    if (closeBtn) closeBtn.addEventListener('click', closeSafetyComplianceNotice);
+    window.__ucSafetyEscHandler = (e) => {
+        if (e.key === 'Escape') closeSafetyComplianceNotice();
+    };
+    document.addEventListener('keydown', window.__ucSafetyEscHandler);
+    if (confirmBtn) setTimeout(() => { try { confirmBtn.focus(); } catch (_) {} }, 60);
+}
+
 // 加载仪表盘数据
 async function loadDashboard() {
     // 切换为"已登录"侧栏 SPA：隐藏 landing + 顶导航，展示 dashboardView 整体容器
@@ -1452,6 +1732,9 @@ async function loadDashboard() {
 
             // 首次默认停在 dashboard 页签
             ucSwitchPage('dashboard');
+
+            // 2026-12-26：登录成功进入仪表盘后，每 24 小时展示一次安全合规提醒
+            try { maybeShowSafetyComplianceNotice(); } catch (e) { console.warn('安全合规提醒展示失败', e); }
 
             // 异步加载调用日志 + 充值记录（仪表盘卡片）
             loadLogs();
