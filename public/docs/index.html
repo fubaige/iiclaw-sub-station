@@ -845,6 +845,7 @@ const DOCS = {
     content: `
       <h1>文本对话（一）推荐</h1>
       <p>标准的对话补全接口，兼容 OpenAI 格式，支持多种大语言模型。</p>
+      <p><strong>内容安全前置审核：</strong>本模型的用户输入会先经过网关内容安全审核，拒绝一切违规违法请求并直接拦截（HTTP 400，错误码 <code>CONTENT_REJECTED</code>），不会转发到上游模型。</p>
       <blockquote>
         <p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p>
         <p><strong>端点:</strong><code>POST https://{{BASE_HOST}}/v1/chat/completions</code>（同步返回 / <code>stream: true</code> 流式输出）</p>
@@ -1179,6 +1180,7 @@ main();</code></pre>
     content: `
       <h1>智谱GLM 文本对话</h1>
       <p>通过 <code>POST /v1/chat/completions</code> 调用 4 个智谱 GLM 文本对话模型，标准 OpenAI 格式接入，支持 <strong>Function Calling、结构化输出（json_object / json_schema）、流式返回（SSE）与上下文缓存</strong>；其中 <code>glm-5.3-flash</code> / <code>glm-5.3-flashx</code> / <code>glm-5.4</code> 额外支持<strong>图片输入</strong>（<code>image_url</code>，data URL 与公网 URL 均可），<code>glm-5.3</code> 为纯文本模型。</p>
+      <p><strong>内容安全前置审核：</strong>本模型输入会先经过网关内容安全审核并强制拒绝违规违法请求（HTTP 400，错误码 <code>CONTENT_REJECTED</code>）。</p>
       <blockquote>
         <p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p>
         <p><strong>端点：</strong><code>POST https://{{BASE_HOST}}/v1/chat/completions</code>（同步返回 / <code>stream: true</code> 流式输出）</p>
@@ -1968,6 +1970,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
     content: `
       <h1>gemini-3.8-flash 文本对话</h1>
       <p>通过 <code>POST /v1/chat/completions</code> 调用 Google Gemini 3.8 Flash 模型，支持思考模式（reasoning）、函数调用（function calling）、代码执行（code execution）、流式输出（SSE）。</p>
+      <p><strong>内容安全前置审核：</strong>本模型输入会先经过网关内容安全审核并强制拒绝违规违法请求（HTTP 400，错误码 <code>CONTENT_REJECTED</code>），同时 Gemini <code>safetySettings</code> 强制使用最严格阈值。</p>
       <blockquote>
         <p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p>
         <p><strong>端点:</strong><code>POST https://{{BASE_HOST}}/v1/chat/completions</code>（同步返回 / <code>stream: true</code> 流式输出）</p>
@@ -2302,6 +2305,7 @@ chat();</code></pre>
       <h1>Gemini / Claude 系列 文本对话</h1>
       <p>通过 <code>POST /v1/chat/completions</code> 调用 Gemini 与 Claude 两组文本对话模型。</p>
       <p>Gemini 系列支持文本 / 图片 / 视频 / 音频输入；Claude 系列支持文本 / 图片输入，并可能返回 <code>reasoning_content</code> 思考内容。两组模型使用同一个端点与同一套 OpenAI 兼容请求格式，请求示例分别列在下方。</p>
+      <p><strong>内容安全前置审核：</strong>Gemini / Claude 输入会先经过网关内容安全审核并强制拒绝违规违法请求（HTTP 400，错误码 <code>CONTENT_REJECTED</code>）；Gemini 通道 <code>safetySettings</code> 强制使用最严格阈值，客户端无法通过参数降级。</p>
       <blockquote>
         <p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p>
         <p><strong>端点:</strong><code>POST https://{{BASE_HOST}}/v1/chat/completions</code>（同步返回 / <code>stream: true</code> 流式输出）</p>
@@ -2723,6 +2727,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
     content: `
       <h1>Doubao Seed 2.1 Lite 文本对话</h1>
       <p>通过 <code>POST /v1/chat/completions</code> 调用 <strong>doubao-seed-2-1-lite-260915</strong> 模型，能力对标 <code>gemini-3.8-flash-max</code>：支持<strong>图片 / 视频 / 音频理解</strong>、流式输出（SSE）、JSON 结构化输出与函数调用。</p>
+      <p><strong>内容安全前置审核：</strong>本模型输入会先经过网关内容安全审核并强制拒绝违规违法请求（HTTP 400，错误码 <code>CONTENT_REJECTED</code>）。</p>
       <blockquote>
         <p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p>
         <p><strong>端点：</strong><code>POST https://{{BASE_HOST}}/v1/chat/completions</code>（同步返回 / <code>stream: true</code> 流式输出）</p>
@@ -2838,6 +2843,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
       <h1>GM Gemini 系列 文本对话【不太稳定不建议对接】</h1>
       <p>通过 <code>POST /v1/chat/completions</code> 调用 6 个 <code>gm-*</code> 模型，支持文本、图片、视频与音频输入。</p>
       <p>请求时请传对外模型名，网关会自动完成后续处理，客户端无需额外适配。</p>
+      <p><strong>内容安全前置审核：</strong>本模型输入会先经过网关内容安全审核并强制拒绝违规违法请求（HTTP 400，错误码 <code>CONTENT_REJECTED</code>），Gemini 通道 <code>safetySettings</code> 强制使用最严格阈值。</p>
       <blockquote>
         <p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p>
         <p><strong>端点：</strong><code>POST https://{{BASE_HOST}}/v1/chat/completions</code>（同步返回 / <code>stream: true</code> 流式输出）</p>
