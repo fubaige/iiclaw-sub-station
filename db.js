@@ -890,8 +890,10 @@ async function collectStationModels(userExempt = false) {
             m.displayPrice = Number((Number(m.displayPrice || 0) + addon).toFixed(6));
             if (m.resolutionPricing && Array.isArray(m.resolutionPricing.rows)) {
                 for (const row of m.resolutionPricing.rows) {
+                    // 2026-12-27：muse2 参考视频单价不加分站加价（加价只按生成秒数计，与结算 applyStationUsage 一致）
+                    const addonToRef = m.alias === 'muse2' ? 0 : addon;
                     if (row.totalPerSecond != null) row.totalPerSecond = Number((Number(row.totalPerSecond) + addon).toFixed(6));
-                    if (row.totalPerSecondWithVideo != null) row.totalPerSecondWithVideo = Number((Number(row.totalPerSecondWithVideo) + addon).toFixed(6));
+                    if (row.totalPerSecondWithVideo != null) row.totalPerSecondWithVideo = Number((Number(row.totalPerSecondWithVideo) + addonToRef).toFixed(6));
                     if (row.total != null) row.total = Number((Number(row.total) + addon).toFixed(6));
                 }
             }

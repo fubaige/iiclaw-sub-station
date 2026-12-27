@@ -672,7 +672,7 @@ async function fetchModels() {
                         const hasVideo = totalV > 0;
                         const lines = [`<span style="color:#d97706;font-weight:600;">${escapeHtml(r.label)} ${symbol}${total.toFixed(4)}/秒</span>`];
                         if (hasVideo) {
-                            lines.push(`<span style="color:#64748b;font-size:12px;">${escapeHtml(r.label)}（含参考视频）${symbol}${totalV.toFixed(4)}/秒</span>`);
+                            lines.push(`<span style="color:#64748b;font-size:12px;">${escapeHtml(r.label)}${m.alias === 'muse2' ? ' 参考视频' : '（含参考视频）'}${symbol}${totalV.toFixed(4)}/秒</span>`);
                         }
                         return lines.join('<br>');
                     }).join('<br>');
@@ -690,7 +690,7 @@ async function fetchModels() {
                                 const hasVideo = totalV > 0;
                                 const lines = [`<span style="color:#d97706;font-weight:600;">${escapeHtml(r.label)} ${symbol}${total.toFixed(4)}/秒</span>`];
                                 if (hasVideo) {
-                                    lines.push(`<span style="color:#64748b;font-size:12px;">${escapeHtml(r.label)}（含参考视频）${symbol}${totalV.toFixed(4)}/秒</span>`);
+                                    lines.push(`<span style="color:#64748b;font-size:12px;">${escapeHtml(r.label)}${m.alias === 'muse2' ? ' 参考视频' : '（含参考视频）'}${symbol}${totalV.toFixed(4)}/秒</span>`);
                                 }
                                 return lines.join('<br>');
                             }).join('<br>');
@@ -840,7 +840,7 @@ async function fetchModels() {
                             const totalV = Number(r.totalPerSecondWithVideo || 0);
                             priceLines.push(`<div class="mp-price-row"><span class="mp-price-key">${escapeHtml(r.label)}</span><span class="mp-price-val accent">${symbol}${total.toFixed(4)}<span class="mp-price-sub">/秒</span></span></div>`);
                             if (totalV > 0) {
-                                priceLines.push(`<div class="mp-price-row"><span class="mp-price-key" style="padding-left:8px;font-size:11px;">含参考视频</span><span class="mp-price-val muted">${symbol}${totalV.toFixed(4)}<span class="mp-price-sub">/秒</span></span></div>`);
+                                priceLines.push(`<div class="mp-price-row"><span class="mp-price-key" style="padding-left:8px;font-size:11px;">${m.alias === 'muse2' ? '参考视频' : '含参考视频'}</span><span class="mp-price-val muted">${symbol}${totalV.toFixed(4)}<span class="mp-price-sub">/秒</span></span></div>`);
                             }
                         });
                     } else {

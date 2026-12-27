@@ -12611,6 +12611,8 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
         <li><code>size / seed / negative_prompt / generate_audio 传入会返回 400</code></li>
         <li><strong>去重机制</strong>：60 秒内的相同请求会被自动去重，返回已存在任务的 ID</li>
         <li><strong>成片保存</strong>：任务成功后请尽快下载保存（成片链接仅保留 24 小时）</li>
+        <li><strong>计费说明</strong>：720P 按秒计费，实扣 = 生成秒数 × 输出单价 + 参考视频实测秒数 × 参考视频单价 + 加价（元/秒）× 生成秒数；参考视频只按参考视频单价计费、不加价；图片与音频不单独计费；任务失败不扣费（输出单价与参考视频单价以平台模型配置为准，默认均为 0.06 元/秒）</li>
+
       </ol>
     `
   },

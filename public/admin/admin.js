@@ -964,6 +964,10 @@
         let s = `${r.label || r.resolution} ${fmtNum(Number(r.totalPerSecond != null ? r.totalPerSecond : (r.total || 0)) + addon)}/秒`;
         const withVideo = Number(r.totalPerSecondWithVideo || 0);
         const isRefVideoPack = ['happywan', 'happywan-deal', 'happywan-prime', 'pixverse-video-v7-y'].includes(String(m.alias || '').toLowerCase());
+        if (String(m.alias || '').toLowerCase() === 'muse2') {
+          if (withVideo > 0) s += ` + 参考视频 ${fmtNum(withVideo)}/秒`;
+          return s;
+        }
         if (withVideo > 0 && withVideo !== Number(r.totalPerSecond || 0)) s += isRefVideoPack
           ? `（有参考视频：参考秒 ${fmtNum(withVideo + addon)}/秒，仅按参考实测秒计）`
           : `（含参考视频 ${fmtNum(withVideo + addon)}/秒）`;
