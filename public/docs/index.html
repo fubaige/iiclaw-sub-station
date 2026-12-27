@@ -947,6 +947,7 @@ Content-Type: application/json</code></pre>
   "object": "chat.completion",
   "created": 1785031171,
   "model": "gpt-6-sol-max",
+  "total_cost": 0.0025,
   "choices": [{
     "index": 0,
     "message": {
@@ -964,6 +965,12 @@ Content-Type: application/json</code></pre>
     }
   },
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>total_cost</code></td><td>number</td><td>本次请求最终扣费金额（元）；流式响应在最后一个携带 <code>usage</code> 与顶层 <code>total_cost</code> 的 chunk 中返回</td></tr>
+        </tbody>
+      </table>
 
       <h3>响应字段说明</h3>
       <table>
@@ -1197,7 +1204,7 @@ main();</code></pre>
         <thead><tr><th>模型名称（请求时传）</th><th>定位</th><th>最大输出 tokens</th></tr></thead>
         <tbody>
           <tr><td><code>glm-5.3</code></td><td>GLM-5.3 标准版，综合能力强，始终思考</td><td>131072</td></tr>
-          <tr><td><code>glm-5.3-flash</code></td><td>GLM-5.3 轻量极速版，速度快、成本低，始终思考，支持图片输入</td><td>393216</td></tr>
+          <tr><td><code>glm-5.3-flash</code></td><td>GLM-5.3 轻量极速版，速度快，始终思考，支持图片输入</td><td>393216</td></tr>
           <tr><td><code>glm-5.3-flashx</code></td><td>GLM-5.3 超高速版，低延迟，始终思考，支持图片输入</td><td>131072</td></tr>
           <tr><td><code>glm-5.4</code></td><td>GLM-5.4 新一代旗舰，支持图片输入，支持关闭思考（<code>thinking.type=disabled</code> / <code>reasoning_effort=none</code>）</td><td>393216</td></tr>
         </tbody>
@@ -1269,6 +1276,7 @@ main();</code></pre>
   "object": "chat.completion",
   "created": 1797480000,
   "model": "glm-5.3-flash",
+  "total_cost": 0.0012,
   "choices": [{
     "index": 0,
     "message": {
@@ -1284,6 +1292,12 @@ main();</code></pre>
     "prompt_tokens_details": { "cached_tokens": 0 }
   },
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>total_cost</code></td><td>number</td><td>本次请求最终扣费金额（元）；流式响应在最后一个携带 <code>usage</code> 与顶层 <code>total_cost</code> 的 chunk 中返回</td></tr>
+        </tbody>
+      </table>
       <p>💡 思考模型可能在 <code>message.reasoning_content</code> 中返回思考过程；<code>usage.completion_tokens_details.reasoning_tokens</code> 为思考 tokens（已计入 <code>completion_tokens</code>）。思考模型建议把 <code>max_tokens</code> 设大一些（如 2000 以上），避免思考过程占满预算导致 <code>finish_reason: "length"</code> 且正文为空。</p>
 
       <h2>请求示例（流式 SSE）</h2>
@@ -1296,7 +1310,7 @@ main();</code></pre>
     "stream": true,
     "stream_options": { "include_usage": true }
   }'</code></pre>
-      <p>流式响应以 SSE 返回，每条增量 chunk 形如 <code>data: {"id":"...","object":"chat.completion.chunk","model":"glm-5.3-flash","choices":[{"index":0,"delta":{"content":"..."}}]}</code>；思考过程在 <code>delta.reasoning_content</code>，工具调用在 <code>delta.tool_calls</code>（按 <code>index</code> 拼装）；最后一个携带 <code>usage</code> 的 chunk 结束；以 <code>data: [DONE]</code> 结束。</p>
+      <p>流式响应以 SSE 返回，每条增量 chunk 形如 <code>data: {"id":"...","object":"chat.completion.chunk","model":"glm-5.3-flash","choices":[{"index":0,"delta":{"content":"..."}}]}</code>；思考过程在 <code>delta.reasoning_content</code>，工具调用在 <code>delta.tool_calls</code>（按 <code>index</code> 拼装）；最后一个携带 <code>usage</code> 与顶层 <code>total_cost</code> 的 chunk 结束；以 <code>data: [DONE]</code> 结束。</p>
 
       <h2>请求示例（图片输入）</h2>
       <p>仅 <code>glm-5.3-flash</code> / <code>glm-5.3-flashx</code> / <code>glm-5.4</code> 支持图片输入：<code>messages[].content</code> 传内容块数组，图片用 <code>{"type":"image_url","image_url":{"url":"..."}}</code>，<code>url</code> 支持<strong>公网可访问的图片 URL</strong>（推荐）或 <code>data:image/jpeg;base64,...</code> 内联；<code>image_url.detail</code> 可选 <code>low</code> / <code>high</code> / <code>auto</code>（默认 <code>auto</code>）。<code>glm-5.3</code> 为纯文本模型，传图片会返回 400。</p>
@@ -1429,7 +1443,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
     content: `
       <h1>DeepSeek 文本对话</h1>
       <p>通过 <code>POST /v1/chat/completions</code> 调用 DeepSeek V4 系列模型，完整兼容官方 Chat Completions 能力：思考模式与推理强度、JSON 输出、Function Calling、联网搜索/阅读链接、内容安全审核、对数概率、图片与文件输入、对话前缀续写。</p>
-      <p><strong>渠道路由：</strong><code>deepseek-flash</code> 默认走 DeepSeek 云厂渠道（<code>dsflash</code> / <code>codexok</code>，不支持联网工具），请求中声明 <code>deepseek_web_search</code> 或 <code>deepseek_read_url</code> 时自动切换到 DeepSeek 官方渠道（<code>official</code>，<code>https://api.deepseek.com</code>）；<code>deepseek-v4-pro</code> 当前默认走 <code>official</code> 官方渠道（不可用时回退 dsflash 云厂渠道）。每个渠道（包括 <code>dsflash</code>）的 Base URL / API Key 均可在「DeepSeek 价格」页对应渠道的「接口配置」中单独填写，<code>dsflash</code> 留空时回退沿用「DeepSeek 接口」页配置。扣费方面：<code>dsflash</code>（上游模型 <code>deepseek-v4.1-flash-1214</code> / <code>deepseek-v4-pro-0813</code>）、<code>codexok</code> 等渠道使用各自渠道卡片中的独立扣费配置，其中 <code>dsflash</code> 的 <code>deepseek-flash</code> 与 <code>deepseek-v4-pro</code> 按模型分别独立配置，且各自区分高峰时段与空闲时段的输入/输出/缓存读取单价及按输出加价；只有 <code>official</code> 渠道沿用下方「DeepSeek 官方扣费配置」分时段价格表对应列。</p>
+      <p><strong>渠道路由：</strong><code>deepseek-flash</code> 默认走 DeepSeek 云厂渠道（<code>dsflash</code> / <code>codexok</code>，不支持联网工具），请求中声明 <code>deepseek_web_search</code> 或 <code>deepseek_read_url</code> 时自动切换到 DeepSeek 官方渠道（<code>official</code>，<code>https://api.deepseek.com</code>）；<code>deepseek-v4-pro</code> 当前默认走 <code>official</code> 官方渠道（不可用时回退 dsflash 云厂渠道）。每个渠道（包括 <code>dsflash</code>）的 Base URL / API Key 均可在「DeepSeek 价格」页对应渠道的「接口配置」中单独填写，<code>dsflash</code> 留空时回退沿用「DeepSeek 接口」页配置。</p>
       <blockquote>
         <p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p>
         <p><strong>端点:</strong><code>POST https://{{BASE_HOST}}/v1/chat/completions</code>（同步返回 / <code>stream: true</code> 流式输出）</p>
@@ -1510,7 +1524,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
     "thinking": {"type": "enabled"},
     "stream": true
   }'</code></pre>
-      <p>流式响应采用 SSE（Server-Sent Events）格式返回。每个 chunk 包含 <code>content</code>（最终回答）和 <code>reasoning_content</code>（思考过程），以 <code>data: [DONE]</code> 结束；最后一个 chunk 携带完整 <code>usage</code>。</p>
+      <p>流式响应采用 SSE（Server-Sent Events）格式返回。每个 chunk 包含 <code>content</code>（最终回答）和 <code>reasoning_content</code>（思考过程），以 <code>data: [DONE]</code> 结束；最后一个 chunk 携带完整 <code>usage</code> 与顶层 <code>total_cost</code>。</p>
 
       <h2>完整能力示例</h2>
 
@@ -1645,6 +1659,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
 
 
 
+          <tr><td><code>total_cost</code></td><td>number</td><td>本次请求最终扣费金额（元）；流式响应在最后一个携带 <code>usage</code> 与顶层 <code>total_cost</code> 的 chunk 中返回</td></tr>
         </tbody>
       </table>
 
@@ -1667,6 +1682,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
   "object": "chat.completion",
   "created": 1787370958,
   "model": "deepseek-flash",
+  "total_cost": 0.0012,
   "choices": [
     {
       "index": 0,
@@ -1703,6 +1719,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
   "object": "chat.completion",
   "created": 1787370959,
   "model": "deepseek-v4-pro",
+  "total_cost": 0.0012,
   "choices": [
     {
       "index": 0,
@@ -1820,6 +1837,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
   "object": "chat.completion",
   "created": 1726540800,
   "model": "deepseek-flash",
+  "total_cost": 0.0012,
   "choices": [
     {
       "index": 0,
@@ -2146,6 +2164,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
           <tr><td><code>usage.completion_tokens</code></td><td>integer</td><td>输出 token 数</td></tr>
           <tr><td><code>usage.total_tokens</code></td><td>integer</td><td>总 token 数</td></tr>
 
+          <tr><td><code>total_cost</code></td><td>number</td><td>本次请求最终扣费金额（元）；流式响应在最后一个携带 <code>usage</code> 与顶层 <code>total_cost</code> 的 chunk 中返回</td></tr>
         </tbody>
       </table>
 
@@ -2155,6 +2174,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
   "object": "chat.completion",
   "created": 1724394000,
   "model": "gemini-3.8-flash",
+  "total_cost": 0.0012,
   "choices": [{
     "index": 0,
     "message": {
@@ -2176,6 +2196,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
   "object": "chat.completion",
   "created": 1724394000,
   "model": "gemini-3.8-flash",
+  "total_cost": 0.0012,
   "choices": [{
     "index": 0,
     "message": {
@@ -2623,6 +2644,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
   "object": "chat.completion",
   "created": 1724394000,
   "model": "gemini-3.8-flash-max",
+  "total_cost": 0.0025,
   "choices": [{
     "index": 0,
     "message": {
@@ -2658,6 +2680,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
           <tr><td><code>usage.completion_tokens</code></td><td>integer</td><td>输出 token 数</td></tr>
           <tr><td><code>usage.total_tokens</code></td><td>integer</td><td>总 token 数</td></tr>
 
+          <tr><td><code>total_cost</code></td><td>number</td><td>本次请求最终扣费金额（元）；流式响应在最后一个携带 <code>usage</code> 与顶层 <code>total_cost</code> 的 chunk 中返回</td></tr>
         </tbody>
       </table>
 
@@ -2668,6 +2691,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
   "object": "chat.completion",
   "created": 1724394000,
   "model": "gemini-3.8-flash-max",
+  "total_cost": 0.0025,
   "choices": [{
     "index": 0,
     "message": {
@@ -2825,6 +2849,31 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
           <tr><td><code>thinking</code></td><td>object</td><td>否</td><td><code>{"type":"enabled" | "disabled"}</code> 控制深度思考</td></tr>
         </tbody>
       </table>
+      <h2>响应字段说明</h2>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>choices[0].message.content</code></td><td>string</td><td>模型回复正文</td></tr>
+          <tr><td><code>usage.total_tokens</code></td><td>integer</td><td>总 token 数</td></tr>
+          <tr><td><code>total_cost</code></td><td>number</td><td>本次请求最终扣费金额（元）；流式响应在最后一个携带 <code>usage</code> 与顶层 <code>total_cost</code> 的 chunk 中返回</td></tr>
+        </tbody>
+      </table>
+      <h3>非流式响应示例</h3>
+      <pre><code>{
+  "id": "chatcmpl-xxx",
+  "object": "chat.completion",
+  "created": 1724394000,
+  "model": "doubao-seed-2-1-lite-260915",
+  "total_cost": 0.0012,
+  "choices": [{
+    "index": 0,
+    "message": {"role": "assistant", "content": "你好！我是豆包 Seed 2.1 Lite。"},
+    "finish_reason": "stop"
+  }],
+  "usage": {"prompt_tokens": 20, "completion_tokens": 28, "total_tokens": 48}
+}</code></pre>
+
+
 
 
 
@@ -2863,7 +2912,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
           <tr><td><code>gm-3.8-flash</code></td><td>均衡型，日常对话 / 多模态理解首选</td></tr>
           <tr><td><code>gm-4-argon</code></td><td>高阶模型，适合复杂任务</td></tr>
           <tr><td><code>gm-4-carbon</code></td><td>高阶模型，综合能力</td></tr>
-          <tr><td><code>gm-4-hydrogen</code></td><td>轻量模型，速度与成本更优</td></tr>
+          <tr><td><code>gm-4-hydrogen</code></td><td>轻量模型，速度更快</td></tr>
           <tr><td><code>gm-4-neon</code></td><td>均衡模型</td></tr>
         </tbody>
       </table>
@@ -3045,6 +3094,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
   "object": "chat.completion",
   "created": 1724394000,
   "model": "gm-3.8-flash",
+  "total_cost": 0.0012,
   "choices": [{
     "index": 0,
     "message": {
@@ -3072,6 +3122,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
           <tr><td><code>usage.completion_tokens</code></td><td>integer</td><td>输出 token 数</td></tr>
           <tr><td><code>usage.total_tokens</code></td><td>integer</td><td>总 token 数</td></tr>
 
+          <tr><td><code>total_cost</code></td><td>number</td><td>本次请求最终扣费金额（元）；流式响应在最后一个携带 <code>usage</code> 与顶层 <code>total_cost</code> 的 chunk 中返回</td></tr>
         </tbody>
       </table>
 
@@ -3147,6 +3198,8 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
           <tr><td><code>data[].category</code></td><td>string</td><td>模型分类</td></tr>
           <tr><td><code>data[].endpoint</code></td><td>string</td><td>调用该模型应使用的端点路径</td></tr>
           <tr><td><code>data[].upstream_model</code></td><td>string</td><td>模型版本标识（调试用）。调用时请传 <code>id</code></td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
         </tbody>
       </table>
 
@@ -3302,6 +3355,8 @@ for m in resp.json()["data"]:
       "index": 0
     }
   ],
+  "cost": 0.0001,
+  "finalCost": 0.0001,
 }</code></pre>
 
       <h3>示例 2：多条文本向量化（批量）</h3>
@@ -3349,6 +3404,8 @@ for m in resp.json()["data"]:
       "index": 3
     }
   ],
+  "cost": 0.0001,
+  "finalCost": 0.0001,
 }</code></pre>
 
       <h3>示例 3：自定义向量维度</h3>
@@ -3403,6 +3460,8 @@ print(completion.model_dump_json())</code></pre>
           <tr><td><code>data[].index</code></td><td>integer</td><td>该向量对应的输入文本索引（从 0 开始）</td></tr>
 
 
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
         </tbody>
       </table>
 
@@ -3548,6 +3607,8 @@ public class Main {
     "total_tokens": 79
   },
   "request_id": "85ba5752-1900-47d2-8896-23f99b13f6e1",
+  "cost": 0.0001,
+  "finalCost": 0.0001,
 }</code></pre>
 
       <h3>示例 2：带排序指令</h3>
@@ -3585,6 +3646,8 @@ public class Main {
           <tr><td><code>request_id</code></td><td>string</td><td>请求唯一标识</td></tr>
 
 
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
         </tbody>
       </table>
 
@@ -3754,6 +3817,8 @@ console.log(result);</code></pre>
       "authority": 3
     }
   ],
+  "cost": 0.01,
+  "finalCost": 0.01,
 }</code></pre>
 
       <h2>响应字段说明</h2>
@@ -3773,6 +3838,8 @@ console.log(result);</code></pre>
 
 
 
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
         </tbody>
       </table>
 
@@ -3876,6 +3943,8 @@ for (const r of data.results) {
       <pre><code>{
   "title": "Example article",
   "content": "# Example article\\n\\nArticle content.",
+  "cost": 0.01,
+  "finalCost": 0.01,
 }</code></pre>
 
       <h2>响应字段说明</h2>
@@ -3887,6 +3956,8 @@ for (const r of data.results) {
 
 
 
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
         </tbody>
       </table>
       <blockquote><p>Fetch 的结果受目标站点的可用性和访问策略影响。</p></blockquote>
@@ -3998,7 +4069,16 @@ for r in search["results"]:
     { "index": 0, "text": "第一页识别文本", "finish_reason": "stop" }
   ],
   "usage": { "input_tokens": 1536, "output_tokens": 412, "total_tokens": 1948 },
+  "cost": 0.0015,
+  "finalCost": 0.0015,
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
     `
   },
@@ -4046,6 +4126,8 @@ for r in search["results"]:
 
 
 
+      <p>计费响应头：<code>X-Cost-Total</code> / <code>X-Cost</code> / <code>X-Final-Cost</code> 均返回本次最终扣费金额（元，三者数值一致）。</p>
+
     `
   },
 
@@ -4078,7 +4160,16 @@ for r in search["results"]:
   "request_id": "0b8c1c7e-3c0e-4d0f-9d3a-5f2a6f7e8b90",
   "text": "今天上海的天气怎么样？",
   "duration_ms": 3200,
+  "cost": 0.0004,
+  "finalCost": 0.0004,
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
     `
   },
@@ -4150,6 +4241,8 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
       <pre><code>{
   "id": "chatcmpl-xxx",
   "model": "vision-image",
+  "cost": 0.12,
+  "finalCost": 0.12,
   "choices": [{
     "index": 0,
     "message": {"role": "assistant", "content": "半身人像摄影，一位端庄温婉的40岁东亚女性，面带自然微笑……"},
@@ -4171,6 +4264,8 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
           <tr><td><code>usage.completion_tokens</code></td><td>输出 token 数</td></tr>
 
 
+          <tr><td><code>cost</code></td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致</td></tr>
+          <tr><td><code>finalCost</code></td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致</td></tr>
         </tbody>
       </table>
 
@@ -4273,6 +4368,8 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
       <pre><code>{
   "id": "chatcmpl-ref2va-video-xxx",
   "model": "vision-video",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "choices": [{
     "index": 0,
     "message": {"role": "assistant", "content": "【SHOT [001]-6秒】\n【资产素材绑定】\n@图1: 作为场景参考[酒店宴会厅，…]\n@图2: 作为角色面部特征和造型妆容参考[女主持，约35岁东亚女性，…]\n@图3: 作为道具参考[黑色环形手持仪，…]\n\n6秒竖屏9:16真人写实商业宣传短视频…\n\n【0.0秒—3.0秒】\n…（画面与动作）…\n“12月20到22日，山东潍坊，让你不缺流量和影响力，”\n…\n\n【3.0秒—6.0秒】\n…\n\n【声音要求】\n…\n\n【画面约束】\n…"},
@@ -4310,6 +4407,8 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
           <tr><td><code>x_ref2va_meta.video_stats</code></td><td>统计：SHOT 数 / 子镜头数 / 台词数 / 角色数 / 道具数 / 场景数 / 总时长</td></tr>
           <tr><td><code>x_ref2va_meta.elapsed</code></td><td>处理耗时（秒）：<code>deconstructSec</code> / <code>orchestrateSec</code></td></tr>
           <tr><td><code>x_ref2va_meta.warnings</code></td><td>提示信息（如资产未覆盖、语速异常等）</td></tr>
+          <tr><td><code>cost</code></td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致</td></tr>
+          <tr><td><code>finalCost</code></td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致</td></tr>
         </tbody>
       </table>
 
@@ -4428,6 +4527,8 @@ print(prompt)   # 完整分镜提示词，可直接提交 MiniMax-H3</code></pre
   "id": "chatcmpl-ref2va-1793100000000",
   "object": "chat.completion",
   "model": "minimax-h3-prompt",
+  "cost": 0.2,
+  "finalCost": 0.2,
   "choices": [{
     "index": 0,
     "message": {
@@ -4456,6 +4557,8 @@ print(prompt)   # 完整分镜提示词，可直接提交 MiniMax-H3</code></pre
           <tr><td><code>x_ref2va_meta.total_duration</code></td><td>总时长（秒）</td></tr>
           <tr><td><code>x_ref2va_meta.visual_style</code></td><td>实际使用的统一视觉风格</td></tr>
           <tr><td><code>x_ref2va_meta.warnings</code></td><td>提示信息（可忽略）</td></tr>
+          <tr><td><code>cost</code></td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致</td></tr>
+          <tr><td><code>finalCost</code></td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致</td></tr>
         </tbody>
       </table>
 
@@ -4566,6 +4669,8 @@ non_diegetic_music: N/A</code></pre>
         <tbody>
           <tr><td><code>task_id</code></td><td>number</td><td>任务 ID，全局唯一。用此 ID 调用轮询接口获取结果。</td></tr>
           <tr><td><code>status</code></td><td>string</td><td>提交后固定返回 <code>"pending"</code>。</td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>deduped</code></td><td>boolean</td><td><code>true</code> 表示命中去重（60秒内相同请求复用已有 task_id）。</td></tr>
           <tr><td><code>poll_url</code></td><td>string</td><td>轮询 URL，等价于 <code>GET /v1/router/generate/:taskId</code>。</td></tr>
         </tbody>
@@ -4622,6 +4727,8 @@ non_diegetic_music: N/A</code></pre>
   "model": "image-2-pro",
   "category": "image",
   "status": "succeeded",
+  "cost": 0.2,
+  "finalCost": 0.2,
   "result_url": "https://file1.aitohumanize.com/file/11ab83b9981949aeb566c887e42df163.png",
   "result_type": "image",
   "duration": 0,
@@ -4723,6 +4830,8 @@ non_diegetic_music: N/A</code></pre>
         <tbody>
           <tr><td><code>task_id</code></td><td>string</td><td>任务 ID，全局唯一。用此 ID 调用轮询接口获取结果。</td></tr>
           <tr><td><code>status</code></td><td>string</td><td>提交后固定返回 <code>"pending"</code>。</td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>deduped</code></td><td>boolean</td><td><code>true</code> 表示命中去重（60 秒内相同请求复用已有 task_id）。</td></tr>
           <tr><td><code>poll_url</code></td><td>string</td><td>轮询 URL，等价于 <code>GET /v1/agnes/generate/:taskId</code>。</td></tr>
         </tbody>
@@ -4806,6 +4915,8 @@ non_diegetic_music: N/A</code></pre>
   "model": "agnes-image-2.5-flash",
   "category": "image",
   "status": "succeeded",
+  "cost": 0.05,
+  "finalCost": 0.05,
   "result_url": "https://cos-platform-outputs.agnes-ai.cn/images/t2i/.../output.png",
   "result_type": "image",
   "duration": 10,
@@ -4953,6 +5064,8 @@ non_diegetic_music: N/A</code></pre>
   "model": "gpt-image-2",
   "category": "image",
   "status": "succeeded",
+  "cost": 0.05,
+  "finalCost": 0.05,
   "result_url": "https://cos.lingkeai.vip/uploads/2026.08/22/20260822142136_18ce0c5d399b1e79c84d.jpg",
   "result_type": "image",
   "duration": 78,
@@ -4968,6 +5081,8 @@ non_diegetic_music: N/A</code></pre>
           <tr><td><code>model</code></td><td>string</td><td>实际调用的模型名称</td></tr>
           <tr><td><code>category</code></td><td>string</td><td>任务类别，固定为 <code>"image"</code></td></tr>
           <tr><td><code>status</code></td><td>string</td><td>任务状态：<code>pending</code>（待处理）、<code>running</code>（进行中）、<code>succeeded</code>（成功）、<code>failed</code>（失败）</td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
 
           <tr><td><code>result_url</code></td><td>string</td><td>生成图片的访问 URL（成功时有值）</td></tr>
           <tr><td><code>result_type</code></td><td>string</td><td>结果类型，固定为 <code>"image"</code></td></tr>
@@ -5019,6 +5134,8 @@ curl https://{{BASE_HOST}}/v1/lconai/image/0mCeWRdIY4 \
 # {
 #   "task_id": "0mCeWRdIY4",
 #   "status": "succeeded",
+#   "cost": 0.05,
+#   "finalCost": 0.05,
 #   "result_url": "https://...",
 #   "result_type": "image",
 #   ...
@@ -5458,6 +5575,8 @@ curl https://{{BASE_HOST}}/v1/xingba/image \\
     "model": "gemini-3.1-flash-image-preview",
   "category": "image",
   "status": "succeeded",
+  "cost": 0.1,
+  "finalCost": 0.1,
   "result_url": "https://cos.lingkeai.vip/uploads/2026.08/22/20260822142136_18ce0c5d399b1e79c84d.jpg",
   "result_type": "image",
   "duration": 78,
@@ -5471,6 +5590,8 @@ curl https://{{BASE_HOST}}/v1/xingba/image \\
           <tr><td><code>result_url</code></td><td>string</td><td>生成图片的访问 URL</td></tr>
           <tr><td><code>result_type</code></td><td>string</td><td>结果类型，固定为 <code>"image"</code></td></tr>
 
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
         </tbody>
       </table>
 
@@ -5585,6 +5706,8 @@ Content-Type: application/json</code></pre>
         <tbody>
           <tr><td><code>task_id</code></td><td>string</td><td>任务 ID，用于轮询结果</td></tr>
           <tr><td><code>status</code></td><td>string</td><td>任务状态：<code>pending</code> / <code>running</code> / <code>succeeded</code> / <code>failed</code></td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>model</code></td><td>string</td><td>网关模型名（<code>doubao-seedream-5-0-pro</code> / <code>doubao-seedream-5-0-flash</code> / <code>doubao-seedream-5-5</code>）</td></tr>
           <tr><td><code>category</code></td><td>string</td><td>固定为 <code>image</code></td></tr>
           <tr><td><code>poll_url</code></td><td>string</td><td>轮询路径，如 <code>/v1/images/generations/AbCdEf1234</code></td></tr>
@@ -5651,6 +5774,8 @@ Content-Type: application/json</code></pre>
   "model": "doubao-seedream-5-5",
   "category": "image",
   "status": "succeeded",
+  "cost": 0.2,
+  "finalCost": 0.2,
   "result_url": "https://.../result.jpeg",
   "result_type": "image",
   "duration": 28450,
@@ -5907,8 +6032,17 @@ print(response.json())</code></pre>
   "model": "gpt-2.6-flare",
   "task_id": "FlxRGVPicv",
   "status": "succeeded",
+  "cost": 0.05,
+  "finalCost": 0.05,
   "result_url": "https://your-cdn.com/generated-image.png"
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
       <h3>5.4 轮询结果（失败）</h3>
       <pre><code>{
@@ -6086,6 +6220,8 @@ for (let i = 1; i <= 360; i++) {
           <tr><td><code>model</code></td><td>string</td><td>固定为 <code>minimax-h3-news</code></td></tr>
           <tr><td><code>category</code></td><td>string</td><td>固定为 <code>video</code></td></tr>
           <tr><td><code>status</code></td><td>string</td><td>任务状态：<code>pending</code>（提交后）/ <code>running</code>（系统处理中）/ <code>succeeded</code>（完成）/ <code>failed</code>（失败）</td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>result_url</code></td><td>string</td><td>视频 URL（仅 <code>succeeded</code> 时有值）</td></tr>
 
 
@@ -6117,6 +6253,8 @@ for (let i = 1; i <= 360; i++) {
   "model": "minimax-h3-news",
   "category": "video",
   "status": "succeeded",
+  "cost": 0.6,
+  "finalCost": 0.6,
   "result_url": "https://example.com/outputs/video_result.mp4",
   "duration": 10,
   "error_msg": "",
@@ -6323,6 +6461,8 @@ for (let i = 1; i <= 720; i++) {
           <tr><td><code>model</code></td><td>string</td><td>固定为 <code>seedance-2.5-router</code></td></tr>
           <tr><td><code>category</code></td><td>string</td><td>固定为 <code>video</code></td></tr>
           <tr><td><code>status</code></td><td>string</td><td>任务状态：<code>pending</code>（提交后）/ <code>running</code>（系统处理中）/ <code>succeeded</code>（完成）/ <code>failed</code>（失败）</td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>video_url</code></td><td>string</td><td><strong>视频地址统一从 video_url 读取</strong>（仅 <code>succeeded</code> 时有值）</td></tr>
           <tr><td><code>result_url</code></td><td>string</td><td>与 <code>video_url</code> 相同的视频地址（兼容旧字段名）</td></tr>
           <tr><td><code>last_frame_url</code></td><td>string | null</td><td>尾帧图地址，<strong>可能为 null</strong>；网关自行截取的尾帧约 5 分钟后清理，请及时保存</td></tr>
@@ -6356,6 +6496,8 @@ for (let i = 1; i <= 720; i++) {
   "model": "seedance-2.5-router",
   "category": "video",
   "status": "succeeded",
+  "cost": 0.38534,
+  "finalCost": 0.38534,
   "video_url": "https://media.example.com/cabin.mp4",
   "result_url": "https://media.example.com/cabin.mp4",
   "last_frame_url": "https://media.example.com/frame_123_456.png",
@@ -6573,6 +6715,8 @@ for (let i = 1; i <= 720; i++) {
           <tr><td><code>model</code></td><td>string</td><td>固定为 <code>happywan-router</code></td></tr>
           <tr><td><code>category</code></td><td>string</td><td>固定为 <code>video</code></td></tr>
           <tr><td><code>status</code></td><td>string</td><td>任务状态：<code>pending</code>（提交后）/ <code>running</code>（系统处理中）/ <code>succeeded</code>（完成）/ <code>failed</code>（失败）</td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>video_url</code></td><td>string</td><td><strong>视频地址统一从 video_url 读取</strong>（仅 <code>succeeded</code> 时有值）</td></tr>
           <tr><td><code>result_url</code></td><td>string</td><td>与 <code>video_url</code> 相同的视频地址（兼容旧字段名）</td></tr>
           <tr><td><code>last_frame_url</code></td><td>string | null</td><td>尾帧图地址，<strong>可能为 null</strong>；网关自行截取的尾帧约 5 分钟后清理，请及时保存</td></tr>
@@ -6606,6 +6750,8 @@ for (let i = 1; i <= 720; i++) {
   "model": "happywan-router",
   "category": "video",
   "status": "succeeded",
+  "cost": 0.53,
+  "finalCost": 0.53,
   "video_url": "https://media.example.com/cup.mp4",
   "result_url": "https://media.example.com/cup.mp4",
   "last_frame_url": null,
@@ -6823,6 +6969,8 @@ for (let i = 1; i <= 720; i++) {
           <tr><td><code>model</code></td><td>string</td><td>固定为 <code>seedance-2.0-full-router</code></td></tr>
           <tr><td><code>category</code></td><td>string</td><td>固定为 <code>video</code></td></tr>
           <tr><td><code>status</code></td><td>string</td><td>任务状态：<code>pending</code>（提交后）/ <code>running</code>（系统处理中）/ <code>succeeded</code>（完成）/ <code>failed</code>（失败）</td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>video_url</code></td><td>string</td><td><strong>视频地址统一从 video_url 读取</strong>（仅 <code>succeeded</code> 时有值）</td></tr>
           <tr><td><code>result_url</code></td><td>string</td><td>与 <code>video_url</code> 相同的视频地址（兼容旧字段名）</td></tr>
           <tr><td><code>last_frame_url</code></td><td>string | null</td><td>尾帧图地址，<strong>可能为 null</strong>；网关自行截取的尾帧约 5 分钟后清理，请及时保存</td></tr>
@@ -6856,6 +7004,8 @@ for (let i = 1; i <= 720; i++) {
   "model": "seedance-2.0-full-router",
   "category": "video",
   "status": "succeeded",
+  "cost": 0.6,
+  "finalCost": 0.6,
   "video_url": "https://media.example.com/forest.mp4",
   "result_url": "https://media.example.com/forest.mp4",
   "last_frame_url": "https://media.example.com/forest-last.jpg",
@@ -6973,6 +7123,8 @@ for (let i = 1; i <= 720; i++) {
           <tr><td><code>task_id</code></td><td>返回的异步任务 ID，用于后续查询</td></tr>
           <tr><td><code>log_id</code></td><td>本系统分配的日志 ID，便于平台追踪</td></tr>
           <tr><td><code>status</code></td><td>提交时固定为 <code>pending</code>，查询接口会刷新为 <code>succeeded</code> / <code>failed</code></td></tr>
+          <tr><td><code>cost</code></td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致</td></tr>
+          <tr><td><code>finalCost</code></td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致</td></tr>
           <tr><td><code>model</code></td><td>提交时使用的模型别名</td></tr>
           <tr><td><code>created</code></td><td>Unix 时间戳（秒）</td></tr>
         </tbody>
@@ -7022,6 +7174,8 @@ curl -X POST 'https://{{BASE_HOST}}/v1/enhance' \\
       <pre><code>{
   "task_id": "amk-tool-enhance-video-generative-1090278212866",
   "status": "succeeded",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "model": "eh-llm",
   "data": [
     {
@@ -7276,6 +7430,8 @@ while True:
         <tbody>
           <tr><td><code>task_id</code></td><td>string</td><td>任务 ID，全局唯一。用此 ID 调用轮询接口获取结果。</td></tr>
           <tr><td><code>status</code></td><td>string</td><td>提交后固定返回 <code>"running"</code></td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>model</code></td><td>string</td><td>实际调用的模型别名</td></tr>
           <tr><td><code>log_id</code></td><td>number</td><td>占位日志 ID</td></tr>
           <tr><td><code>row_id</code></td><td>number</td><td>seedance_tasks 表平台主键 ID</td></tr>
@@ -7316,6 +7472,8 @@ while True:
       <pre><code>{
   "task_id": "cgt-20260712162721-r65vr",
   "status": "succeeded",
+  "cost": 0.6,
+  "finalCost": 0.6,
   "model": "sd-2.0-fast",
   "video_url": "https://media.example.com/outputs/xxx.mp4",
   "last_frame_url": "https://media.example.com/outputs/last-frame.png",
@@ -7342,6 +7500,8 @@ while True:
       <pre><code>{
   "task_id": "cgt-20260718123334-q225h",
   "status": "succeeded",
+  "cost": 0.6,
+  "finalCost": 0.6,
   "model": "sd-2.0-fast",
   "video_url": "https://media.example.com/videos/...",
   "last_frame_url": "https://.../last-frame.png",
@@ -7352,6 +7512,8 @@ while True:
   "_source": "seedance_tasks",
   "_enhance": {
     "status": "succeeded",
+    "cost": 0.6,
+    "finalCost": 0.6,
     "enhance_task_id": "amk-tool-enhance-video-generative-xxx",
     "enhance_cost": 0.40712
   }
@@ -7738,6 +7900,8 @@ curl https://{{BASE_HOST}}/v1/generate \\
         <tbody>
           <tr><td><code>task_id</code></td><td>string</td><td>平台任务 ID（<code>cgt-</code> 前缀），全局唯一。用此 ID 调用轮询接口获取结果。</td></tr>
           <tr><td><code>status</code></td><td>string</td><td>提交后固定返回 <code>"running"</code></td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>model</code></td><td>string</td><td>实际调用的模型别名</td></tr>
           <tr><td><code>log_id</code></td><td>number</td><td>占位日志 ID</td></tr>
           <tr><td><code>row_id</code></td><td>number</td><td>平台任务主键 ID</td></tr>
@@ -7773,6 +7937,8 @@ curl https://{{BASE_HOST}}/v1/generate \\
       <pre><code>{
   "task_id": "cgt-20261213222928-d7b2f",
   "status": "succeeded",
+  "cost": 0.6,
+  "finalCost": 0.6,
   "model": "rd-2.0-mini",
   "video_url": "https://media.example.com/outputs/xxx.mp4",
   "duration": 5,
@@ -8141,6 +8307,8 @@ curl https://{{BASE_HOST}}/v1/generate \\
         <tbody>
           <tr><td><code>task_id</code></td><td>string</td><td>平台任务 ID（<code>cgt-</code> 前缀），全局唯一。用此 ID 调用轮询接口获取结果。</td></tr>
           <tr><td><code>status</code></td><td>string</td><td>提交后固定返回 <code>"running"</code></td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>model</code></td><td>string</td><td>实际调用的模型别名（<code>rd-2.6</code> / <code>rd-2.6-flash</code>）</td></tr>
           <tr><td><code>log_id</code></td><td>number</td><td>占位日志 ID</td></tr>
           <tr><td><code>row_id</code></td><td>number</td><td>平台任务主键 ID</td></tr>
@@ -8171,6 +8339,8 @@ curl https://{{BASE_HOST}}/v1/generate \\
       <pre><code>{
   "task_id": "cgt-20261220143025-a8c3e",
   "status": "succeeded",
+  "cost": 0.6,
+  "finalCost": 0.6,
   "model": "rd-2.6",
   "video_url": "https://media.example.com/outputs/xxx.mp4",
   "duration": 5,
@@ -8560,11 +8730,20 @@ Content-Type: application/json</code></pre>
   "task_id": "72d23f62-5b26-4268-a69d-43e5aab2a7c5",
   "model": "grok-imagine-video-1.5-preview",
   "status": "succeeded",
+  "cost": 0.3,
+  "finalCost": 0.3,
   "result_url": "https://tempfile.mediaoss.bar/.../generated_video.mp4",
   "result_type": "video",
   "duration": 10,
   "error_msg": ""
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
       <h3>失败（failed）</h3>
       <pre><code>{
@@ -8719,6 +8898,8 @@ curl "https://{{BASE_HOST}}/v1/crunai/generate/97" \
   "model": "omni-flash",
   "category": "video",
   "status": "succeeded",
+  "cost": 0.05,
+  "finalCost": 0.05,
   "result_url": "https://cdn.example.com/output.mp4",
   "result_type": "video",
   "duration": 6,
@@ -8728,6 +8909,13 @@ curl "https://{{BASE_HOST}}/v1/crunai/generate/97" \
   "created_at": 1728000000000,
   "finished_at": 1728000060000
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
       <h3>失败</h3>
       <pre><code>{
@@ -8855,6 +9043,8 @@ curl "https://{{BASE_HOST}}/v1/crunai/generate/97" \
   "model": "omni_flash-10s",
   "category": "video",
   "status": "succeeded",
+  "cost": 0.09,
+  "finalCost": 0.09,
   "result_url": "https://cdn.example.com/output.mp4",
   "result_type": "video",
   "duration": 10,
@@ -8864,6 +9054,13 @@ curl "https://{{BASE_HOST}}/v1/crunai/generate/97" \
   "created_at": 1728000000000,
   "finished_at": 1728000060000
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
       <h3>失败</h3>
       <pre><code>{
@@ -9130,11 +9327,20 @@ Authorization: Bearer {你的API密钥}</code></pre>
   "task_id": "YI_ucndNxu",
   "model": "video-h3-human",
   "status": "succeeded",
+  "cost": 1,
+  "finalCost": 1,
   "total_shots": 3,
   "succeeded_shots": 3,
   "failed_shots": [],
   "result_url": "https://oss.../fddhuman/final/YI_ucndNxu_....mp4"
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
       <h4>状态说明</h4>
       <table>
@@ -9644,6 +9850,8 @@ Authorization: Bearer {你的API密钥}</code></pre>
         <tbody>
           <tr><td><code>task_id</code></td><td>string</td><td>任务 ID，用于轮询</td></tr>
           <tr><td><code>status</code></td><td>string</td><td>任务状态：<code>running</code></td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>model</code></td><td>string</td><td>模型名称</td></tr>
           <tr><td><code>category</code></td><td>string</td><td>分类：<code>video</code></td></tr>
           <tr><td><code>total_shots</code></td><td>integer</td><td>分镜总数</td></tr>
@@ -9724,6 +9932,8 @@ Authorization: Bearer {你的API密钥}</code></pre>
       <pre><code>{
   "task_id": "1234567891",
   "status": "succeeded",
+  "cost": 1,
+  "finalCost": 1,
   "model": "video-DMC-human",
   "total_shots": 2,
   "total_duration": 30,
@@ -9734,12 +9944,16 @@ Authorization: Bearer {你的API密钥}</code></pre>
     {
       "index": 0,
       "status": "succeeded",
+      "cost": 1,
+      "finalCost": 1,
       "result_url": "https://cdn.example.com/video_shot_0.mp4",
       "duration": 15
     },
     {
       "index": 1,
       "status": "succeeded",
+      "cost": 1,
+      "finalCost": 1,
       "result_url": "https://cdn.example.com/video_shot_1.mp4",
       "duration": 15
     }
@@ -10303,6 +10517,8 @@ Authorization: Bearer {你的API密钥}</code></pre>
         <tbody>
           <tr><td><code>task_id</code></td><td>string</td><td>任务 ID，用于轮询</td></tr>
           <tr><td><code>status</code></td><td>string</td><td>任务状态：<code>running</code></td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>model</code></td><td>string</td><td>模型名称</td></tr>
           <tr><td><code>sd_model</code></td><td>string</td><td>实际调用的模型（rd-2.0-*）</td></tr>
           <tr><td><code>category</code></td><td>string</td><td>分类：<code>video</code></td></tr>
@@ -10389,6 +10605,8 @@ Authorization: Bearer {你的API密钥}</code></pre>
       <pre><code>{
   "task_id": "1234567891",
   "status": "succeeded",
+  "cost": 1,
+  "finalCost": 1,
   "model": "video-SD-human",
   "sd_model": "rd-2.0-fast",
   "total_shots": 2,
@@ -10400,12 +10618,16 @@ Authorization: Bearer {你的API密钥}</code></pre>
     {
       "index": 0,
       "status": "succeeded",
+      "cost": 1,
+      "finalCost": 1,
       "result_url": "https://cdn.example.com/video_shot_0.mp4",
       "duration": 15
     },
     {
       "index": 1,
       "status": "succeeded",
+      "cost": 1,
+      "finalCost": 1,
       "result_url": "https://cdn.example.com/video_shot_1.mp4",
       "duration": 8
     }
@@ -10783,6 +11005,8 @@ while True:
       <pre><code>{
   "task_id": "dmD6IMZYnR",
   "status": "succeeded",
+  "cost": 0.66,
+  "finalCost": 0.66,
   "model": "wan3.0th",
   "task_id": "task_6O4mG7cKfFW4q0grc5cgSB8hmGffuH1p",
   "video_url": "https://media.example.com/videos/0.mp4",
@@ -10819,6 +11043,8 @@ while True:
           <tr><td><code>model</code></td><td>string</td><td>模型名称，如 <code>wan3.0-video-prime</code> / <code>wan3.0-video</code> / <code>wan3.0th</code></td></tr>
           <tr><td><code>category</code></td><td>string</td><td>类别，固定为 <code>"video"</code></td></tr>
           <tr><td><code>status</code></td><td>string</td><td>任务状态：<code>pending</code>（等待提交）/ <code>running</code>（处理中）/ <code>succeeded</code>（成功）/ <code>failed</code>（失败）</td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>video_url</code></td><td>string</td><td>生成视频的访问 URL（成功时返回，与 <code>result_url</code> 同值）</td></tr>
           <tr><td><code>result_url</code></td><td>string</td><td>生成视频的访问 URL（成功时返回；部分链接为带时效性签名，请及时下载）</td></tr>
           <tr><td><code>last_frame_url</code></td><td>string</td><td>末帧图 URL，一般可为空字符串</td></tr>
@@ -11136,12 +11362,21 @@ Authorization: Bearer YOUR_API_KEY</code></pre>
       <pre><code>{
   "task_id": "PWXbeuKA8m",
   "status": "succeeded",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "model": "smart-clip-realman",
   "video_url": "https://...mp4",
   "result_url": "https://...mp4",
   "duration": 15.12,
   "finished_at": 1762556000000
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
       <p>失败时返回 <code>status: "failed"</code> 与 <code>error</code> / <code>error_msg</code> 字段。建议每 5～10 秒轮询一次。</p>
 
       <h2>五、素材与媒体要求</h2>
@@ -11251,12 +11486,21 @@ Authorization: Bearer YOUR_API_KEY</code></pre>
       <pre><code>{
   "task_id": "Yh06XRRt5f",
   "status": "succeeded",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "model": "lipsync-xiaojiayu-1.0",
   "video_url": "https://...mp4",
   "result_url": "https://...mp4",
   "duration": 2,
   "finished_at": 1794123900000
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
       <p>失败时返回 <code>status: "failed"</code> 与 <code>error</code> / <code>error_msg</code> 字段。对口型任务处理通常需要 1～5 分钟，建议每 10～15 秒轮询一次（平台侧轮询上限 120 分钟）。</p>
 
       <h2>四、素材与媒体要求</h2>
@@ -11352,12 +11596,21 @@ Authorization: Bearer YOUR_API_KEY</code></pre>
       <pre><code>{
   "task_id": "Xy78AbCd9e",
   "status": "succeeded",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "model": "image-human",
   "video_url": "https://...mp4",
   "result_url": "https://...mp4",
   "duration": 2,
   "finished_at": 1794124200000
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
       <p>失败时返回 <code>status: "failed"</code> 与 <code>error</code> / <code>error_msg</code> 字段。数字人生成通常需要 1～10 分钟，建议每 10～15 秒轮询一次（平台侧轮询上限 120 分钟）。</p>
 
       <h2>四、素材与媒体要求</h2>
@@ -11597,6 +11850,8 @@ while True:
   "model": "happywan-prime",
   "category": "video",
   "status": "succeeded",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "result_url": "https://media.example.com/output.mp4",
   "result_type": "video",
   "duration": 6,
@@ -11604,6 +11859,13 @@ while True:
   "created_at": 1791123456000,
   "finished_at": 1791123650000
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
       <h2>十、注意事项</h2>
       <ol>
@@ -11730,6 +11992,8 @@ Authorization: Bearer {你的API密钥}</code></pre>
         <tbody>
           <tr><td><code>task_id</code></td><td>string</td><td>任务 ID，用于轮询</td></tr>
           <tr><td><code>status</code></td><td>string</td><td>任务状态：提交后初始为 <code>pending</code>，受理后变为 <code>running</code></td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>model</code></td><td>string</td><td>模型名称</td></tr>
           <tr><td><code>category</code></td><td>string</td><td>分类：<code>video</code></td></tr>
           <tr><td><code>log_id</code></td><td>integer</td><td>平台调用日志 ID</td></tr>
@@ -11784,6 +12048,8 @@ Authorization: Bearer {你的API密钥}</code></pre>
       <pre><code>{
   "task_id": "N1irHWJoRL",
   "status": "succeeded",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "model": "MiniMax-H3-DMC",
   "task_id": "task_pSArvGaf2fcDm61TKHOUL004gsasCNyh",
   "video_url": "https://h3-gz-public-1483601991.cos.ap-guangzhou.myqcloud.com/outputs/dfcfe1e2427e83b9870dcd2404d53377026bb2666478add4d7d7e353ca2e08a3.mp4",
@@ -12027,6 +12293,8 @@ Authorization: Bearer {你的API密钥}</code></pre>
         <tbody>
           <tr><td><code>task_id</code></td><td>string</td><td>任务 ID，用于轮询</td></tr>
           <tr><td><code>status</code></td><td>string</td><td>任务状态：提交后初始为 <code>pending</code>，受理后变为 <code>running</code></td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>model</code></td><td>string</td><td>模型名称</td></tr>
           <tr><td><code>category</code></td><td>string</td><td>分类：<code>video</code></td></tr>
           <tr><td><code>log_id</code></td><td>integer</td><td>平台调用日志 ID</td></tr>
@@ -12079,6 +12347,8 @@ Authorization: Bearer {你的API密钥}</code></pre>
       <pre><code>{
   "task_id": "N1irHWJoRL",
   "status": "succeeded",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "model": "MAGI-2",
   "task_id": "task_0123456789abcdefghijklmnopqrstuv",
   "video_url": "https://media.example.com/outputs/magi2-result.mp4",
@@ -12315,12 +12585,21 @@ Authorization: Bearer 你的_API_KEY</code></pre>
       <pre><code>{
   "task_id": "u6Orvti5Qq",
   "status": "succeeded",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "model": "pixverse-video-v7-y",
   "video_url": "https://media.example.com/output.mp4",
   "result_url": "https://media.example.com/output.mp4",
   "duration": 8,
   "finished_at": 1791123650000
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
       <p>任务状态为 <code>queued</code>（排队中）/ <code>in_progress</code>（生成中）/ <code>completed</code>（已完成）/ <code>failed</code>（失败）。任务完成后直接返回成片 <code>url</code>，<code>result_url</code> 即为可播放的视频直链；该链接有效期约 24 小时，请在生成后及时下载保存。</p>
 
       <h2>五、常见校验错误（400）</h2>
@@ -12451,6 +12730,8 @@ Authorization: Bearer 你的_API_KEY</code></pre>
       <pre><code>{
   "task_id": "Vxf2r3B5CP",
   "status": "succeeded",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "model": "kling-4.5-preview",
   "router_task_id": "task_xxxxxxxx",
   "video_url": "https://media.example.com/output.mp4",
@@ -12458,6 +12739,13 @@ Authorization: Bearer 你的_API_KEY</code></pre>
   "duration": 5,
   "finished_at": 1797812220569
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
       <p>任务状态为 <code>queued</code>（排队中）/ <code>in_progress</code>（生成中）/ <code>completed</code>（已完成）/ <code>failed</code>（失败）。任务完成后直接返回成片 <code>video_url</code>，请在生成后及时下载保存。480p 样片完成后会在 <code>metadata.draft_id</code> 返回正片渲染凭证。</p>
 
       <h2>五、样片转正片实测数据（2026-12-21）</h2>
@@ -12596,11 +12884,20 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
 {
   "task_id": "aBcDeFgHiJ",
   "status": "succeeded",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "model": "muse2",
   "video_url": "https://your-host/output/muse2/muse2_xxx.mp4",
   "result_url": "https://your-host/output/muse2/muse2_xxx.mp4",
   "duration": 8,
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
       <h2>五、注意事项</h2>
       <ol>
@@ -12611,7 +12908,7 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
         <li><code>size / seed / negative_prompt / generate_audio 传入会返回 400</code></li>
         <li><strong>去重机制</strong>：60 秒内的相同请求会被自动去重，返回已存在任务的 ID</li>
         <li><strong>成片保存</strong>：任务成功后请尽快下载保存（成片链接仅保留 24 小时）</li>
-        <li><strong>计费说明</strong>：720P 按秒计费，实扣 = 生成秒数 × 输出单价 + 参考视频实测秒数 × 参考视频单价 + 加价（元/秒）× 生成秒数；参考视频只按参考视频单价计费、不加价；图片与音频不单独计费；任务失败不扣费（输出单价与参考视频单价以平台模型配置为准，默认均为 0.06 元/秒）</li>
+        <li><strong>计费说明</strong>：按最终扣费金额计费，任务失败不扣费。</li>
 
       </ol>
     `
@@ -12692,6 +12989,8 @@ Authorization: Bearer {你的API密钥}</code></pre>
         <tbody>
           <tr><td><code>task_id</code></td><td>string</td><td>任务 ID，用于轮询</td></tr>
           <tr><td><code>status</code></td><td>string</td><td>任务状态：<code>pending</code>（初始）、<code>running</code>（生成中）、<code>succeeded</code>（完成）、<code>failed</code>（失败）</td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>model</code></td><td>string</td><td>模型名称</td></tr>
           <tr><td><code>category</code></td><td>string</td><td>分类：<code>video</code></td></tr>
           <tr><td><code>poll_url</code></td><td>string</td><td>轮询地址</td></tr>
@@ -12751,6 +13050,8 @@ Authorization: Bearer {你的API密钥}</code></pre>
   "model": "aicost-video-1.5",
   "category": "video",
   "status": "succeeded",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "result_url": "https://cdn.example.com/video/output.mp4",
   "duration": 15,
   "error_msg": "",
@@ -13064,11 +13365,20 @@ while True:
   "task_id": 53,
   "model": "video-crunai-human",
   "status": "succeeded",
+  "cost": 1,
+  "finalCost": 1,
   "total_shots": 5,
   "succeeded_shots": 4,
   "failed_shots": [{"index": 2, "reason": "generation_failed"}],
   "result_url": "https://cdn.example.com/video-crunai-human/53_merged.mp4"
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
       <h3>失败响应</h3>
       <pre><code>{
@@ -13307,6 +13617,8 @@ curl "https://{{BASE_HOST}}/v1/video-crunai-human/generate/53" \
   "model": "suno-v6",
   "category": "music",
   "status": "succeeded",
+  "cost": 0.23,
+  "finalCost": 0.23,
   "result_url": "https://cdn.aicost.ai/audio/xxx.mp3",
   "result_type": "audio",
   "duration": 240,
@@ -13321,6 +13633,8 @@ curl "https://{{BASE_HOST}}/v1/video-crunai-human/generate/53" \
           <tr><td><code>result_type</code></td><td>string</td><td>结果类型，固定为 <code>"audio"</code></td></tr>
           <tr><td><code>duration</code></td><td>number</td><td>音频实际时长（秒）</td></tr>
 
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
         </tbody>
       </table>
 
@@ -13595,6 +13909,8 @@ submitSunoV6(
   "model": "doubao-tts-2.0",
   "category": "audio",
   "status": "succeeded",
+  "cost": 0.05,
+  "finalCost": 0.05,
   "result_url": "https://cdn.example.com/output.mp3",
   "result_type": "audio",
   "duration": 5,
@@ -13611,6 +13927,8 @@ submitSunoV6(
           <tr><td><code>result_type</code></td><td>string</td><td>结果类型，固定为 <code>"audio"</code></td></tr>
           <tr><td><code>duration</code></td><td>number</td><td>音频实际时长（秒）</td></tr>
 
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
         </tbody>
       </table>
 
@@ -13877,6 +14195,8 @@ submitDoubaoTts(
   "model": "video-audio",
   "category": "video",
   "status": "succeeded",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "result_url": "https://xxx.myqcloud.com/output/audio_copy.mp4",
   "result_type": "video",
   "duration": 54,
@@ -13907,6 +14227,8 @@ submitDoubaoTts(
           <tr><td><code>task_id</code></td><td>平台任务 ID</td></tr>
           <tr><td><code>task_id</code></td><td>平台任务 ID</td></tr>
           <tr><td><code>status</code></td><td>任务状态：<code>pending</code> → <code>running</code> → <code>succeeded</code> / <code>failed</code></td></tr>
+          <tr><td><code>cost</code></td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致</td></tr>
+          <tr><td><code>finalCost</code></td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致</td></tr>
 
           <tr><td><code>duration</code></td><td>任务处理耗时（秒）</td></tr>
           <tr><td><code>result_url</code></td><td>生成的视频公网地址（成功时返回）</td></tr>
@@ -14121,6 +14443,8 @@ Authorization: Bearer $USER_API_KEY
   "task_id": 123,
   "model": "r-watermark",
   "status": "succeeded",
+  "cost": 0.2,
+  "finalCost": 0.2,
   "result_url": "https://xxx.myqcloud.com/output/video_clean.mp4",
   "duration": 19.6
 }</code></pre>
@@ -14130,6 +14454,8 @@ Authorization: Bearer $USER_API_KEY
           <tr><td><code>result_url</code></td><td>string</td><td>去字幕后的视频下载地址（24 小时内有效，请及时保存）</td></tr>
 
           <tr><td><code>duration</code></td><td>number</td><td>视频时长（秒）</td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
         </tbody>
       </table>
 
@@ -14263,12 +14589,21 @@ while True:
   "model": "vmouth-shape",
   "category": "video",
   "status": "succeeded",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "result_url": "https://xxx.myqcloud.com/output/video_result.mp4",
   "result_type": "video",
   "duration": 1200,
   "created_at": 1723360800000,
   "finished_at": 1723362000000
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
       <h2>五、cURL 示例</h2>
       <pre><code># 1) 提交任务
@@ -14472,12 +14807,21 @@ print(f"完成！视频: {result['result_url']}")</code></pre>
   "model": "img2video",
   "category": "video",
   "status": "succeeded",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "result_url": "https://example.com/output.mp4",
   "result_type": "video",
   "duration": 6,
   "created_at": 1723360800000,
   "finished_at": 1723361407000
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
       <h2>六、完整调用示例</h2>
       <pre><code># 1) 提交任务
@@ -14593,12 +14937,21 @@ curl "https://{{BASE_HOST}}/v1/generate/123" \
   "model": "baokuan",
   "category": "video",
   "status": "succeeded",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "result_url": "https://example.com/output.mp4",
   "result_type": "video",
   "duration": 6,
   "created_at": 1723360800000,
   "finished_at": 1723361407000
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
       <h2>六、完整调用示例</h2>
       <pre><code># 1) 提交任务
@@ -14681,6 +15034,8 @@ curl "https://{{BASE_HOST}}/v1/generate/123" \
         <tbody>
           <tr><td><code>task_id</code></td><td>number</td><td>平台任务 ID，用于轮询</td></tr>
           <tr><td><code>status</code></td><td>string</td><td><code>pending</code></td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>model</code></td><td>string</td><td><code>video-to-depth</code></td></tr>
           <tr><td><code>category</code></td><td>string</td><td><code>video</code></td></tr>
           <tr><td><code>poll_url</code></td><td>string</td><td>轮询地址 <code>/v1/generate/:taskId</code></td></tr>
@@ -14721,6 +15076,8 @@ curl "https://{{BASE_HOST}}/v1/generate/123" \
   "model": "video-to-depth",
   "category": "video",
   "status": "succeeded",
+  "cost": 0.18,
+  "finalCost": 0.18,
   "video_url": "https://media.example.com/video-depth/result.mp4",
   "result_url": "https://media.example.com/video-depth/result.mp4",
   "result_type": "video",
@@ -14861,6 +15218,8 @@ if __name__ == "__main__":
         <tbody>
           <tr><td><code>task_id</code></td><td>number</td><td>平台任务 ID，用于轮询</td></tr>
           <tr><td><code>status</code></td><td>string</td><td><code>pending</code></td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>model</code></td><td>string</td><td><code>video-greenscreen-matte</code></td></tr>
           <tr><td><code>category</code></td><td>string</td><td><code>video</code></td></tr>
           <tr><td><code>poll_url</code></td><td>string</td><td>轮询地址 <code>/v1/generate/:taskId</code></td></tr>
@@ -14904,6 +15263,8 @@ if __name__ == "__main__":
   "model": "video-greenscreen-matte",
   "category": "video",
   "status": "succeeded",
+  "cost": 0.21,
+  "finalCost": 0.21,
   "video_url": "https://media.example.com/matted_output.mov",
   "result_url": "https://media.example.com/matted_output.mov",
   "result_type": "video",
@@ -15051,6 +15412,8 @@ if __name__ == "__main__":
         <tbody>
           <tr><td><code>task_id</code></td><td>number</td><td>平台任务 ID，用于轮询</td></tr>
           <tr><td><code>status</code></td><td>string</td><td><code>pending</code></td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>model</code></td><td>string</td><td><code>video-portrait-matte</code></td></tr>
           <tr><td><code>category</code></td><td>string</td><td><code>video</code></td></tr>
           <tr><td><code>poll_url</code></td><td>string</td><td>轮询地址 <code>/v1/generate/:taskId</code></td></tr>
@@ -15094,6 +15457,8 @@ if __name__ == "__main__":
   "model": "video-portrait-matte",
   "category": "video",
   "status": "succeeded",
+  "cost": 0.21,
+  "finalCost": 0.21,
   "video_url": "https://media.example.com/matted_output.mov",
   "result_url": "https://media.example.com/matted_output.mov",
   "result_type": "video",
@@ -15255,12 +15620,21 @@ if __name__ == "__main__":
   "model": "image-cutout",
   "category": "image",
   "status": "succeeded",
+  "cost": 0.1,
+  "finalCost": 0.1,
   "result_url": "https://rh-images-xxx.myqcloud.com/output/cutout.png",
   "result_type": "image",
   "duration": 15,
   "created_at": 1723360800000,
   "finished_at": 1723361407000
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
       <h2>五、完整调用示例</h2>
       <pre><code># 1) 提交任务（PNG透明背景）
@@ -15431,6 +15805,8 @@ if __name__ == "__main__":
       <pre><code>{
   "task_id": 123,
   "status": "succeeded",
+  "cost": 0.03,
+  "finalCost": 0.03,
   "model": "short-video-download",
   "category": "video",
   "result_url": "https://example.com/video.mp4",
@@ -15458,6 +15834,8 @@ if __name__ == "__main__":
         <tbody>
           <tr><td><code>task_id</code></td><td>integer</td><td>任务 ID</td></tr>
           <tr><td><code>status</code></td><td>string</td><td>任务状态，固定为 <code>succeeded</code>（同步接口）</td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
           <tr><td><code>model</code></td><td>string</td><td>模型名称，固定为 <code>short-video-download</code></td></tr>
           <tr><td><code>result_url</code></td><td>string</td><td>无水印视频/图片直链（成功时有值）</td></tr>
           <tr><td><code>result_type</code></td><td>string</td><td>输出类型：<code>video</code>（视频）或 <code>image</code>（图集）</td></tr>
@@ -15739,6 +16117,8 @@ def ai_remove_watermark(video_url):
       <pre><code>{
   "task_id": "a1b2c3d4e5",
   "status": "succeeded",
+  "cost": 0.03,
+  "finalCost": 0.03,
   "model": "audio-ocr",
   "category": "tool",
   "content": "识别到的文本内容……",
@@ -15756,6 +16136,8 @@ def ai_remove_watermark(video_url):
           <tr><td><code>now_time</code></td><td>string</td><td>转写时间</td></tr>
           
 
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
         </tbody>
       </table>
 
@@ -15882,12 +16264,21 @@ if __name__ == '__main__':
   "model": "role-reversal",
   "category": "video",
   "status": "succeeded",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "result_url": "https://rh-images-xxx.myqcloud.com/output/video.mp4",
   "result_type": "mp4",
   "duration": 1299,
   "created_at": 1788595625061,
   "finished_at": 1788596929788
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
       <h2>五、完整调用示例</h2>
       <pre><code># 1) 提交任务
@@ -16099,12 +16490,21 @@ if __name__ == "__main__":
   "task_id": "2089978723243216897",
   "model": "minimax-h3-v2",
   "status": "succeeded",
+  "cost": 0.5,
+  "finalCost": 0.5,
   "output": [
     {
       "url": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/xxx/output.mp4"
     }
   ]
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
       <h2>五、curl 示例</h2>
       <pre><code># 1) 提交任务（带参考图和参考音频）
@@ -16218,6 +16618,8 @@ curl "https://{{BASE_HOST}}/v1/runninghub/generate/abc123xyz" \\
       <pre><code>{
   "task_id": 12345,
   "status": "succeeded",
+  "cost": 0.05,
+  "finalCost": 0.05,
   "model": "mimo-v2.5-asr",
   "category": "asr",
   "result_url": "识别出的文字内容",
@@ -16226,6 +16628,13 @@ curl "https://{{BASE_HOST}}/v1/runninghub/generate/abc123xyz" \\
   "created_at": 1723526400000,
   "finished_at": 1723526410000
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
       <h2>四、语音合成（TTS）</h2>
       <p>将文字转换为语音，支持多种音色和风格。</p>
@@ -16269,6 +16678,8 @@ curl "https://{{BASE_HOST}}/v1/runninghub/generate/abc123xyz" \\
       <pre><code>{
   "task_id": 12346,
   "status": "succeeded",
+  "cost": 0.05,
+  "finalCost": 0.05,
   "model": "mimo-v2.5-tts",
   "category": "tts",
   "result_url": "https://{{BASE_HOST}}/output/mimo/xxx.wav",
@@ -16576,6 +16987,13 @@ submitAsrTask('audio.wav').then(pollTask).catch(console.error);</code></pre>
   "totalRecharge": 500.00,
   "totalDeduct": 399.50
 }</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+        </tbody>
+      </table>
 
       <h3>响应字段说明</h3>
       <table>
@@ -16732,12 +17150,16 @@ stats = get_user_stats('user@example.com', 'sk-xxxxxxxxxxxx')</code></pre>
           <tr><td><code>data.model</code></td><td>string</td><td>实际使用的文本对话模型</td></tr>
           <tr><td><code>data.elapsed_ms</code></td><td>integer</td><td>总耗时（毫秒）</td></tr>
           <tr><td><code>data.usage</code></td><td>array</td><td>3 次平台模型调用的 token 用量明细（prompt_tokens / completion_tokens / total_tokens）</td></tr>
+          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
         </tbody>
       </table>
 
       <h2>响应示例</h2>
       <pre><code>{
   "success": true,
+  "cost": 0.15,
+  "finalCost": 0.15,
   "data": {
     "product": {
       "brand": "韩束",
