@@ -280,18 +280,36 @@ var STORYBOARD_STYLE_OPTS = [
         f('system', '系统提示词', 'textarea', { placeholder: '你是一个有帮助的助手' }),
         f('prompt', '用户消息', 'textarea', { required: true, placeholder: '你好，请介绍一下你自己' }),
         f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'deepseek-v4-pro' }),
+        f('web_search', '联网搜索', 'switch', { default: false, desc: '开启后自动携带 deepseek_web_search / deepseek_read_url 联网工具（请求自动走 DeepSeek 官方渠道 official）' }),
         f('thinking', '思考模式', 'switch', { default: false, desc: '开启后返回 reasoning_content 思考内容' }),
-        f('reasoning_effort', '推理强度', 'select', { options: ['', 'low', 'medium', 'high'], default: 'medium' }),
-        f('max_tokens', '最大输出 tokens', 'number', { default: 8192, min: 1, max: 200000 }),
+        f('reasoning_effort', '推理强度', 'select', { options: ['', 'low', 'medium', 'high', 'max'], default: 'medium' }),
+        f('max_tokens', '最大输出 tokens', 'number', { default: 8192, min: 1, max: 393216, desc: '最大生成 token 数，范围 1～393216（384K）；思考模式下 reasoning_effort=max 默认 128K' }),
         f('temperature', 'temperature', 'number', { default: 1, min: 0, max: 2, step: 0.1 }),
         f('top_p', 'top_p', 'number', { default: 1, min: 0, max: 1, step: 0.05 }),
         f('stream', '流式输出', 'switch', { default: false })
       ],
+      fieldOnChange: function (cfg, key, newValue) {
+        if (key === 'reasoning_effort') {
+          var v0 = state.values;
+          if (newValue === 'max') {
+            if (!v0.max_tokens || Number(v0.max_tokens) === 8192) v0.max_tokens = 131072;
+          } else if (Number(v0.max_tokens) === 131072) {
+            v0.max_tokens = 8192;
+          }
+          renderFields();
+        }
+      },
       build: function (v) {
         var msgs = [];
         if (v.system) msgs.push({ role: 'system', content: v.system });
         msgs.push({ role: 'user', content: v.prompt });
         var body = { model: v.model, messages: msgs, stream: !!v.stream };
+        if (v.web_search) {
+          body.tools = [
+            { type: 'deepseek_web_search' },
+            { type: 'deepseek_read_url' }
+          ];
+        }
         if (v.thinking) body.thinking = { type: 'enabled' };
         if (v.reasoning_effort) body.reasoning_effort = v.reasoning_effort;
         if (v.max_tokens) body.max_tokens = Number(v.max_tokens);
@@ -383,10 +401,10 @@ var STORYBOARD_STYLE_OPTS = [
           if (!v.thinking) body.thinking_budget = 0;
           else if (v.thinking_budget !== '' && v.thinking_budget != null) body.thinking_budget = Number(v.thinking_budget);
         }
-        var isNewClaude = /^claude-(opus-5-6|fable-5-2|sonnet-5-6)$/.test(String(v.model || ''));
-        if (v.max_tokens) body.max_tokens = Math.min(Number(v.max_tokens), isNewClaude ? 128000 : Number(v.max_tokens));
-        // 新 Claude 模型（claude-opus-5-6 / claude-fable-5-2 / claude-sonnet-5-6）不支持 temperature / top_p
-        if (!isNewClaude) {
+        if (v.max_tokens) body.max_tokens = Math.min(Number(v.max_tokens), /^claude-(opus-5-6|fable-5-2|sonnet-5-6)$/.test(String(v.model || '')) ? 128000 : Number(v.max_tokens));
+        // 字节跳动AI Claude 新模型（claude-opus-5-6 / claude-fable-5-2 / claude-sonnet-5-6）不支持 temperature / top_p，传任意值上游均 400
+        var isAirandianClaude = /^claude-(opus-5-6|fable-5-2|sonnet-5-6)$/.test(String(v.model || ''));
+        if (!isAirandianClaude) {
           if (v.temperature !== '' && v.temperature != null) body.temperature = Number(v.temperature);
           if (v.top_p !== '' && v.top_p != null) body.top_p = Number(v.top_p);
         }
