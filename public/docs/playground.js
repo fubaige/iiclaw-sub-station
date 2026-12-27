@@ -276,6 +276,7 @@ var STORYBOARD_STYLE_OPTS = [
     'deepseek-chat': {
       method: 'POST', path: '/v1/chat/completions', kind: 'chat', model: 'deepseek-v4-pro',
       modelOpts: ['deepseek-v4-pro', 'deepseek-flash'],
+      healthModels: ['deepseek-v4-pro', 'deepseek-flash'],
       fields: [
         f('system', '系统提示词', 'textarea', { placeholder: '你是一个有帮助的助手' }),
         f('prompt', '用户消息', 'textarea', { required: true, placeholder: '你好，请介绍一下你自己' }),

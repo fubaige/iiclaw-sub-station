@@ -321,6 +321,11 @@
       display: none;
       white-space: nowrap;
     }
+    .mh-block + .mh-block {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-color);
+    }
 
     h1 { font-size: 28px; font-weight: 800; color: var(--text-main); margin-bottom: 14px; line-height: 1.3; }
     h2 { font-size: 21px; font-weight: 700; color: var(--text-main); margin: 36px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border-color); }
@@ -17442,14 +17447,24 @@ function mhBarTip(state, time, i, total) {
     `${seq}${MH_STATE_LABEL[state] || state}<br>时间：${mhFormatTime(time)}`;
 }
 
+function mhGetDocModels(pgDoc) {
+  const out = [];
+  const add = (m) => { m = String(m || '').trim(); if (m && !out.includes(m)) out.push(m); };
+  if (pgDoc && Array.isArray(pgDoc.healthModels)) pgDoc.healthModels.forEach(add);
+  if (pgDoc) add(pgDoc.model);
+  return out;
+}
+
 async function loadModelHealth(docId) {
   const card = document.getElementById('modelHealthCard');
   if (!card) return;
   // 仅模型接口页面（playground 已知文档）展示健康状态
   const pgDoc = (window.PG_DOCS && window.PG_DOCS[docId]) || null;
-  if (!pgDoc) { card.classList.remove('visible'); card.dataset.model = ''; return; }
+  if (!pgDoc) { card.classList.remove('visible'); card.dataset.model = ''; card.dataset.models = ''; return; }
+  const models = mhGetDocModels(pgDoc);
   card.classList.add('visible');
   card.dataset.model = pgDoc.model || '';
+  card.dataset.models = models.join(',');
   card.innerHTML = '<div class="mh-loading">模型健康状态加载中…</div>';
 
   let data;
@@ -17462,49 +17477,69 @@ async function loadModelHealth(docId) {
     return;
   }
   // 用户可能在加载期间切换了文档页
-  if (card.dataset.model !== (pgDoc.model || '') || !document.getElementById('modelHealthCard')) return;
+  if (card.dataset.models !== models.join(',') || !document.getElementById('modelHealthCard')) return;
 
-  renderModelHealth(card, pgDoc.model, data);
+  renderModelHealth(card, models, data);
 }
 
-function renderModelHealth(card, model, data) {
-  const m = data && data.models && (data.models[model] || data.models[String(model).toLowerCase()]);
-  if (!m || !m.total) {
+function renderModelHealth(card, models, data) {
+  if (!Array.isArray(models)) models = [models];
+  const list = models.map(model => ({
+    model,
+    m: data && data.models && (data.models[model] || data.models[String(model).toLowerCase()]),
+  }));
+  if (!list.some(x => x.m && x.m.total)) {
     card.innerHTML = '<div class="mh-empty">该模型暂无调用记录，暂无法评估健康状态</div>';
     return;
   }
-  const rate = m.successRate;
-  const rateHtml = rate == null ? '—' : rate.toFixed(1) + '%';
-  const dot = mhRateClass(rate);
-  const lastOk = m.lastSuccessAt ? mhFormatTime(m.lastSuccessAt) : '—';
-  const bars = (m.bars || []).map((st, i) =>
-    `<span class="mh-bar ${st}" data-st="${st}" data-i="${i}"></span>`
-  ).join('');
-  const total = m.bars.length;
-
-  card.innerHTML = `
-    <div class="mh-top">
-      <span class="mh-dot ${dot}"></span>
-      <span class="mh-name">${escapeHtml(model)}</span>
-      <div class="mh-stats">
-        <span class="mh-stat">成功率：<b>${rateHtml}</b></span>
-        <span class="mh-stat">不计入健康：<b class="mh-excluded">${m.excluded}</b></span>
-        <span class="mh-stat">平均耗时：<b>${mhFormatDuration(m.avgDuration)}</b></span>
-        <span class="mh-stat">最近成功：<b>${lastOk}</b></span>
+  const blocks = list.map(({ model, m }) => {
+    if (!m || !m.total) {
+      return `<div class="mh-block" data-mh-model="${escapeHtml(model)}">
+        <div class="mh-top">
+          <span class="mh-dot"></span>
+          <span class="mh-name">${escapeHtml(model)}</span>
+          <div class="mh-stats"><span class="mh-stat">暂无调用记录</span></div>
+        </div>
+      </div>`;
+    }
+    const rate = m.successRate;
+    const rateHtml = rate == null ? '—' : rate.toFixed(1) + '%';
+    const dot = mhRateClass(rate);
+    const lastOk = m.lastSuccessAt ? mhFormatTime(m.lastSuccessAt) : '—';
+    const bars = (m.bars || []).map((st, i) =>
+      `<span class="mh-bar ${st}" data-st="${st}" data-i="${i}"></span>`
+    ).join('');
+    return `<div class="mh-block" data-mh-model="${escapeHtml(model)}">
+      <div class="mh-top">
+        <span class="mh-dot ${dot}"></span>
+        <span class="mh-name">${escapeHtml(model)}</span>
+        <div class="mh-stats">
+          <span class="mh-stat">成功率：<b>${rateHtml}</b></span>
+          <span class="mh-stat">不计入健康：<b class="mh-excluded">${m.excluded}</b></span>
+          <span class="mh-stat">平均耗时：<b>${mhFormatDuration(m.avgDuration)}</b></span>
+          <span class="mh-stat">最近成功：<b>${lastOk}</b></span>
+        </div>
       </div>
-    </div>
-    <div class="mh-bars" id="mhBars">${bars}</div>
-    <div class="mh-legend">
-      <span class="l-ok"><i></i>≥90% 正常</span>
-      <span class="l-warn"><i style="background:#f59e0b"></i>70-90% 波动</span>
-      <span class="l-bad"><i style="background:#ef4444"></i>&lt;70% 异常</span>
-      <span class="l-fail"><i></i>失败（计入健康）</span>
-      <span class="l-excl"><i></i>用户侧失败（不计入健康）</span>
+      <div class="mh-bars">${bars}</div>
+      <div class="mh-legend">
+        <span class="l-ok"><i></i>≥90% 正常</span>
+        <span class="l-warn"><i style="background:#f59e0b"></i>70-90% 波动</span>
+        <span class="l-bad"><i style="background:#ef4444"></i>&lt;70% 异常</span>
+        <span class="l-fail"><i></i>失败（计入健康）</span>
+        <span class="l-excl"><i></i>用户侧失败（不计入健康）</span>
+      </div>
     </div>`;
+  }).join('');
+  card.innerHTML = blocks;
 
-  const tipHost = card.querySelector('#mhBars');
-  if (tipHost) {
+  card.querySelectorAll('.mh-block').forEach((block, idx) => {
+    const item = list[idx];
+    const m = item && item.m;
+    if (!m || !m.total) return;
+    const tipHost = block.querySelector('.mh-bars');
+    if (!tipHost) return;
     const times = Array.isArray(m.times) ? m.times : [];
+    const total = (m.bars || []).length;
     tipHost.querySelectorAll('.mh-bar').forEach(el => {
       el.addEventListener('mousemove', ev => {
         const i = Number(el.dataset.i);
@@ -17512,7 +17547,7 @@ function renderModelHealth(card, model, data) {
       });
       el.addEventListener('mouseleave', mhHideTip);
     });
-  }
+  });
 }
 
 function copyExample(i) {
@@ -17678,7 +17713,7 @@ window.addEventListener('hashchange', () => {
   if (id && DOCS[id] && id !== currentDoc) navigateTo(id);
 });
 </script>
-<script src="playground.js?v=20261227a"></script>
+<script src="playground.js?v=20261227b"></script>
 
 <script>
 /* 站点域名统一取自 .env（BASE_URL）：静态文件不硬编码域名，{{BASE_HOST}} 在运行时替换为当前访问域名 */
