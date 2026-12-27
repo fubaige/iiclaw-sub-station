@@ -1424,7 +1424,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
     content: `
       <h1>DeepSeek 文本对话</h1>
       <p>通过 <code>POST /v1/chat/completions</code> 调用 DeepSeek V4 系列模型，完整兼容官方 Chat Completions 能力：思考模式与推理强度、JSON 输出、Function Calling、联网搜索/阅读链接、内容安全审核、对数概率、图片与文件输入、对话前缀续写。</p>
-      <p><strong>渠道路由：</strong><code>deepseek-flash</code> 默认走 DeepSeek 云厂渠道（<code>dsflash</code> / <code>codexok</code>，不支持联网工具），请求中声明 <code>deepseek_web_search</code> 或 <code>deepseek_read_url</code> 时自动切换到 DeepSeek 官方渠道（<code>official</code>，<code>https://api.deepseek.com</code>）；<code>deepseek-v4-pro</code> 当前默认走 <code>official</code> 官方渠道（不可用时回退 dsflash 云厂渠道）。每个渠道（包括 <code>dsflash</code>）的 Base URL / API Key 均可在「DeepSeek 价格」页对应渠道的「接口配置」中单独填写，<code>dsflash</code> 留空时回退沿用「DeepSeek 接口」页配置。两个模型的价格均沿用下方分时段价格表对应列。</p>
+      <p><strong>渠道路由：</strong><code>deepseek-flash</code> 默认走 DeepSeek 云厂渠道（<code>dsflash</code> / <code>codexok</code>，不支持联网工具），请求中声明 <code>deepseek_web_search</code> 或 <code>deepseek_read_url</code> 时自动切换到 DeepSeek 官方渠道（<code>official</code>，<code>https://api.deepseek.com</code>）；<code>deepseek-v4-pro</code> 当前默认走 <code>official</code> 官方渠道（不可用时回退 dsflash 云厂渠道）。每个渠道（包括 <code>dsflash</code>）的 Base URL / API Key 均可在「DeepSeek 价格」页对应渠道的「接口配置」中单独填写，<code>dsflash</code> 留空时回退沿用「DeepSeek 接口」页配置。扣费方面：<code>dsflash</code>（上游模型 <code>deepseek-v4.1-flash-1214</code> / <code>deepseek-v4-pro-0813</code>）、<code>codexok</code> 等渠道使用各自渠道卡片中的独立扣费配置；只有 <code>official</code> 渠道沿用下方「DeepSeek 官方扣费配置」分时段价格表对应列。</p>
       <blockquote>
         <p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p>
         <p><strong>端点:</strong><code>POST https://{{BASE_HOST}}/v1/chat/completions</code>（同步返回 / <code>stream: true</code> 流式输出）</p>
