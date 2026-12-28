@@ -269,8 +269,8 @@ app.get('/api/notifications', async (req, res) => {
             list = JSON.parse(raw || '[]');
         } catch (_) { list = []; }
         if (!Array.isArray(list)) list = [];
-        // 用户控制台只接收「分站用户」通知，分站管理员通知不会展示给普通用户
-        list = list.filter(n => n && n.target !== 'admin');
+        // 用户控制台只接收「分站用户」通知，分站管理员 / 主站用户通知不会展示给普通用户
+        list = list.filter(n => n && (n.target || 'user') === 'user');
         const latest = list[0] || null;
         const version = String((latest ? `${latest.id}:${latest.createdAt}` : ''));
         res.setHeader('Cache-Control', 'no-store');
