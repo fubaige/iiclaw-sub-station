@@ -181,7 +181,8 @@ var STORYBOARD_STYLE_OPTS = [
       // 2026-12-28：Claude 系列并入本面板（文档「文本对话（四）Claude 系列」），Gemini 能力说明并入本文档第三章
       modelOpts: ['gpt-6.3-astra-max', 'gemini-3.8-flash-max', 'gemini-4-argon-max', 'gemini-4-carbon-max', 'gemini-4-hydrogen-max',
         'claude-opus-5-6', 'claude-fable-5-2', 'claude-sonnet-5-6',
-        'claude-opus-5-5-high', 'claude-opus-5-5-max', 'claude-fable-5-2-max', 'claude-fable-5-2-high'],
+        'claude-opus-5-5-high', 'claude-opus-5-5-max', 'claude-fable-5-2-max', 'claude-fable-5-2-high',
+        'gemini-4-neon', 'gemini-helium'],
       fields: [
         f('system', '系统提示词', 'textarea', { placeholder: '你是一个有用的AI助手。', desc: '可选，作为 system 角色消息前置' }),
         f('prompt', '用户消息', 'textarea', { required: true, placeholder: '请用三句话介绍你自己。', desc: '必填，用户角色消息内容' }),
@@ -376,7 +377,8 @@ var STORYBOARD_STYLE_OPTS = [
       ],
       build: function (v) {
         var isClaude = /^claude-/.test(String(v.model || ''));
-        if (isClaude && (((v.videos || []).length) || ((v.audios || []).length))) {
+        var isAirandianGem = /^(gemini-4-neon|gemini-helium)$/.test(String(v.model || ''));
+        if ((isClaude || isAirandianGem) && (((v.videos || []).length) || ((v.audios || []).length))) {
           throw new Error('Claude 模型仅支持图片输入，请切换到 Gemini 模型使用视频 / 音频');
         }
         var msgs = [];

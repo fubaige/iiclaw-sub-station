@@ -565,6 +565,12 @@ const DOCS = {
           <div class="card-desc">Kimi K3：kimi-k3.2-flash / kimi-k3.1-pro · 支持图片输入 · Function Calling · 结构化输出 · 流式 · 上下文缓存 · 超长上下文</div>
           <div class="card-arrow">→</div>
         </div>
+        <div class="card" onclick="navigateTo('neon-helium-chat')">
+          <div class="card-icon">💠</div>
+          <div class="card-title">Gemini 4 Neon / Helium</div>
+          <div class="card-desc">Google Gemini 4 Neon / Gemini Helium · 支持多模态与深度推理 · 图片输入 · Function Calling · 结构化输出 · 流式 · 上下文缓存</div>
+          <div class="card-arrow">→</div>
+        </div>
         <div class="card" onclick="navigateTo('router-api-img')">
           <div class="card-icon">🎨</div>
           <div class="card-title">图像生成</div>
@@ -874,6 +880,8 @@ const DOCS = {
           <tr><td><code>gemini-4-carbon-max</code></td><td>Gemini 4 Carbon Max（支持图片 / 视频 / 音频输入，详见「三、Gemini 系列能力说明」）</td></tr>
           <!-- ★ 2026-11-23 新增：豆包模型 -->
           <tr><td><code>doubao-seed-2-1-lite-260915</code></td><td>Doubao Seed 2.1 Lite（支持图片 / 视频 / 音频输入，详见「文本对话（五）」）</td></tr>
+          <tr><td><code>gemini-4-neon</code></td><td>Google Gemini 4 Neon（字节跳动AI / airandian 上游；支持图片输入，详见「文本对话（九）」）</td></tr>
+          <tr><td><code>gemini-helium</code></td><td>Google Gemini Helium（字节跳动AI / airandian 上游；支持图片输入，详见「文本对话（九）」）</td></tr>
         </tbody>
       </table>
 
@@ -1890,6 +1898,137 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
           <tr><td>400</td><td>model_error</td><td>模型名称不在支持列表</td></tr>
           <tr><td>400</td><td>invalid_request_error</td><td>参数不合法（如 <code>max_tokens</code> 超上限、<code>response_format</code> 缺少 schema 等）</td></tr>
           <tr><td>400</td><td>param_error</td><td>传入视频 / 音频内容块（Kimi 仅支持文本 / 图片）</td></tr>
+          <tr><td>401</td><td>auth_error</td><td>API Key 无效或缺失</td></tr>
+          <tr><td>502</td><td>upstream_error</td><td>服务连接失败或返回异常</td></tr>
+        </tbody>
+      </table>
+    `
+  },
+
+  'neon-helium-chat': {
+    title: '文本对话（九）Gemini 4 Neon / Gemini Helium',
+    content: `
+      <h1>Gemini 4 Neon / Gemini Helium 文本对话</h1>
+      <p>通过 <code>POST /v1/chat/completions</code> 调用 Google Gemini 4 Neon / Gemini Helium 模型（字节跳动AI / airandian 上游），标准 OpenAI 格式接入，支持 <strong>Function Calling、结构化输出（json_object / json_schema）、流式返回（SSE）、上下文缓存与图片输入</strong>。</p>
+      <p><strong>内容安全前置审核：</strong>本模型输入会先经过网关内容安全审核并强制拒绝违规违法请求（HTTP 400，错误码 <code>CONTENT_REJECTED</code>）。</p>
+      <blockquote>
+        <p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p>
+        <p><strong>端点：</strong><code>POST https://{{BASE_HOST}}/v1/chat/completions</code>（同步返回 / <code>stream: true</code> 流式输出）</p>
+        <p><strong>鉴权：</strong><code>Authorization: Bearer 你的_API_KEY</code></p>
+      </blockquote>
+
+      <h2>模型说明</h2>
+      <table>
+        <thead><tr><th>模型名称（请求时传）</th><th>定位</th><th>图片输入</th><th>思考 / reasoning_effort</th></tr></thead>
+        <tbody>
+          <tr><td><code>gemini-4-neon</code></td><td>Google Gemini 4 Neon：支持多模态与深度推理</td><td>支持</td><td>始终思考；上游不支持 <code>reasoning_effort</code>（传入时网关自动忽略）</td></tr>
+          <tr><td><code>gemini-helium</code></td><td>Google Gemini Helium：高速多模态推理</td><td>支持</td><td>支持 <code>reasoning_effort</code>：<code>low</code> / <code>medium</code> / <code>high</code> / <code>xhigh</code> / <code>max</code>（不支持 <code>none</code>）</td></tr>
+        </tbody>
+      </table>
+
+      <h2>能力总览</h2>
+      <table>
+        <thead><tr><th>能力</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>标准 OpenAI 格式</td><td>请求 / 响应与 OpenAI Chat Completions 完全兼容，可直接使用官方 SDK（<code>base_url</code> 指向本站 <code>/v1</code>）</td></tr>
+          <tr><td>Function Calling</td><td>支持 <code>tools</code>（function 类型）、<code>tool_choice</code>（auto / none / required / 指定函数）、<code>parallel_tool_calls</code>、<code>strict</code>；支持非流式与流式增量 <code>delta.tool_calls</code>，支持 <code>role:"tool"</code> 回传结果多轮调用</td></tr>
+          <tr><td>结构化输出</td><td><code>response_format</code> 支持 <code>text</code> / <code>json_object</code> / <code>json_schema</code></td></tr>
+          <tr><td>流式返回</td><td><code>stream: true</code> 返回 SSE，<code>data: [DONE]</code> 结束；<code>stream_options.include_usage: true</code> 时最后一条 chunk 携带完整 usage</td></tr>
+          <tr><td>上下文缓存</td><td>相同长前缀（system / 历史消息）自动命中上下文缓存；响应 <code>usage.prompt_tokens_details.cached_tokens</code> 返回命中的输入 token 数</td></tr>
+          <tr><td>图片输入</td><td>支持 <code>image_url</code>（data URL 与公网 URL 均可）；<strong>不支持视频 / 音频</strong>，传入 <code>video_url</code> / 音频内容块会返回 400，请改用 <code>gpt-6.3-astra-max</code> 或 Gemini 系列</td></tr>
+          <tr><td>思考过程</td><td>两款模型均为思考模型，响应可能包含 <code>reasoning_content</code>（思考过程）；<code>usage.completion_tokens_details.reasoning_tokens</code> 返回思考 token 数</td></tr>
+        </tbody>
+      </table>
+
+      <h2>请求参数</h2>
+      <table>
+        <thead><tr><th>参数名</th><th>类型</th><th>是否必填</th><th>默认值</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td><code>gemini-4-neon</code> / <code>gemini-helium</code></td></tr>
+          <tr><td><code>messages</code></td><td>array</td><td>是</td><td>-</td><td>消息数组，角色支持 <code>system</code> / <code>developer</code> / <code>user</code> / <code>assistant</code> / <code>tool</code></td></tr>
+          <tr><td><code>stream</code></td><td>boolean</td><td>否</td><td>false</td><td>是否启用 SSE 流式输出</td></tr>
+          <tr><td><code>max_tokens</code></td><td>integer</td><td>否</td><td>-</td><td>最大输出 tokens，上限 393216</td></tr>
+          <tr><td><code>temperature</code></td><td>float</td><td>否</td><td>-</td><td>采样温度，范围 0～2</td></tr>
+          <tr><td><code>top_p</code></td><td>float</td><td>否</td><td>-</td><td>核采样概率，范围 (0,1]</td></tr>
+          <tr><td><code>tools</code></td><td>array</td><td>否</td><td>-</td><td>函数工具声明（type 仅 <code>function</code>）</td></tr>
+          <tr><td><code>tool_choice</code></td><td>string/object</td><td>否</td><td>-</td><td><code>none</code> / <code>auto</code> / <code>required</code> / <code>{"type":"function","function":{"name":"..."}}</code></td></tr>
+          <tr><td><code>response_format</code></td><td>object</td><td>否</td><td>-</td><td><code>{"type":"text"}</code> / <code>{"type":"json_object"}</code> / <code>{"type":"json_schema","json_schema":{...}}</code></td></tr>
+          <tr><td><code>reasoning_effort</code></td><td>string</td><td>否</td><td>-</td><td>仅 <code>gemini-helium</code> 支持：<code>low</code> / <code>medium</code> / <code>high</code> / <code>xhigh</code> / <code>max</code>；<code>gemini-4-neon</code> 不支持（网关自动忽略）</td></tr>
+          <tr><td><code>stream_options</code></td><td>object</td><td>否</td><td>-</td><td>可传 <code>{"include_usage": true}</code>，流式最后一条 chunk 携带 usage</td></tr>
+        </tbody>
+      </table>
+
+      <h2>请求示例</h2>
+      <pre><code>{
+  "model": "gemini-4-neon",
+  "messages": [
+    { "role": "system", "content": "你是一个简洁专业的技术助手。" },
+    { "role": "user", "content": "用三句话介绍什么是上下文缓存。" }
+  ],
+  "stream": false
+}</code></pre>
+
+      <h2>响应示例</h2>
+      <pre><code>{
+  "id": "chatcmpl-xxx",
+  "object": "chat.completion",
+  "created": 1798462757,
+  "model": "gemini-4-neon",
+  "choices": [{
+    "index": 0,
+    "message": {
+      "role": "assistant",
+      "content": "好的，这是……",
+      "reasoning_content": "Let me think..."
+    },
+    "finish_reason": "stop"
+  }],
+  "usage": {
+    "prompt_tokens": 39,
+    "completion_tokens": 64,
+    "total_tokens": 103,
+    "prompt_tokens_details": { "cached_tokens": 0 },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 39,
+    "completion_tokens_details": { "reasoning_tokens": 64 }
+  },
+  "finalCost": 0.002992
+}</code></pre>
+
+      <h2>响应字段说明</h2>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>usage.prompt_tokens</code></td><td>integer</td><td>输入 token 数</td></tr>
+          <tr><td><code>usage.completion_tokens</code></td><td>integer</td><td>输出 token 数</td></tr>
+          <tr><td><code>usage.total_tokens</code></td><td>integer</td><td>总 token 数</td></tr>
+          <tr><td><code>usage.prompt_tokens_details.cached_tokens</code></td><td>integer</td><td>上下文缓存命中的输入 token 数</td></tr>
+          <tr><td><code>usage.prompt_cache_hit_tokens</code> / <code>prompt_cache_miss_tokens</code></td><td>integer</td><td>缓存命中 / 未命中的输入 token 数</td></tr>
+          <tr><td><code>usage.completion_tokens_details.reasoning_tokens</code></td><td>integer</td><td>思考过程消耗的 token 数</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次请求最终结算扣费金额（元）；与 <code>total_cost</code> / <code>x_costs.total_cost</code> 数值一致，流式响应在最后一个携带 <code>usage</code> 的 chunk 中返回</td></tr>
+        </tbody>
+      </table>
+
+      <h2>图片输入</h2>
+      <pre><code>{
+  "model": "gemini-helium",
+  "messages": [{
+    "role": "user",
+    "content": [
+      { "type": "text", "text": "这张图里是什么？" },
+      { "type": "image_url", "image_url": { "url": "https://example.com/a.png" } }
+    ]
+  }]
+}</code></pre>
+      <p>💡 图片支持 data URL（<code>data:image/png;base64,...</code>）与公网 URL。视频 / 音频输入请使用 <code>gpt-6.3-astra-max</code> 或 Gemini 系列。</p>
+
+      <h2>错误响应</h2>
+      <table>
+        <thead><tr><th>HTTP 状态码</th><th>error.type</th><th>触发条件</th></tr></thead>
+        <tbody>
+          <tr><td>400</td><td>model_error</td><td>模型名称不在支持列表</td></tr>
+          <tr><td>400</td><td>invalid_request_error</td><td>参数不合法（如 <code>max_tokens</code> 超上限、<code>response_format</code> 缺少 schema 等）</td></tr>
+          <tr><td>400</td><td>param_error</td><td>传入视频 / 音频内容块（Gemini 4 Neon / Helium 仅支持文本 / 图片）</td></tr>
           <tr><td>401</td><td>auth_error</td><td>API Key 无效或缺失</td></tr>
           <tr><td>502</td><td>upstream_error</td><td>服务连接失败或返回异常</td></tr>
         </tbody>
@@ -17674,7 +17813,8 @@ const SIDEBAR_STRUCTURE = [
     { id: 'doubao-seed-chat', label: '豆包 Seed 2.1 Lite' },
     //{ id: 'gm-gemini-chat', label: 'GM Gemini 系列' },
     { id: 'glm-chat', label: '智谱glm-5.3/5.4' },
-    { id: 'kimi-chat', label: 'Kimi K3 系列' }
+    { id: 'kimi-chat', label: 'Kimi K3 系列' },
+    { id: 'neon-helium-chat', label: 'Gemini 4 Neon / Helium' }
   ]},
   { title: '文本向量', items: [
     { id: 'dashscope-embedding', label: '文本向量 Embeddings' }
@@ -18518,7 +18658,7 @@ window.addEventListener('hashchange', () => {
   if (id && DOCS[id] && id !== currentDoc) navigateTo(id);
 });
 </script>
-<script src="playground.js?v=20261228f"></script>
+<script src="playground.js?v=20261228g"></script>
 
 <script>
 /* 站点域名统一取自 .env（BASE_URL）：静态文件不硬编码域名，{{BASE_HOST}} 在运行时替换为当前访问域名 */
