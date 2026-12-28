@@ -59,6 +59,59 @@ function bearer(req) {
     return auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : '';
 }
 
+function isChatCompletionsPath(url) {
+    const pathname = String(url || '').split('?')[0].replace(/\/+$/, '');
+    return pathname === '/v1/chat/completions';
+}
+
+// 分站加价：与 db.applyStationUsage 完全一致（按本地 fixedCost 计算）
+function calcStationAddon(pricing, pTok, cTok, duration, userRecord) {
+    try {
+        if (!pricing) return 0;
+        if (userRecord && Number(userRecord.pricingExempt || 0) === 1) return 0;
+        const fixed = Number(pricing.fixedCost || 0);
+        if (!(fixed > 0)) return 0;
+        const type = String(pricing.pricingType || '').toLowerCase();
+        let addon = 0;
+        if (type === 'token' || type === 'per_token') {
+            addon = ((pricing.isInputTokenPriced ? pTok : cTok) * fixed) / 1000000;
+        } else if (type === 'second' || type === 'per_second') {
+            addon = Number(duration || 0) * fixed;
+        } else if (type === 'minute' || type === 'per_minute') {
+            addon = Math.ceil(Number(duration || 0) / 60) * fixed;
+        } else if (type === 'hour' || type === 'per_hour') {
+            addon = (Number(duration || 0) / 3600) * fixed;
+        } else {
+            addon = fixed;
+        }
+        return Number(Math.max(0, addon).toFixed(8));
+    } catch (_) {
+        return 0;
+    }
+}
+
+// 把分站加价写进响应最终结算字段（finalCost / total_cost / x_costs.total_cost / x_costs.fixed_cost）
+function applyStationAddonToResponse(obj, addon) {
+    if (!obj || typeof obj !== 'object' || !(Number(addon) > 0)) return false;
+    const a = Number(addon);
+    const base = obj.finalCost != null ? Number(obj.finalCost)
+        : (obj.total_cost != null ? Number(obj.total_cost)
+            : (obj.x_costs && obj.x_costs.total_cost != null ? Number(obj.x_costs.total_cost) : NaN));
+    if (!Number.isFinite(base)) return false;
+    const localCost = Number((base + a).toFixed(8));
+    obj.finalCost = localCost;
+    if (obj.total_cost != null) obj.total_cost = localCost;
+    if (obj.x_costs && typeof obj.x_costs === 'object') {
+        if (obj.x_costs.total_cost != null) obj.x_costs.total_cost = localCost;
+        if (obj.x_costs.fixed_cost != null) {
+            obj.x_costs.fixed_cost = Number((Number(obj.x_costs.fixed_cost || 0) + a).toFixed(8));
+        }
+        obj.x_costs.station_addon = a;
+    }
+    obj.station_addon = a;
+    return true;
+}
+
 module.exports = function createStationProxy() {
     const router = express.Router();
     const inFlight = new Map();
@@ -325,7 +378,24 @@ module.exports = function createStationProxy() {
         const outHeaders = Object.assign({}, proxyRes.headers);
         delete outHeaders.connection;
         delete outHeaders['keep-alive'];
-        if (!res.headersSent) res.writeHead(status, outHeaders);
+
+        // ★ 2026-12-29：分站 /v1/chat/completions 成功响应需把分站加价计入 finalCost
+        //   （finalCost = 主站结算成本 + 本地 fixedCost 加价，与本地实际扣费/账单一致）
+        const chatPath = req.method === 'POST' && isChatCompletionsPath(req.originalUrl);
+        const contentType = String(proxyRes.headers['content-type'] || '').toLowerCase();
+        const needStationAddon = chatPath && status === 200;
+        let stationPricing = null;
+        if (needStationAddon && model) {
+            try { stationPricing = await db.getModelPricing(model); } catch (_) { stationPricing = null; }
+        }
+        const computeAddon = (usage) => {
+            if (!stationPricing) return 0;
+            const u = (usage && typeof usage === 'object') ? usage : {};
+            const pTok = Math.max(0, Number(u.prompt_tokens || 0) || 0);
+            const cTok = Math.max(0, Number(u.completion_tokens || 0) || 0);
+            return calcStationAddon(stationPricing, pTok, cTok, 0, userRecord);
+        };
+
         let logClosed = false;
         proxyRes.on('error', err => {
             console.error(`[proxy] 上游响应中断 request=${requestId} model=${model || '-'}: ${err && err.message}`);
@@ -350,6 +420,72 @@ module.exports = function createStationProxy() {
                 }
             }
         });
+
+        // 非流式 JSON：缓冲后改写 finalCost 再返回
+        if (needStationAddon && /application\/json/i.test(contentType)) {
+            const chunks = [];
+            proxyRes.on('data', (c) => chunks.push(c));
+            proxyRes.on('end', () => {
+                let buf = Buffer.concat(chunks);
+                if (stationPricing) {
+                    try {
+                        const obj = JSON.parse(buf.toString('utf8'));
+                        const addon = computeAddon(obj && obj.usage);
+                        if (applyStationAddonToResponse(obj, addon)) {
+                            buf = Buffer.from(JSON.stringify(obj), 'utf8');
+                            outHeaders['content-length'] = String(buf.length);
+                            delete outHeaders['transfer-encoding'];
+                        }
+                    } catch (_) {}
+                }
+                if (!res.headersSent) res.writeHead(status, outHeaders);
+                res.end(buf);
+            });
+            return;
+        }
+
+        // 流式 SSE：逐行解析，在携带 usage 的 chunk 上把分站加价写进 finalCost
+        if (needStationAddon && /text\/event-stream/i.test(contentType)) {
+            if (!res.headersSent) res.writeHead(status, outHeaders);
+            let pending = '';
+            const processLine = (line) => {
+                const trimmed = line.trim();
+                if (!trimmed.startsWith('data:')) return line;
+                const payload = trimmed.slice(5).trim();
+                if (!payload || payload === '[DONE]') return line;
+                if (!stationPricing) return line;
+                try {
+                    const obj = JSON.parse(payload);
+                    if (!obj || typeof obj !== 'object') return line;
+                    if (!obj.usage && obj.finalCost == null && obj.total_cost == null && !obj.x_costs) return line;
+                    const addon = computeAddon(obj.usage);
+                    if (applyStationAddonToResponse(obj, addon)) {
+                        return 'data: ' + JSON.stringify(obj);
+                    }
+                } catch (_) {}
+                return line;
+            };
+            proxyRes.on('data', (chunk) => {
+                pending += chunk.toString('utf8');
+                let idx;
+                while ((idx = pending.indexOf('\n')) >= 0) {
+                    const rawLine = pending.slice(0, idx);
+                    pending = pending.slice(idx + 1);
+                    const eol = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
+                    res.write(processLine(eol) + (rawLine.endsWith('\r') ? '\r\n' : '\n'));
+                }
+            });
+            proxyRes.on('end', () => {
+                if (pending) {
+                    res.write(processLine(pending));
+                    pending = '';
+                }
+                res.end();
+            });
+            return;
+        }
+
+        if (!res.headersSent) res.writeHead(status, outHeaders);
         proxyRes.pipe(res);
     });
 
