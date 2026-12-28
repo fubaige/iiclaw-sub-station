@@ -192,34 +192,76 @@ router.get('/model-pricing', authAdmin, async (req, res) => {
         }))).map(m => {
             const alias = String(m.alias || m.model || '');
             const local = byAlias.get(alias) || {};
+            const ptype = String(m.pricingType || 'per_request');
+            const addon = Number(local.fixedCost || 0);
+            let inputPrice = Number(m.inputPrice || 0);
+            let outputPrice = Number(m.outputPrice || 0);
+            let displayPrice = Number(m.displayPrice || 0);
+            const isInputTokenPriced = !!(
+                m.isEmbedding
+                || m.category === 'embedding'
+                || m.category === 'rerank'
+                || (outputPrice === 0 && inputPrice > 0)
+            );
+            // 2026-12-28：DeepSeek 分时段/路由价格叠加分站加价（按输出 tokens）
+            let deepseekPricing = m.deepseekPricing || null;
+            let deepseekChannelPricing = m.deepseekChannelPricing || null;
+            if (ptype === 'per_token') {
+                if (isInputTokenPriced) {
+                    const finalInput = displayPrice > 0 ? displayPrice : inputPrice;
+                    inputPrice = Number((finalInput + addon).toFixed(6));
+                    displayPrice = inputPrice;
+                } else {
+                    outputPrice = Number((outputPrice + addon).toFixed(6));
+                    displayPrice = outputPrice;
+                }
+                if (addon > 0) {
+                    if (deepseekChannelPricing && Array.isArray(deepseekChannelPricing.channels)) {
+                        deepseekChannelPricing = JSON.parse(JSON.stringify(deepseekChannelPricing));
+                        for (const ch of deepseekChannelPricing.channels) {
+                            for (const tier of ['peak', 'offpeak']) {
+                                if (ch && ch[tier] && ch[tier].output != null) {
+                                    ch[tier].output = Number((Number(ch[tier].output) + addon).toFixed(6));
+                                }
+                            }
+                            if (ch && ch.addon != null) ch.addon = Number((Number(ch.addon) + addon).toFixed(6));
+                        }
+                        if (deepseekChannelPricing.currentPrice && deepseekChannelPricing.currentPrice.output != null) {
+                            deepseekChannelPricing.currentPrice.output = Number((Number(deepseekChannelPricing.currentPrice.output) + addon).toFixed(6));
+                        }
+                    }
+                    if (deepseekPricing) {
+                        deepseekPricing = JSON.parse(JSON.stringify(deepseekPricing));
+                        deepseekPricing.addon = Number((Number(deepseekPricing.addon || 0) + addon).toFixed(6));
+                    }
+                }
+            } else if (addon > 0) {
+                displayPrice = Number((displayPrice + addon).toFixed(6));
+            }
             return {
                 alias,
                 model: m.model || alias,
                 displayName: sanitizeModelName(local.displayName || m.displayName || alias),
                 category: m.category || '',
                 description: sanitizeModelDescription(m.description || ''),
-                pricingType: m.pricingType || 'per_request',
-                displayPrice: Number(m.displayPrice || 0),
+                pricingType: ptype,
+                displayPrice,
                 displayLabel: m.displayLabel || '',
-                basePrice: Number(m.displayPrice || 0),
-                inputPrice: Number(m.inputPrice || 0),
+                basePrice: displayPrice,
+                inputPrice,
                 inputCachedPrice: Number(m.inputCachedPrice || 0),
                 inputCacheWritePrice: Number(m.inputCacheWritePrice || 0),
-                outputPrice: Number(m.outputPrice || 0),
+                outputPrice,
                 prepaidCost: Number(m.prepaidCost || 0),
-                fixedCost: Number(local.fixedCost || 0),
+                fixedCost: addon,
                 resolutionPricing: m.resolutionPricing || null,
                 tierPricing: m.tierPricing || null,
                 seedreamPricing: m.seedreamPricing || null,
-                deepseekPricing: m.deepseekPricing || null,
+                deepseekPricing,
+                deepseekChannelPricing,
                 note: m.note || '',
                 isEmbedding: !!(m.isEmbedding || m.category === 'embedding'),
-                isInputTokenPriced: !!(
-                    m.isEmbedding
-                    || m.category === 'embedding'
-                    || m.category === 'rerank'
-                    || (Number(m.outputPrice || 0) === 0 && Number(m.inputPrice || 0) > 0)
-                ),
+                isInputTokenPriced,
             };
         });
 

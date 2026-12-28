@@ -15,6 +15,7 @@ const {
     verifyUserPassword, saveVerificationCode, registerNewUser, getUserProfile,
     generateNewApiKey, updateUserPassword, deleteApiKey,
     saveApiKeyVerificationCode, deleteApiKeyVerificationCode, verifyApiKeyVerificationCode,
+    saveResetPasswordCode, deleteResetPasswordCode, verifyResetPasswordCode, resetUserPassword,
     createOrder, getOrder, completeOrder, loadConfigFromDB,
     saveBalanceAlert, getBalanceAlertByUserId, deleteBalanceAlert,
     getUserById, getUserBillingPaginated, getUserLogsPaginated, getUserDashboardStats,
@@ -66,6 +67,85 @@ router.post('/send-code', async (req, res) => {
     } catch (err) {
         console.error('[send-code] 发信失败', err);
         res.status(500).json({ error: '验证码发送失败' });
+    }
+});
+
+// ================= 找回密码（2026-12-28 新增） =================
+//   - 发送找回密码验证码：校验图形验证码 + 邮箱已注册 + SMTP 已配置；60 秒冷却
+//   - 重置密码：校验邮箱验证码（一次性、5 分钟有效、5 次错误作废）+ 新密码强度；重置后注销旧登录会话
+const resetPwdCodeCooldown = new Map();
+const RESET_PWD_CODE_COOLDOWN_MS = 60 * 1000;
+
+router.post('/forgot-password/send-code', async (req, res) => {
+    const { email: rawEmail, captchaId, captchaCode } = req.body || {};
+    const email = normalizeEmail(rawEmail);
+    if (!email) return res.status(400).json({ error: '邮箱不能为空' });
+    if (!isValidEmail(email)) return res.status(400).json({ error: '请输入有效的邮箱地址' });
+
+    if (!captchaId || !captchaCode || typeof captchaId !== 'string' || typeof captchaCode !== 'string' || !captchaStore.has(captchaId)) {
+        return res.status(400).json({ error: '请先获取图形验证码' });
+    }
+    if (captchaStore.get(captchaId) !== captchaCode.toLowerCase()) {
+        return res.status(400).json({ error: '图形验证码错误或已过期' });
+    }
+    captchaStore.delete(captchaId);
+
+    const lastSentAt = resetPwdCodeCooldown.get(email) || 0;
+    const waitMs = lastSentAt + RESET_PWD_CODE_COOLDOWN_MS - Date.now();
+    if (waitMs > 0) {
+        return res.status(429).json({ error: `发送过于频繁，请 ${Math.ceil(waitMs / 1000)} 秒后再试` });
+    }
+
+    try {
+        const existing = await getUserProfile(email);
+        if (!existing) return res.status(404).json({ error: '该邮箱尚未注册' });
+        if (Number(existing.disabled || 0) === 1) return res.status(403).json({ error: '账户已被禁用，请联系管理员' });
+
+        if (!(await isMailConfigured())) {
+            return res.status(500).json({ error: '管理员尚未配置 SMTP 邮件通道' });
+        }
+        const code = String(crypto.randomInt(100000, 1000000));
+        await saveResetPasswordCode(email, code);
+        const fromName = await loadConfigFromDB('smtp_from_name', '');
+        const subject = `${fromName ? fromName + ' ' : ''}找回密码验证码`;
+        const text = `您的找回密码验证码是：${code}。5 分钟内有效。\n如非本人操作，请忽略本邮件，并注意保护账号安全。`;
+        await sendEmail(email, subject, text, { isHtml: false });
+        const sentAt = Date.now();
+        resetPwdCodeCooldown.set(email, sentAt);
+        const cleanupTimer = setTimeout(() => {
+            if (resetPwdCodeCooldown.get(email) === sentAt) resetPwdCodeCooldown.delete(email);
+        }, RESET_PWD_CODE_COOLDOWN_MS + 1000);
+        if (cleanupTimer.unref) cleanupTimer.unref();
+        res.json({ success: true, email });
+    } catch (err) {
+        console.error('[/api/forgot-password/send-code] 发信失败', err);
+        try { await deleteResetPasswordCode(email); } catch (_) {}
+        res.status(500).json({ error: '验证码发送失败，请稍后重试' });
+    }
+});
+
+router.post('/forgot-password/reset', async (req, res) => {
+    const { email: rawEmail, code, newPassword } = req.body || {};
+    const email = normalizeEmail(rawEmail);
+    if (!isValidEmail(email)) return res.status(400).json({ error: '请输入有效的邮箱地址' });
+    if (!code || typeof code !== 'string' || !/^\d{6}$/.test(code.trim())) {
+        return res.status(400).json({ error: '请输入 6 位邮箱验证码' });
+    }
+    const pwCheck = validatePassword(newPassword);
+    if (!pwCheck.ok) return res.status(400).json({ error: pwCheck.error });
+
+    try {
+        const existing = await getUserProfile(email);
+        if (!existing) return res.status(404).json({ error: '该邮箱尚未注册' });
+        if (Number(existing.disabled || 0) === 1) return res.status(403).json({ error: '账户已被禁用，请联系管理员' });
+
+        const verified = await verifyResetPasswordCode(email, code.trim());
+        if (!verified.ok) return res.status(400).json({ error: verified.error });
+
+        await resetUserPassword(email, newPassword);
+        res.json({ success: true });
+    } catch (err) {
+        res.status(400).json({ error: err.message || '密码重置失败' });
     }
 });
 

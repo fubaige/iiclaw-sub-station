@@ -439,6 +439,62 @@ async function verifyApiKeyVerificationCode(userId, code) {
     return { ok: true };
 }
 
+// ================= 找回密码邮箱验证码（2026-12-28 新增） =================
+//   - 与注册/API Key 验证码隔离：verifications.email 使用 "resetpwd:<email>" 命名空间键
+//   - 5 分钟有效；验证通过后立即删除（一次性）；连续输错 5 次作废
+const RESET_PWD_VERIFY_PREFIX = 'resetpwd:';
+const RESET_PWD_VERIFY_TTL_MS = 5 * 60 * 1000;
+const RESET_PWD_VERIFY_MAX_ATTEMPTS = 5;
+const _resetPwdVerifyAttempts = new Map();
+
+function _resetPwdVerifyKey(email) {
+    return RESET_PWD_VERIFY_PREFIX + String(email || '').trim().toLowerCase();
+}
+
+async function saveResetPasswordCode(email, code) {
+    const key = _resetPwdVerifyKey(email);
+    const expiresAt = now() + RESET_PWD_VERIFY_TTL_MS;
+    await run(
+        `INSERT INTO verifications (email, code, expiresAt) VALUES (?, ?, ?)
+         ON CONFLICT(email) DO UPDATE SET code = excluded.code, expiresAt = excluded.expiresAt`,
+        [key, code, expiresAt]
+    );
+    _resetPwdVerifyAttempts.delete(key);
+}
+
+async function deleteResetPasswordCode(email) {
+    const key = _resetPwdVerifyKey(email);
+    _resetPwdVerifyAttempts.delete(key);
+    try { await run('DELETE FROM verifications WHERE email = ?', [key]); } catch (_) {}
+}
+
+async function verifyResetPasswordCode(email, code) {
+    const key = _resetPwdVerifyKey(email);
+    const record = await get('SELECT * FROM verifications WHERE email = ?', [key]);
+    if (!record) {
+        _resetPwdVerifyAttempts.delete(key);
+        return { ok: false, error: '验证码错误或已过期，请重新获取' };
+    }
+    if (now() > Number(record.expiresAt || 0)) {
+        await deleteResetPasswordCode(email);
+        return { ok: false, error: '验证码已过期，请重新获取' };
+    }
+    const a = Buffer.from(String(record.code));
+    const b = Buffer.from(String(code == null ? '' : code));
+    const matched = a.length === b.length && crypto.timingSafeEqual(a, b);
+    if (!matched) {
+        const attempts = (_resetPwdVerifyAttempts.get(key) || 0) + 1;
+        if (attempts >= RESET_PWD_VERIFY_MAX_ATTEMPTS) {
+            await deleteResetPasswordCode(email);
+            return { ok: false, error: '验证码错误次数过多，请重新获取' };
+        }
+        _resetPwdVerifyAttempts.set(key, attempts);
+        return { ok: false, error: '邮箱验证码错误' };
+    }
+    await deleteResetPasswordCode(email);
+    return { ok: true };
+}
+
 async function registerNewUser(email, password, code) {
     if (!isValidEmail(email)) throw new Error('邮箱格式不正确');
     const pwCheck = validatePassword(password);
@@ -838,6 +894,8 @@ async function collectStationModels(userExempt = false) {
                 resolutionPricing: ep.resolutionPricing || null,
                 tierPricing: ep.tierPricing || null,
                 seedreamPricing: ep.seedreamPricing || null,
+                deepseekPricing: ep.deepseekPricing || null,
+                deepseekChannelPricing: ep.deepseekChannelPricing || null,
                 stationAddon: 0,
             }));
     }
@@ -874,6 +932,26 @@ async function collectStationModels(userExempt = false) {
                 m.inputPrice = input;
                 m.outputPrice = Number((output + addon).toFixed(6));
                 m.displayPrice = m.outputPrice;
+            }
+            // 2026-12-28：DeepSeek 自由路由/分时段价格同步叠加分站加价（只作用于输出 tokens）
+            if (addon > 0) {
+                if (m.deepseekChannelPricing && Array.isArray(m.deepseekChannelPricing.channels)) {
+                    const dcp = m.deepseekChannelPricing;
+                    for (const ch of dcp.channels) {
+                        for (const tier of ['peak', 'offpeak']) {
+                            if (ch && ch[tier] && ch[tier].output != null) {
+                                ch[tier].output = Number((Number(ch[tier].output) + addon).toFixed(6));
+                            }
+                        }
+                        if (ch && ch.addon != null) ch.addon = Number((Number(ch.addon) + addon).toFixed(6));
+                    }
+                    if (dcp.currentPrice && dcp.currentPrice.output != null) {
+                        dcp.currentPrice.output = Number((Number(dcp.currentPrice.output) + addon).toFixed(6));
+                    }
+                }
+                if (m.deepseekPricing) {
+                    m.deepseekPricing.addon = Number((Number(m.deepseekPricing.addon || 0) + addon).toFixed(6));
+                }
             }
             // 按 tokens 计费的视频模型（火山/字节跳动）：分辨率每秒价 = tokens单价 × 每秒tokens / 1M + 分辨率加价
             // 分站加价按每百万 tokens 叠加到各分辨率每秒价中，保持真实扣费口径一致
@@ -1688,6 +1766,7 @@ module.exports = {
     loadConfigFromDB, setConfig, getConfigs,
     saveVerificationCode, registerNewUser, verifyUserPassword, updateUserPassword,
     saveApiKeyVerificationCode, deleteApiKeyVerificationCode, verifyApiKeyVerificationCode,
+    saveResetPasswordCode, deleteResetPasswordCode, verifyResetPasswordCode,
     getUserProfile, generateNewApiKey, deleteApiKey, getUserRecord, getUserById, getUserBalance,
     verifyAdminPassword, setAdminPassword,
     listUsers, getUserDetail, adjustUserBalance, setUserDisabled, resetUserPassword, setUserPricingExempt, deleteUser,

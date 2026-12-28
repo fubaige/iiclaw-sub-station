@@ -1206,6 +1206,123 @@ function closeAuthModal() {
     document.getElementById('authModal').classList.add('hidden');
 }
 
+// ================= 找回密码（2026-12-28 新增） =================
+let forgotCaptchaId = '';
+let forgotCodeTimer = null;
+
+function openForgotModal() {
+    const login = document.getElementById('authModal');
+    if (login) login.classList.add('hidden');
+    const modal = document.getElementById('forgotModal');
+    if (modal) modal.classList.remove('hidden');
+    const pwdEl = document.getElementById('forgotNewPassword');
+    if (pwdEl) pwdEl.value = '';
+    const codeEl = document.getElementById('forgotVerifyCode');
+    if (codeEl) codeEl.value = '';
+    const capEl = document.getElementById('forgotCaptchaCode');
+    if (capEl) capEl.value = '';
+    refreshForgotCaptcha();
+}
+
+function closeForgotModal() {
+    const modal = document.getElementById('forgotModal');
+    if (modal) modal.classList.add('hidden');
+}
+
+async function refreshForgotCaptcha() {
+    try {
+        const res = await fetch(`${API_BASE}/captcha`);
+        const data = await res.json();
+        forgotCaptchaId = data.captchaId;
+        const box = document.getElementById('forgotCaptchaImgContainer');
+        if (box) box.innerHTML = data.img;
+    } catch (err) {
+        showToast(t('msg_err_captcha'));
+    }
+}
+
+async function sendForgotCode() {
+    const email = (document.getElementById('forgotEmail').value || '').trim();
+    const captchaCode = (document.getElementById('forgotCaptchaCode').value || '').trim();
+    if (!email) return alert('请输入邮箱账号');
+    if (!captchaCode) return alert('请输入图形验证码');
+
+    const btn = document.getElementById('forgotSendCodeBtn');
+    btn.disabled = true;
+    btn.innerText = t('msg_send_code');
+
+    try {
+        const res = await fetch(`${API_BASE}/forgot-password/send-code`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, captchaId: forgotCaptchaId, captchaCode })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showToast(t('msg_code_sent'));
+            let countdown = 60;
+            if (forgotCodeTimer) clearInterval(forgotCodeTimer);
+            forgotCodeTimer = setInterval(() => {
+                btn.innerText = `${countdown}${t('msg_retry')}`;
+                if (--countdown < 0) {
+                    clearInterval(forgotCodeTimer);
+                    forgotCodeTimer = null;
+                    btn.disabled = false;
+                    btn.innerText = t('auth_get_verify');
+                }
+            }, 1000);
+        } else {
+            throw new Error(data.error || '验证码发送失败');
+        }
+    } catch (err) {
+        showToast(err.message || '验证码发送失败');
+        btn.disabled = false;
+        btn.innerText = t('auth_get_verify');
+        refreshForgotCaptcha();
+    }
+}
+
+async function handleForgotReset(e) {
+    e.preventDefault();
+    const email = (document.getElementById('forgotEmail').value || '').trim();
+    const code = (document.getElementById('forgotVerifyCode').value || '').trim();
+    const newPassword = document.getElementById('forgotNewPassword').value || '';
+    if (!/^\d{6}$/.test(code)) return alert('请输入 6 位邮箱验证码');
+    if (newPassword.length < 6) return alert('新密码长度至少 6 位');
+
+    const btn = document.getElementById('forgotSubmitBtn');
+    btn.disabled = true;
+    try {
+        const res = await fetch(`${API_BASE}/forgot-password/reset`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, code, newPassword })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '密码重置失败');
+        showToast(t('msg_pwd_success'));
+        closeForgotModal();
+        // 重置后自动切回登录面板，并带上邮箱方便直接登录
+        const emailInput = document.getElementById('email');
+        if (emailInput) emailInput.value = email;
+        isLoginMode = true;
+        const titleEl = document.getElementById('authTitle');
+        if (titleEl) titleEl.setAttribute('data-i18n', 'auth_title_login');
+        const submitEl = document.getElementById('submitBtn');
+        if (submitEl) submitEl.setAttribute('data-i18n', 'auth_btn_login');
+        const toggleEl = document.getElementById('toggleAuthMode');
+        if (toggleEl) toggleEl.setAttribute('data-i18n', 'auth_toggle_register');
+        const regGroup = document.getElementById('registerGroup');
+        if (regGroup) regGroup.classList.add('hidden');
+        updateDOMTexts();
+        openAuthModal();
+    } catch (err) {
+        alert(err.message || '密码重置失败');
+    } finally {
+        btn.disabled = false;
+    }
+}
+
 // 刷新图形验证码
 async function refreshCaptcha() {
     try {

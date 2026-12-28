@@ -1004,7 +1004,18 @@
   }
   function pricingDetailHtml(m) {
     const lines = [];
-    if (m.deepseekPricing) {
+    // 2026-12-28：优先展示按主站自由路由/当前渠道计算后的分时段价格（已含分站加价）
+    const dcp = m.deepseekChannelPricing;
+    if (dcp && Array.isArray(dcp.channels) && dcp.channels.length) {
+      const cur = dcp.channels.find(c => c.isCurrent) || dcp.channels[0];
+      const curLabel = cur ? (cur.label || cur.id) : '';
+      if (dcp.mode === 'auto') lines.push(`自由路由（当前走 ${curLabel}）：按渠道低价优先，请求失败自动切换`);
+      else if (curLabel) lines.push(`当前渠道：${curLabel}`);
+      if (cur && cur.peak && cur.offpeak) {
+        lines.push(`高峰：输入 ¥${Number(cur.peak.input || 0).toFixed(4)} / 输出 ¥${Number(cur.peak.output || 0).toFixed(4)} / 缓存读取 ¥${Number(cur.peak.inputCached || 0).toFixed(4)}（元/M tokens）`);
+        lines.push(`空闲：输入 ¥${Number(cur.offpeak.input || 0).toFixed(4)} / 输出 ¥${Number(cur.offpeak.output || 0).toFixed(4)} / 缓存读取 ¥${Number(cur.offpeak.inputCached || 0).toFixed(4)}（元/M tokens）`);
+      }
+    } else if (m.deepseekPricing) {
       const dp = m.deepseekPricing || {};
       const pk = dp.peak || {};
       const op = dp.offpeak || {};

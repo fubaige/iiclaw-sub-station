@@ -47,6 +47,8 @@ async function consoleModels(userId) {
         resolutionPricing: m.resolutionPricing || null,
         tierPricing: m.tierPricing || null,
         seedreamPricing: m.seedreamPricing || null,
+        deepseekPricing: m.deepseekPricing || null,
+        deepseekChannelPricing: m.deepseekChannelPricing || null,
         note: m.note || '',
         isEmbedding: !!m.isEmbedding,
         isInputTokenPriced: !!m.isInputTokenPriced,

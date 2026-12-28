@@ -1774,6 +1774,7 @@ body {
 
 /* 模态框（全局：登录/充值/创建 Key 等） */
 #authModal > div,
+#forgotModal > div,
 #passwordModal > div,
 #alertModal > div,
 #rechargeModal > div,
@@ -1783,36 +1784,40 @@ body {
     box-shadow: 0 40px 100px -30px rgba(0, 0, 0, .95), inset 0 1px 0 rgba(255, 255, 255, .06) !important;
     color: var(--dt-text);
 }
-#authModal h3, #passwordModal h3, #alertModal h3, #rechargeModal h3, #createKeyModal h3 { color: var(--dt-text) !important; }
-#authModal h2, #passwordModal h2, #alertModal h2, #createKeyModal h2 { color: var(--dt-text) !important; letter-spacing: -.03em; }
+#authModal h3, #forgotModal h3, #passwordModal h3, #alertModal h3, #rechargeModal h3, #createKeyModal h3 { color: var(--dt-text) !important; }
+#authModal h2, #forgotModal h2, #passwordModal h2, #alertModal h2, #createKeyModal h2 { color: var(--dt-text) !important; letter-spacing: -.03em; }
 #authModal .text-slate-800,
 #authModal .text-slate-700,
 #authModal .text-slate-600,
 #authModal .text-slate-500,
+#forgotModal .text-slate-800,
+#forgotModal .text-slate-700,
+#forgotModal .text-slate-600,
+#forgotModal .text-slate-500,
 #passwordModal .text-slate-800,
 #passwordModal .text-slate-700,
 #alertModal .text-slate-800,
 #alertModal .text-slate-700,
 #createKeyModal .text-slate-800,
 #createKeyModal .text-slate-700 { color: #C6C8CD !important; }
-#authModal a { color: #A5B4FC !important; }
-#authModal a:hover { color: #C7D2FE !important; }
-#authModal button[type="submit"] {
+#authModal a, #forgotModal a { color: #A5B4FC !important; }
+#authModal a:hover, #forgotModal a:hover { color: #C7D2FE !important; }
+#authModal button[type="submit"], #forgotModal button[type="submit"] {
     background: var(--dt-indigo) !important;
     color: #fff !important;
     box-shadow: 0 0 24px -10px rgba(99, 102, 241, .9);
 }
-#authModal button[type="submit"]:hover { background: #7275F5 !important; }
-#authModal p, #passwordModal p, #alertModal p { color: var(--dt-muted) !important; }
-#authModal input, #passwordModal input, #alertModal input, #rechargeModal input, #createKeyModal input,
+#authModal button[type="submit"]:hover, #forgotModal button[type="submit"]:hover { background: #7275F5 !important; }
+#authModal p, #forgotModal p, #passwordModal p, #alertModal p { color: var(--dt-muted) !important; }
+#authModal input, #forgotModal input, #passwordModal input, #alertModal input, #rechargeModal input, #createKeyModal input,
 #authModal select, #alertModal select, #createKeyModal select {
     background: #0E0F11 !important;
     border-color: var(--dt-border) !important;
     color: var(--dt-text) !important;
 }
-#authModal label, #passwordModal label, #alertModal label, #rechargeModal label, #createKeyModal label { color: #C6C8CD !important; }
-#authModal .bg-slate-50, #authModal .bg-slate-100, #createKeyModal .bg-slate-50 { background: #141519 !important; }
-#authModal .border-slate-200, #createKeyModal .border-slate-200 { border-color: var(--dt-border) !important; }
+#authModal label, #forgotModal label, #passwordModal label, #alertModal label, #rechargeModal label, #createKeyModal label { color: #C6C8CD !important; }
+#authModal .bg-slate-50, #authModal .bg-slate-100, #forgotModal .bg-slate-50, #createKeyModal .bg-slate-50 { background: #141519 !important; }
+#authModal .border-slate-200, #forgotModal .border-slate-200, #createKeyModal .border-slate-200 { border-color: var(--dt-border) !important; }
 #createKeyModal .uc-btn-secondary { background: #17181C !important; color: var(--dt-text) !important; border-color: var(--dt-border) !important; }
 #createKeyModal .uc-btn-secondary:hover { background: #1D1E22 !important; border-color: #3A3B41 !important; }
 #createKeyModal .key-code-hint { color: var(--dt-muted) !important; }

@@ -96,6 +96,8 @@ const userLimiter = rateLimit({
 app.use('/api/login', loginLimiter);
 app.use('/api/register', loginLimiter);
 app.use('/api/send-code', loginLimiter);
+app.use('/api/forgot-password/send-code', loginLimiter);
+app.use('/api/forgot-password/reset', loginLimiter);
 app.use('/api/playground/login', loginLimiter);
 app.use('/admin/login', loginLimiter);
 app.use('/api/user', userLimiter);
