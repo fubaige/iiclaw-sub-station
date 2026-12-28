@@ -781,6 +781,12 @@ const DOCS = {
           <div class="card-desc">视频转3D深度效果</div>
           <div class="card-arrow">→</div>
         </div>
+        <div class="card" onclick="navigateTo('video-extract-audio')">
+          <div class="card-icon">🎧</div>
+          <div class="card-title">video-extract-audio 音频提取</div>
+          <div class="card-desc">从视频中分离音轨，输出 MP3 / M4A</div>
+          <div class="card-arrow">→</div>
+        </div>
         <div class="card" onclick="navigateTo('image-cutout')">
           <div class="card-icon">✂️</div>
           <div class="card-title">image-cutout 图片抠图</div>
@@ -806,7 +812,7 @@ const DOCS = {
           <div class="card-arrow">→</div>
         </div>
         <div style="grid-column:1/-1;padding:12px 16px;border-radius:8px;background:#f6f7f9;color:#555;font-size:13px;line-height:1.6;">
-          视频处理类模型（动作迁移 / 人物替换 / 转深度视频 / 图片抠图 / 角色替换 / 视频对口型 / 视频绿幕抠图 / 视频人像抠图）
+          视频处理类模型（动作迁移 / 人物替换 / 转深度视频 / 音频提取 / 图片抠图 / 角色替换 / 视频对口型 / 视频绿幕抠图 / 视频人像抠图）
           统一支持 <code>POST /v1/generate</code> 提交、<code>GET /v1/generate/:taskId</code> 轮询；旧 <code>/v1/runninghub/generate</code> 地址兼容保留。
           轮询成功响应包含 <code>result_url</code> / <code>video_url</code>、<code>duration</code>、<code>status</code> 等结果字段。
         </div>
@@ -15850,6 +15856,188 @@ if __name__ == "__main__":
     `
   },
 
+  'video-extract-audio': {
+    title: 'video-extract-audio 音频提取',
+    content: `
+      <h1>video-extract-audio 音频提取</h1>
+
+      <h2>一、模型信息</h2>
+      <table>
+        <thead><tr><th>字段</th><th>值</th></tr></thead>
+        <tbody>
+          <tr><td><strong>model</strong></td><td><code>video-extract-audio</code></td></tr>
+          <tr><td><strong>类型</strong></td><td>音频处理模型（视频 → 音频）</td></tr>
+          <tr><td><strong>能力</strong></td><td>音频提取 · 从视频中分离音轨，输出 MP3 / M4A 音频文件</td></tr>
+          <tr><td><strong>输入限制</strong></td><td>视频 ≤ 4K（3840×2160）、建议 ≤ 10 GB；支持 mp4 / flv / ts / avi / mov / wmv / mkv 等主流格式</td></tr>
+          <tr><td><strong>输出</strong></td><td>MP3 或 M4A（默认 M4A）；下载地址有效期 24 小时</td></tr>
+          <tr><td><strong>计费</strong></td><td>0.01 元 / 分钟，按输出音频时长向上取整（不足 1 分钟按 1 分钟计）</td></tr>
+          <tr><td><strong>轮询建议</strong></td><td>每 15~30 秒轮询一次，任务耗时与视频时长有关</td></tr>
+        </tbody>
+      </table>
+
+      <h2>二、接口列表</h2>
+      <table>
+        <thead><tr><th>方法</th><th>路径</th><th>描述</th></tr></thead>
+        <tbody>
+          <tr><td><span class="method post">POST</span></td><td>/v1/generate</td><td>提交音频提取任务（model=video-extract-audio）</td></tr>
+          <tr><td><span class="method get">GET</span></td><td>/v1/generate/:taskId</td><td>轮询任务状态并获取结果</td></tr>
+        </tbody>
+      </table>
+      <p>兼容说明：旧地址 <code>POST /v1/runninghub/generate</code> 与 <code>GET /v1/runninghub/generate/:taskId</code> 仍然可用。</p>
+
+      <h2>三、提交任务</h2>
+      <pre><code>{
+  "model": "video-extract-audio",
+  "video_url": "https://example.com/input.mp4",
+  "format": "mp3"
+}</code></pre>
+      <table>
+        <thead><tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>model</code></td><td>string</td><td>是</td><td>固定填 <code>video-extract-audio</code></td></tr>
+          <tr><td><code>video_url</code></td><td>string</td><td>是</td><td>待提取音轨的视频公网 URL</td></tr>
+          <tr><td><code>format</code></td><td>string</td><td>否</td><td>输出音频格式：<code>mp3</code> / <code>m4a</code>（默认 <code>m4a</code>）；兼容字段 <code>output_format</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3>提交响应字段</h3>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>task_id</code></td><td>string</td><td>平台任务 ID，用于轮询</td></tr>
+          <tr><td><code>status</code></td><td>string</td><td><code>pending</code></td></tr>
+          <tr><td><code>model</code></td><td>string</td><td><code>video-extract-audio</code></td></tr>
+          <tr><td><code>category</code></td><td>string</td><td><code>audio</code></td></tr>
+          <tr><td><code>poll_url</code></td><td>string</td><td>轮询地址 <code>/v1/generate/:taskId</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3>轮询响应字段（成功）</h3>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>task_id</code></td><td>string</td><td>平台任务 ID</td></tr>
+          <tr><td><code>status</code></td><td>string</td><td><code>succeeded</code> / <code>failed</code> / <code>pending</code></td></tr>
+          <tr><td><code>model</code></td><td>string</td><td>模型名称</td></tr>
+          <tr><td><code>audio_url</code></td><td>string</td><td>提取结果音频地址（与 <code>result_url</code> 一致），有效期 24 小时</td></tr>
+          <tr><td><code>result_url</code></td><td>string</td><td>结果地址（兼容字段，与 <code>audio_url</code> 一致）</td></tr>
+          <tr><td><code>result_type</code></td><td>string</td><td>固定为 <code>audio</code></td></tr>
+          <tr><td><code>duration</code></td><td>number</td><td>输出音频时长（秒）</td></tr>
+          <tr><td><code>cost</code> / <code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元）</td></tr>
+          <tr><td><code>error_msg</code></td><td>string</td><td>失败原因（失败时返回）</td></tr>
+        </tbody>
+      </table>
+
+      <h2>四、响应</h2>
+      <h3>提交响应（立即返回）</h3>
+      <pre><code>{
+  "task_id": "a1b2c3d4e5",
+  "status": "pending",
+  "model": "video-extract-audio",
+  "category": "audio",
+  "log_id": 456,
+  "row_id": "a1b2c3d4e5",
+  "deduped": false,
+  "router_task_id": "",
+  "created": 1723360800,
+  "poll_url": "/v1/generate/a1b2c3d4e5"
+}</code></pre>
+
+      <h3>轮询 / 查询成功响应</h3>
+      <pre><code>{
+  "task_id": "a1b2c3d4e5",
+  "status": "succeeded",
+  "model": "video-extract-audio",
+  "router_task_id": "amk-tool-extract-audio-12345678",
+  "audio_url": "https://example.volcvideo.com/extracted_audio.mp3?auth_key=...",
+  "result_url": "https://example.volcvideo.com/extracted_audio.mp3?auth_key=...",
+  "result_type": "audio",
+  "duration": 125.4,
+  "cost": 0.03,
+  "finalCost": 0.03,
+  "created_at": 1723360800000,
+  "finished_at": 1723360875000
+}</code></pre>
+
+      <h3>轮询 / 查询失败响应</h3>
+      <pre><code>{
+  "task_id": "a1b2c3d4e5",
+  "model": "video-extract-audio",
+  "status": "failed",
+  "error_msg": "音频提取失败: ...",
+  "error_code": "...",
+  "error_detail": "..."
+}</code></pre>
+
+      <h2>五、完整 cURL 调用示例</h2>
+      <pre><code># 1) 提交任务
+curl -X POST "https://{{BASE_HOST}}/v1/generate" \\
+  -H "Authorization: Bearer $USER_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+      "model": "video-extract-audio",
+      "video_url": "https://example.com/input.mp4",
+      "format": "mp3"
+    }'
+
+# 2) 轮询结果
+curl "https://{{BASE_HOST}}/v1/generate/a1b2c3d4e5" \\
+  -H "Authorization: Bearer $USER_API_KEY"</code></pre>
+
+      <h2>六、完整 Python 示例</h2>
+      <pre><code>import os
+import time
+import requests
+
+API_BASE = "https://{{BASE_HOST}}"
+API_KEY = os.environ.get("JIYEYINGXIANG_API_KEY", "your-api-key")
+MODEL = "video-extract-audio"
+HEADERS = {
+    "Content-Type": "application/json",
+    "Authorization": f"Bearer {API_KEY}",
+}
+
+def main():
+    payload = {
+        "model": MODEL,
+        "video_url": "https://example.com/input.mp4",
+        "format": "mp3",
+    }
+    r = requests.post(f"{API_BASE}/v1/generate", headers=HEADERS, json=payload)
+    r.raise_for_status()
+    task_id = r.json().get("task_id")
+    print(f"任务提交成功，Task ID: {task_id}")
+
+    poll_url = f"{API_BASE}/v1/generate/{task_id}"
+    while True:
+        time.sleep(15)
+        r = requests.get(poll_url, headers={"Authorization": f"Bearer {API_KEY}"})
+        r.raise_for_status()
+        data = r.json()
+        status = data.get("status")
+        print(f"状态: {status}")
+        if status == "succeeded":
+            print(f"音频地址: {data.get('audio_url') or data.get('result_url')}")
+            break
+        if status == "failed":
+            print(f"任务失败: {data.get('error_msg')}")
+            break
+
+if __name__ == "__main__":
+    main()</code></pre>
+
+      <h2>七、常见问题</h2>
+      <h3>Q: 输出格式怎么选？</h3>
+      <p>默认输出 <code>m4a</code>；传 <code>"format": "mp3"</code>（或 <code>output_format</code>）可输出 MP3。仅支持 <code>mp3</code> / <code>m4a</code>。</p>
+
+      <h3>Q: 怎么计费？</h3>
+      <p>按输出音频时长计费：计费分钟数 = ceil(输出音频秒数 ÷ 60)，不足 1 分钟按 1 分钟计；基础价 0.01 元/分钟 + 平台按分钟加价。</p>
+
+      <h3>Q: audio_url 有效期？</h3>
+      <p>结果地址有效期为 24 小时，请及时下载保存。</p>
+    `
+  },
+
   'image-cutout': {
     title: 'image-cutout 图片抠图',
     content: `
@@ -17665,6 +17853,7 @@ const SIDEBAR_STRUCTURE = [
     { id: 'img2video', label: '动作迁移' },
     { id: 'baokuan', label: '人物替换' },
     { id: 'video-to-depth', label: '转深度白模视频' },
+    { id: 'video-extract-audio', label: '音频提取（MP3/M4A）' },
     { id: 'image-cutout', label: '图片抠图' },
     { id: 'video-greenscreen-matte', label: '视频绿幕抠图' },
     { id: 'video-portrait-matte', label: '视频人像抠图' },
@@ -18433,7 +18622,7 @@ window.addEventListener('hashchange', () => {
   if (id && DOCS[id] && id !== currentDoc) navigateTo(id);
 });
 </script>
-<script src="playground.js?v=20261228g"></script>
+<script src="playground.js?v=20261229a"></script>
 
 <script>
 /* 站点域名统一取自 .env（BASE_URL）：静态文件不硬编码域名，{{BASE_HOST}} 在运行时替换为当前访问域名 */

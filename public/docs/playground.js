@@ -2380,6 +2380,22 @@ var STORYBOARD_STYLE_OPTS = [
       }
     },
 
+    'video-extract-audio': {
+      method: 'POST', path: '/v1/generate', kind: 'async', poll: '/v1/generate/',
+      model: 'video-extract-audio', modelOpts: ['video-extract-audio'],
+      fields: [
+        f('videos', '输入视频', 'videos', { required: true, max: 1, desc: '待提取音轨的视频（mp4 / flv / ts / avi / mov / wmv / mkv 等主流格式）' }),
+        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'video-extract-audio' }),
+        f('output_format', '输出格式', 'select', { options: ['m4a', 'mp3'], default: 'm4a', desc: '输出音频格式，默认 m4a；可选 mp3' })
+      ],
+      build: function (v) {
+        return {
+          path: '/v1/generate',
+          body: { model: v.model, video_url: (v.videos || [])[0] || '', format: v.output_format || 'm4a' }
+        };
+      }
+    },
+
     'image-cutout': {
       method: 'POST', path: '/v1/runninghub/generate', kind: 'async', poll: '/v1/runninghub/generate/',
       model: 'image-cutout', modelOpts: ['image-cutout'],
