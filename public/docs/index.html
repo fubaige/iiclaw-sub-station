@@ -559,6 +559,12 @@ const DOCS = {
           <div class="card-desc">智谱 GLM：glm-5.3 / glm-5.3-flash / glm-5.3-flashx / glm-5.4 · glm-5.3-flash / glm-5.3-flashx / glm-5.4 支持图片输入 · Function Calling · 结构化输出 · 流式 · 上下文缓存</div>
           <div class="card-arrow">→</div>
         </div>
+        <div class="card" onclick="navigateTo('kimi-chat')">
+          <div class="card-icon">🌙</div>
+          <div class="card-title">Kimi K3 文本对话</div>
+          <div class="card-desc">Kimi K3：kimi-k3.2-flash / kimi-k3.1-pro · 支持图片输入 · Function Calling · 结构化输出 · 流式 · 上下文缓存（缓存读取 / 写入分价） · 超长上下文</div>
+          <div class="card-arrow">→</div>
+        </div>
         <div class="card" onclick="navigateTo('router-api-img')">
           <div class="card-icon">🎨</div>
           <div class="card-title">图像生成</div>
@@ -863,10 +869,9 @@ const DOCS = {
           <!-- ★ 2026-12-12 新增：gpt-6.3-astra 系列 -->
           <tr><td><code>gpt-6.3-astra-max</code></td><td>GPT 6.3 Astra Max（支持图片；视频 / 音频自动解析）</td></tr>
           <!-- ★ 2026-11-12 新增：Gemini 系列 -->
-          <tr><td><code>gemini-3.8-flash-max</code></td><td>Gemini 3.8 Flash Max（支持图片 / 视频 / 音频输入，详见「文本对话（四）」）</td></tr>
-          <tr><td><code></code></td><td>Gemini 3.8 Flash High（支持图片 / 视频 / 音频输入，详见「文本对话（四）」）</td></tr>
-          <tr><td><code></code></td><td>Gemini 4 Argon High（支持图片 / 视频 / 音频输入，详见「文本对话（四）」）</td></tr>
-          <tr><td><code>gemini-4-carbon-max</code></td><td>Gemini 4 Carbon Max（支持图片 / 视频 / 音频输入，详见「文本对话（四）」）</td></tr>
+          <tr><td><code>gemini-3.8-flash-max</code></td><td>Gemini 3.8 Flash Max（支持图片 / 视频 / 音频输入，详见「三、Gemini 系列能力说明」）</td></tr>
+          <tr><td><code>gemini-4-argon-max</code></td><td>Gemini 4 Argon Max（支持图片 / 视频 / 音频输入，详见「三、Gemini 系列能力说明」）</td></tr>
+          <tr><td><code>gemini-4-carbon-max</code></td><td>Gemini 4 Carbon Max（支持图片 / 视频 / 音频输入，详见「三、Gemini 系列能力说明」）</td></tr>
           <!-- ★ 2026-11-23 新增：豆包模型 -->
           <tr><td><code>doubao-seed-2-1-lite-260915</code></td><td>Doubao Seed 2.1 Lite（支持图片 / 视频 / 音频输入，详见「文本对话（五）」）</td></tr>
         </tbody>
@@ -899,7 +904,7 @@ Content-Type: application/json</code></pre>
           <tr><td><code>stream</code></td><td>boolean</td><td>否</td><td>false</td><td>是否使用流式输出</td></tr>
         </tbody>
       </table>
-      <p style="margin-top:12px;">💡 <strong>提示：</strong>表中带「详见文本对话（四）（五）」标注的 Gemini 系列模型，除文本对话外还支持<strong>图片 / 视频 / 音频</strong>多模态输入，调用时在 <code>messages[].content</code> 中传入 <code>image_url</code> / <code>video_url</code> / <code>audio_url</code> 即可。</p>
+      <p style="margin-top:12px;">💡 <strong>提示：</strong>表中带「详见」标注的 Gemini 系列模型，除文本对话外还支持<strong>图片 / 视频 / 音频</strong>多模态输入，调用时在 <code>messages[].content</code> 中传入 <code>image_url</code> / <code>video_url</code> / <code>audio_url</code> 即可；完整能力、Gemini 专用参数与多模态示例见下方「三、Gemini 系列能力说明」，Claude 系列见「文本对话（四）Claude 系列」。</p>
 
       <p style="margin-top:12px;">💡 <strong>图片 / 视频 / 音频输入（GPT 系列）：</strong><code>gpt-6.3-astra-max</code> 支持以下内容块：</p>
       <ul>
@@ -934,6 +939,322 @@ Content-Type: application/json</code></pre>
   "stream": false
 }</code></pre>
       <p>音频也可以直接传公网地址：<code>{"type":"audio_url","audio_url":{"url":"https://example.com/demo.mp3"}}</code>。</p>
+
+      <h2>三、Gemini 系列能力说明</h2>
+      <p>Gemini 系列模型（<code>gemini-3.8-flash-max</code> / <code>gemini-4-argon-max</code> / <code>gemini-4-carbon-max</code>）与本章其他模型共用 <code>POST /v1/chat/completions</code> 端点与 OpenAI 兼容请求格式，支持文本 / 图片 / 视频 / 音频输入。</p>
+      <p><strong>内容安全前置审核：</strong>Gemini 输入会先经过网关内容安全审核并强制拒绝违规违法请求（HTTP 400，错误码 <code>CONTENT_REJECTED</code>）；Gemini 通道 <code>safetySettings</code> 强制使用最严格阈值，客户端无法通过参数降级。</p>
+
+      <h3>能力总览</h3>
+      <table>
+        <thead><tr><th>项目</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Context Window</strong></td><td>1,048,576 tokens (1M)</td></tr>
+          <tr><td><strong>Max Completion</strong></td><td>65,536 tokens (64K)</td></tr>
+          <tr><td><strong>Gemini 支持功能</strong></td><td>思考模式（reasoning）、函数调用（function calling）、代码执行（code execution）、JSON 结构化输出、流式输出（SSE）、工具配置（tool_choice）、安全设置（safetySettings）、<strong>多模态（图片 + 视频 + 音频）理解</strong></td></tr>
+          <tr><td><strong>与 Claude 的差异</strong></td><td>Gemini 系列支持视频与音频输入，并支持 <code>thinking_budget</code>、<code>thinkingConfig</code>、<code>responseMimeType</code>、<code>responseSchema</code>、<code>top_k</code>、<code>safetySettings</code>、<code>systemInstruction</code>、<code>cachedContent</code>、<code>candidateCount</code> 等 Gemini 专用参数；Claude 系列仅支持文本 / 图片输入，详见 <a href="#gemini-38-flash-max-chat" onclick="navigateTo('gemini-38-flash-max-chat'); return false;">《文本对话（四）Claude 系列》</a></td></tr>
+        </tbody>
+      </table>
+
+      <h3>Gemini 专用参数</h3>
+      <table>
+        <thead><tr><th>参数名</th><th>类型</th><th>是否必填</th><th>默认值</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>top_k</code></td><td>integer</td><td>否</td><td>-</td><td>采样时要考虑的令牌数量上限</td></tr>
+          <tr><td><code>thinking_budget</code></td><td>integer</td><td>否</td><td>-</td><td>思考 token 预算（0-8192），控制思考过程长度</td></tr>
+          <tr><td><code>thinkingConfig</code></td><td>object</td><td>否</td><td>-</td><td>思考配置对象：<code>{"thinkingBudget": 1024, "includeThoughts": true}</code></td></tr>
+          <tr><td><code>presencePenalty</code></td><td>float</td><td>否</td><td>0</td><td>存在性惩罚，范围 -2.0 到 2.0</td></tr>
+          <tr><td><code>frequencyPenalty</code></td><td>float</td><td>否</td><td>0</td><td>频率惩罚，范围 -2.0 到 2.0</td></tr>
+          <tr><td><code>responseMimeType</code></td><td>string</td><td>否</td><td>text/plain</td><td>响应格式：<code>text/plain</code>、<code>application/json</code></td></tr>
+          <tr><td><code>responseSchema</code></td><td>object</td><td>否</td><td>-</td><td>JSON 结构化输出的 Schema 定义</td></tr>
+          <tr><td><code>tools</code></td><td>array</td><td>否</td><td>-</td><td>工具列表，支持函数声明（function）和代码执行（codeExecution）</td></tr>
+          <tr><td><code>toolConfig</code></td><td>object</td><td>否</td><td>-</td><td>工具配置：<code>{"functionCallingConfig": {"mode": "AUTO"}}</code></td></tr>
+          <tr><td><code>tool_choice</code></td><td>string/object</td><td>否</td><td>-</td><td>OpenAI 兼容格式：<code>auto</code>、<code>none</code>、<code>{"type":"function","name":"func_name"}</code></td></tr>
+          <tr><td><code>safetySettings</code></td><td>array</td><td>否</td><td>-</td><td>安全设置数组，用于屏蔽不安全内容；网关强制使用最严格阈值，客户端无法降级</td></tr>
+          <tr><td><code>systemInstruction</code></td><td>object</td><td>否</td><td>-</td><td>系统指令：<code>{"parts": [{"text": "你是一个有帮助的助手"}]}</code></td></tr>
+          <tr><td><code>cachedContent</code></td><td>string</td><td>否</td><td>-</td><td>缓存内容名称，格式：<code>cachedContents/{name}</code></td></tr>
+          <tr><td><code>candidateCount</code></td><td>integer</td><td>否</td><td>1</td><td>返回的候选回答数量</td></tr>
+        </tbody>
+      </table>
+
+      <h3>多模态输入（图片 / 音频 / 视频）</h3>
+      <p><code>messages[].content</code> 为数组时支持 <code>image_url</code> / <code>audio_url</code> / <code>video_url</code> 三种类型：</p>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>messages[].content[].type</code></td><td>string</td><td>是</td><td><code>image_url</code> / <code>audio_url</code> / <code>video_url</code></td></tr>
+          <tr><td><code>messages[].content[].image_url.url</code></td><td>string</td><td>是</td><td>公网可访问的图片 URL（推荐），或 <code>data:image/jpeg;base64,...</code> 内联</td></tr>
+          <tr><td><code>messages[].content[].audio_url.url</code></td><td>string</td><td>是</td><td>公网可访问的音频 URL（推荐），或 <code>data:audio/wav;base64,...</code> 内联</td></tr>
+          <tr><td><code>messages[].content[].video_url.url</code></td><td>string</td><td>是</td><td>公网可访问的视频 URL（推荐），或 <code>data:video/mp4;base64,...</code> 内联</td></tr>
+        </tbody>
+      </table>
+      <p>📌 <strong>公网 URL 优先</strong>：请优先使用公网 URL，避免本地下载与 base64 编码开销。内联 base64 受 <strong>18MB</strong> 体积上限约束，超出会返回 400。</p>
+      <p>📌 图片支持格式：<code>jpeg</code> / <code>png</code> / <code>webp</code> / <code>heic</code> / <code>heif</code>。</p>
+      <p>📌 音频支持格式：<code>wav</code> / <code>mp3</code> / <code>m4a</code> / <code>aac</code> / <code>flac</code> / <code>ogg</code> / <code>opus</code> / <code>webm</code>。</p>
+      <p>📌 视频支持格式：<code>mp4</code> / <code>mov</code> / <code>webm</code> / <code>mkv</code> / <code>avi</code> / <code>flv</code>。</p>
+      <p>💡 <strong>在线体验面板</strong>：本页在线体验支持 Gemini 的图片 / 音频 / 视频输入，「思考强度 reasoning」仅 gpt-6.3-astra-max 生效。</p>
+
+      <h3>Gemini 请求示例（非流式 · 文本）</h3>
+      <pre><code>curl https://{{BASE_HOST}}/v1/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer 你的_API_KEY" \\
+  -d '{
+    "model": "gemini-3.8-flash-max",
+    "messages": [
+      {"role": "system", "content": "你是一个有帮助的助手"},
+      {"role": "user", "content": "你好，请介绍一下你自己"}
+    ],
+    "max_tokens": 65536,
+    "stream": false
+  }'</code></pre>
+
+      <h3>Gemini 请求示例（图片理解）</h3>
+      <pre><code>curl https://{{BASE_HOST}}/v1/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer 你的_API_KEY" \\
+  -d '{
+    "model": "gemini-4-argon-max",
+    "messages": [{
+      "role": "user",
+      "content": [
+        {"type": "text", "text": "请描述这张图片的内容。"},
+        {"type": "image_url", "image_url": {"url": "https://example.com/image.jpg"}}
+      ]
+    }],
+    "stream": false
+  }'</code></pre>
+
+      <h3>Gemini 请求示例（音频理解）</h3>
+      <pre><code>curl https://{{BASE_HOST}}/v1/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer 你的_API_KEY" \\
+  -d '{
+    "model": "gemini-4-carbon-max",
+    "messages": [{
+      "role": "user",
+      "content": [
+        {"type": "text", "text": "请转写这段音频的中文内容。"},
+        {"type": "audio_url", "audio_url": {"url": "https://example.com/audio.wav"}}
+      ]
+    }],
+    "stream": false
+  }'</code></pre>
+
+      <h3>Gemini 请求示例（图片理解 · Python）</h3>
+      <pre><code>import requests
+
+API_KEY = "你的_API_KEY"
+URL = "https://{{BASE_HOST}}/v1/chat/completions"
+
+resp = requests.post(
+    URL,
+    headers={"Authorization": f"Bearer {API_KEY}"},
+    json={
+        "model": "gemini-4-argon-max",
+        "messages": [{
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "请描述这张图片的内容。"},
+                {"type": "image_url",
+                 "image_url": {"url": "https://example.com/image.jpg"}}
+            ]
+        }],
+        "stream": False
+    },
+    timeout=300,
+)
+print(resp.json()["choices"][0]["message"]["content"])</code></pre>
+
+      <h3>Gemini 请求示例（音频理解 · Python）</h3>
+      <pre><code>import requests
+
+API_KEY = "你的_API_KEY"
+URL = "https://{{BASE_HOST}}/v1/chat/completions"
+
+resp = requests.post(
+    URL,
+    headers={"Authorization": f"Bearer {API_KEY}"},
+    json={
+        "model": "gemini-4-carbon-max",
+        "messages": [{
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "请转写这段音频的中文内容。"},
+                {"type": "audio_url",
+                 "audio_url": {"url": "https://example.com/audio.wav"}}
+            ]
+        }],
+        "stream": False
+    },
+    timeout=300,
+)
+print(resp.json()["choices"][0]["message"]["content"])</code></pre>
+
+      <h3>Gemini 请求示例（视频理解）</h3>
+      <pre><code>curl https://{{BASE_HOST}}/v1/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer 你的_API_KEY" \\
+  -d '{
+    "model": "gemini-3.8-flash-max",
+    "messages": [{
+      "role": "user",
+      "content": [
+        {"type": "text", "text": "描述这个视频的实际画面内容。"},
+        {"type": "video_url", "video_url": {"url": "https://example.com/video.mp4"}}
+      ]
+    }],
+    "stream": false
+  }'</code></pre>
+
+      <h3>Gemini 请求示例（流式 · 视频）</h3>
+      <pre><code>curl -N https://{{BASE_HOST}}/v1/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer 你的_API_KEY" \\
+  -d '{
+    "model": "gemini-3.8-flash-max",
+    "messages": [{
+      "role": "user",
+      "content": [
+        {"type": "text", "text": "描述这个视频的实际画面内容。"},
+        {"type": "video_url", "video_url": {"url": "https://example.com/video.mp4"}}
+      ]
+    }],
+    "stream": true
+  }'</code></pre>
+
+      <h3>Gemini 请求示例（函数调用）</h3>
+      <pre><code>curl https://{{BASE_HOST}}/v1/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer 你的_API_KEY" \\
+  -d '{
+    "model": "gemini-3.8-flash-max",
+    "messages": [
+      {"role": "user", "content": "北京今天的天气怎么样？"}
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "get_weather",
+          "description": "获取指定城市的天气信息",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "city": {"type": "string", "description": "城市名称"}
+            },
+            "required": ["city"]
+          }
+        }
+      }
+    ],
+    "toolConfig": {"functionCallingConfig": {"mode": "AUTO"}},
+    "stream": false
+  }'</code></pre>
+
+      <h3>Gemini 请求示例（JSON 结构化输出）</h3>
+      <pre><code>curl https://{{BASE_HOST}}/v1/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer 你的_API_KEY" \\
+  -d '{
+    "model": "gemini-3.8-flash-max",
+    "messages": [
+      {"role": "user", "content": "列出三个著名景点及其所在城市"}
+    ],
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "object",
+      "properties": {
+        "spots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {"type": "string"},
+              "city": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "stream": false
+  }'</code></pre>
+
+      <h3>Gemini 响应示例（函数调用）</h3>
+      <pre><code>{
+  "id": "chatcmpl-xxx",
+  "object": "chat.completion",
+  "created": 1724394000,
+  "model": "gemini-3.8-flash-max",
+  "total_cost": 0.0025,
+  "choices": [{
+    "index": 0,
+    "message": {
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [{
+        "index": 0,
+        "id": "call_xxx",
+        "type": "function",
+        "function": {
+          "name": "get_weather",
+          "arguments": "{\"city\": \"北京\"}"
+        }
+      }]
+    },
+    "finish_reason": "tool_calls"
+  }],
+  "usage": {
+    "prompt_tokens": 50,
+    "completion_tokens": 30,
+    "total_tokens": 80
+  }
+}</code></pre>
+
+      <h3>Gemini 响应示例（视频理解）</h3>
+      <pre><code>{
+  "id": "chatcmpl-xxx",
+  "object": "chat.completion",
+  "created": 1724394000,
+  "model": "gemini-3.8-flash-max",
+  "total_cost": 0.0025,
+  "choices": [{
+    "index": 0,
+    "message": {
+      "role": "assistant",
+      "content": "视频展现了一位年轻女孩带着几个可爱的孩子在夕阳下的乡村田野与山坡上快乐嬉戏玩耍的温馨画面。"
+    },
+    "finish_reason": "stop"
+  }],
+  "usage": {
+    "prompt_tokens": 1635,
+    "completion_tokens": 34,
+    "total_tokens": 1669
+  }
+}</code></pre>
+
+      <h3>Gemini 调用示例（视频理解 · Python）</h3>
+      <pre><code>import requests
+
+API_KEY = "你的_API_KEY"
+BASE_URL = "https://{{BASE_HOST}}/v1/chat/completions"
+
+resp = requests.post(
+    BASE_URL,
+    headers={"Authorization": f"Bearer {API_KEY}"},
+    json={
+        "model": "gemini-3.8-flash-max",
+        "messages": [{
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "描述这个视频的实际画面内容。"},
+                {"type": "video_url",
+                 "video_url": {"url": "https://example.com/video.mp4"}}
+            ]
+        }],
+        "stream": False
+    },
+    timeout=300,
+)
+print(resp.json()["choices"][0]["message"]["content"])</code></pre>
 
 <h2>四、响应格式</h2>
       <h3>非流式响应</h3>
@@ -1123,7 +1444,7 @@ response = client.chat.completions.create(
     stream=False
 )
 
-print(response.choices[0].message.content)
+print(response.choices[0].message.content)</code></pre>
 
       <h3>Node.js 示例</h3>
       <pre><code>const OpenAI = require('openai');
@@ -1159,12 +1480,12 @@ main();</code></pre>
     ]
   }'</code></pre>
 
-      <h2>七、错误响应</h2>
+      <h2>九、错误响应</h2>
       <table>
         <thead><tr><th>HTTP 状态码</th><th>error.type</th><th>触发条件</th></tr></thead>
         <tbody>
           <tr><td>400</td><td>model_error</td><td>模型名称不在支持列表</td></tr>
-          <tr><td>400</td><td>param_error</td><td>messages 参数缺失或为空</td></tr>
+          <tr><td>400</td><td>param_error</td><td>messages 参数缺失或为空；媒体下载失败 / 内联体积超过 18MB</td></tr>
           <tr><td>401</td><td>unauthorized</td><td>API Key 无效或缺失</td></tr>
           <tr><td>429</td><td>rate_limited</td><td>请求频率超限</td></tr>
           <tr><td>500</td><td>server_error</td><td>服务器错误</td></tr>
@@ -1426,6 +1747,140 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
           <tr><td>400</td><td>model_error</td><td>模型名称不在支持列表</td></tr>
           <tr><td>400</td><td>invalid_request_error</td><td>参数不合法（如始终思考模型传 <code>thinking.disabled</code> / <code>reasoning_effort=none</code>、<code>max_tokens</code> 超上限、<code>json_schema</code> 缺少 schema 等）</td></tr>
           <tr><td>400</td><td>param_error</td><td>纯文本模型传入图片 / 视频 / 音频内容块，或支持图片的 GLM 模型传入视频 / 音频内容块</td></tr>
+          <tr><td>401</td><td>auth_error</td><td>API Key 无效或缺失</td></tr>
+          <tr><td>502</td><td>upstream_error</td><td>服务连接失败或返回异常</td></tr>
+        </tbody>
+      </table>
+    `
+  },
+
+  'kimi-chat': {
+    title: '文本对话（八）Kimi K3 系列',
+    content: `
+      <h1>Kimi K3 文本对话</h1>
+      <p>通过 <code>POST /v1/chat/completions</code> 调用 Kimi K3 系列文本对话模型（字节跳动AI / airandian 上游），标准 OpenAI 格式接入，支持 <strong>Function Calling、结构化输出（json_object / json_schema）、流式返回（SSE）、上下文缓存（缓存读取 / 写入分价）与图片输入</strong>。</p>
+      <p><strong>内容安全前置审核：</strong>本模型输入会先经过网关内容安全审核并强制拒绝违规违法请求（HTTP 400，错误码 <code>CONTENT_REJECTED</code>）。</p>
+      <blockquote>
+        <p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p>
+        <p><strong>端点：</strong><code>POST https://{{BASE_HOST}}/v1/chat/completions</code>（同步返回 / <code>stream: true</code> 流式输出）</p>
+        <p><strong>鉴权：</strong><code>Authorization: Bearer 你的_API_KEY</code></p>
+      </blockquote>
+
+      <h2>模型说明</h2>
+      <table>
+        <thead><tr><th>模型名称（请求时传）</th><th>定位</th><th>图片输入</th><th>上下文 / 最大输出</th></tr></thead>
+        <tbody>
+          <tr><td><code>kimi-k3.2-flash</code></td><td>Kimi K3.2 Flash：高速高性价比版本，面向高频对话与智能体任务</td><td>支持</td><td>1M 上下文 / 最大输出 393216 tokens</td></tr>
+          <tr><td><code>kimi-k3.1-pro</code></td><td>Kimi K3.1 Pro：旗舰版，面向高难度编程与知识工作，始终开启思考模式</td><td>支持</td><td>1M 上下文 / 最大输出 393216 tokens</td></tr>
+        </tbody>
+      </table>
+
+      <h2>能力总览</h2>
+      <table>
+        <thead><tr><th>能力</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>标准 OpenAI 格式</td><td>请求 / 响应与 OpenAI Chat Completions 完全兼容，可直接使用官方 SDK（<code>base_url</code> 指向本站 <code>/v1</code>）</td></tr>
+          <tr><td>Function Calling</td><td>支持 <code>tools</code>（function 类型）、<code>tool_choice</code>（auto / none / required / 指定函数）、<code>parallel_tool_calls</code>、<code>strict</code>；支持非流式与流式增量 <code>delta.tool_calls</code>，支持 <code>role:"tool"</code> 回传结果多轮调用</td></tr>
+          <tr><td>结构化输出</td><td><code>response_format</code> 支持 <code>text</code> / <code>json_object</code> / <code>json_schema</code></td></tr>
+          <tr><td>流式返回</td><td><code>stream: true</code> 返回 SSE，<code>data: [DONE]</code> 结束；<code>stream_options.include_usage: true</code> 时最后一条 chunk 携带完整 usage</td></tr>
+          <tr><td>上下文缓存</td><td>相同长前缀（system / 历史消息）自动命中上下文缓存；响应 <code>usage.prompt_tokens_details.cached_tokens</code>（及 <code>prompt_cache_hit_tokens</code>）返回命中 token 数，按缓存读取价计费；缓存写入 token 按缓存写入价计费</td></tr>
+          <tr><td>图片输入</td><td>支持 <code>image_url</code>（data URL 与公网 URL 均可）；<strong>不支持视频 / 音频</strong>，传入 <code>video_url</code> / 音频内容块会返回 400，请改用 <code>gpt-6.3-astra-max</code> 或 Gemini 系列</td></tr>
+          <tr><td>思考过程</td><td>两款模型均默认输出 <code>reasoning_content</code>（思考过程）；<code>usage.completion_tokens_details.reasoning_tokens</code> 返回思考 token 数</td></tr>
+        </tbody>
+      </table>
+
+      <h2>请求参数</h2>
+      <table>
+        <thead><tr><th>参数名</th><th>类型</th><th>是否必填</th><th>默认值</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td><code>kimi-k3.2-flash</code> / <code>kimi-k3.1-pro</code></td></tr>
+          <tr><td><code>messages</code></td><td>array</td><td>是</td><td>-</td><td>消息数组，角色支持 <code>system</code> / <code>developer</code> / <code>user</code> / <code>assistant</code> / <code>tool</code></td></tr>
+          <tr><td><code>stream</code></td><td>boolean</td><td>否</td><td>false</td><td>是否启用 SSE 流式输出</td></tr>
+          <tr><td><code>max_tokens</code></td><td>integer</td><td>否</td><td>-</td><td>最大输出 tokens，上限 393216</td></tr>
+          <tr><td><code>temperature</code></td><td>float</td><td>否</td><td>-</td><td><code>kimi-k3.2-flash</code>：0～2；<code>kimi-k3.1-pro</code>：上游强制为 <code>1</code>（传入其它值网关自动校正为 1）</td></tr>
+          <tr><td><code>top_p</code></td><td>float</td><td>否</td><td>-</td><td><code>kimi-k3.2-flash</code>：0～1；<code>kimi-k3.1-pro</code>：仅接受 <code>0.95</code>（传入其它值网关自动校正为 0.95）</td></tr>
+          <tr><td><code>tools</code></td><td>array</td><td>否</td><td>-</td><td>函数工具声明（type 仅 <code>function</code>）</td></tr>
+          <tr><td><code>tool_choice</code></td><td>string/object</td><td>否</td><td>-</td><td><code>none</code> / <code>auto</code> / <code>required</code> / <code>{"type":"function","function":{"name":"..."}}</code></td></tr>
+          <tr><td><code>response_format</code></td><td>object</td><td>否</td><td>-</td><td><code>{"type":"text"}</code> / <code>{"type":"json_object"}</code> / <code>{"type":"json_schema","json_schema":{...}}</code></td></tr>
+          <tr><td><code>reasoning_effort</code></td><td>string</td><td>否</td><td>-</td><td>思考强度：<code>low</code> / <code>medium</code> / <code>high</code> / <code>xhigh</code> / <code>max</code>（Kimi 始终思考，<code>none</code> / <code>off</code> 不下发）</td></tr>
+          <tr><td><code>stream_options</code></td><td>object</td><td>否</td><td>-</td><td>可传 <code>{"include_usage": true}</code>，流式最后一条 chunk 携带 usage 与扣费信息</td></tr>
+        </tbody>
+      </table>
+
+      <h2>请求示例</h2>
+      <pre><code>{
+  "model": "kimi-k3.2-flash",
+  "messages": [
+    { "role": "system", "content": "你是一个简洁专业的技术助手。" },
+    { "role": "user", "content": "用三句话介绍什么是上下文缓存。" }
+  ],
+  "stream": false
+}</code></pre>
+
+      <h2>响应示例</h2>
+      <pre><code>{
+  "id": "chatcmpl-xxx",
+  "object": "chat.completion",
+  "created": 1798452263,
+  "model": "kimi-k3.2-flash",
+  "total_cost": 0.000276,
+  "choices": [{
+    "index": 0,
+    "message": {
+      "role": "assistant",
+      "content": "上下文缓存是……",
+      "reasoning_content": "I'll answer concisely..."
+    },
+    "finish_reason": "stop"
+  }],
+  "usage": {
+    "prompt_tokens": 112,
+    "completion_tokens": 24,
+    "total_tokens": 136,
+    "prompt_tokens_details": { "cached_tokens": 0 },
+    "completion_tokens_details": { "reasoning_tokens": 7 }
+  },
+  "x_costs": {
+    "prompt_cost": 0.000168,
+    "completion_cost": 0.000144,
+    "base_cost": 0.000312,
+    "fixed_cost": 0,
+    "total_cost": 0.000312,
+    "cached_tokens": 0,
+    "cache_hit_rate": 0,
+    "cache_write_tokens": 0
+  }
+}</code></pre>
+
+      <h2>上下文缓存（Prompt Caching）</h2>
+      <p>两款模型均支持上下文缓存：当多次请求带有<strong>相同长前缀</strong>（例如相同的 system 提示词或长历史对话）时，系统自动命中缓存。计费口径：</p>
+      <ul>
+        <li><strong>输入未命中</strong>：按输入价格计费</li>
+        <li><strong>缓存读取（命中）</strong>：<code>kimi-k3.2-flash</code> ¥0.03 / 1M tokens；<code>kimi-k3.1-pro</code> ¥0.533 / 1M tokens</li>
+        <li><strong>缓存写入</strong>：<code>kimi-k3.2-flash</code> ¥1.5 / 1M tokens（5m） / ¥3 / 1M tokens（1h）；<code>kimi-k3.1-pro</code> ¥5.33 / 1M tokens</li>
+      </ul>
+      <p>上下文缓存为自动生效，无需请求额外参数。</p>
+
+      <h2>图片输入</h2>
+      <pre><code>{
+  "model": "kimi-k3.2-flash",
+  "messages": [{
+    "role": "user",
+    "content": [
+      { "type": "text", "text": "这张图里是什么？" },
+      { "type": "image_url", "image_url": { "url": "https://example.com/a.png" } }
+    ]
+  }]
+}</code></pre>
+      <p>💡 图片支持 data URL（<code>data:image/png;base64,...</code>）与公网 URL。视频 / 音频输入请使用 <code>gpt-6.3-astra-max</code> 或 Gemini 系列。</p>
+
+      <h2>错误响应</h2>
+      <table>
+        <thead><tr><th>HTTP 状态码</th><th>error.type</th><th>触发条件</th></tr></thead>
+        <tbody>
+          <tr><td>400</td><td>model_error</td><td>模型名称不在支持列表</td></tr>
+          <tr><td>400</td><td>invalid_request_error</td><td>参数不合法（如 <code>max_tokens</code> 超上限、<code>response_format</code> 缺少 schema 等）</td></tr>
+          <tr><td>400</td><td>param_error</td><td>传入视频 / 音频内容块（Kimi 仅支持文本 / 图片）</td></tr>
           <tr><td>401</td><td>auth_error</td><td>API Key 无效或缺失</td></tr>
           <tr><td>502</td><td>upstream_error</td><td>服务连接失败或返回异常</td></tr>
         </tbody>
@@ -1998,7 +2453,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
       <div style="background:#f6f7f9;border-left:4px solid #d93025;padding:12px 16px;margin:16px 0;border-radius:4px;">
         <p><strong>⚠️ 本模型不支持视频输入</strong></p>
         <p>本模型<strong>不支持视频输入</strong> —— 传入视频后模型无法识别画面内容。<strong>图片输入正常</strong>（在线体验面板已支持参考图片本地上传）。</p>
-        <p>需要视频 / 音频理解请改用 <code>gemini-3.8-flash-max</code> / <code></code> / <code></code> / <code>gemini-4-carbon-max</code>（见「文本对话（四）」）。</p>
+        <p>需要视频 / 音频理解请改用 <code>gemini-3.8-flash-max</code> / <code>gemini-4-argon-max</code> / <code>gemini-4-carbon-max</code>（见「文本对话（一）推荐」→「三、Gemini 系列能力说明」）。</p>
       </div>
 
       <h2>模型说明</h2>
@@ -2321,27 +2776,16 @@ chat();</code></pre>
   },
 
   'gemini-38-flash-max-chat': {
-    title: '文本对话（四）Gemini / Claude 系列',
+    title: '文本对话（四）Claude 系列',
     content: `
-      <h1>Gemini / Claude 系列 文本对话</h1>
-      <p>通过 <code>POST /v1/chat/completions</code> 调用 Gemini 与 Claude 两组文本对话模型。</p>
-      <p>Gemini 系列支持文本 / 图片 / 视频 / 音频输入；Claude 系列支持文本 / 图片输入，并可能返回 <code>reasoning_content</code> 思考内容。两组模型使用同一个端点与同一套 OpenAI 兼容请求格式，请求示例分别列在下方。</p>
-      <p><strong>内容安全前置审核：</strong>Gemini / Claude 输入会先经过网关内容安全审核并强制拒绝违规违法请求（HTTP 400，错误码 <code>CONTENT_REJECTED</code>）；Gemini 通道 <code>safetySettings</code> 强制使用最严格阈值，客户端无法通过参数降级。</p>
+      <h1>Claude 系列 文本对话</h1>
+      <p>通过 <code>POST /v1/chat/completions</code> 调用 Claude 系列文本对话模型。</p>
+      <p>Claude 系列支持文本 / 图片输入，并可能返回 <code>reasoning_content</code> 思考内容；使用标准 OpenAI 兼容请求格式。Gemini 系列模型与能力说明见 <a href="#official-chat-api" onclick="navigateTo('official-chat-api'); return false;">《文本对话（一）推荐》</a>。</p>
+      <p><strong>内容安全前置审核：</strong>Claude 输入会先经过网关内容安全审核并强制拒绝违规违法请求（HTTP 400，错误码 <code>CONTENT_REJECTED</code>）。</p>
       <blockquote>
         <p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p>
         <p><strong>端点:</strong><code>POST https://{{BASE_HOST}}/v1/chat/completions</code>（同步返回 / <code>stream: true</code> 流式输出）</p>
       </blockquote>
-
-      <h2>Gemini 模型</h2>
-      <table>
-        <thead><tr><th>模型名称</th><th>说明</th></tr></thead>
-        <tbody>
-          <tr><td><code>gemini-3.8-flash-max</code></td><td>Gemini 3.8 Flash Max</td></tr>
-          <tr><td><code></code></td><td>Gemini 3.8 Flash High</td></tr>
-          <tr><td><code></code></td><td>Gemini 4 Argon High</td></tr>
-          <tr><td><code>gemini-4-carbon-max</code></td><td>Gemini 4 Carbon Max</td></tr>
-        </tbody>
-      </table>
 
       <h2>Claude 模型</h2>
       <table>
@@ -2361,70 +2805,55 @@ chat();</code></pre>
       <table>
         <thead><tr><th>项目</th><th>说明</th></tr></thead>
         <tbody>
-          <tr><td><strong>Context Window</strong></td><td>1,048,576 tokens (1M)</td></tr>
-          <tr><td><strong>Max Completion</strong></td><td>65,536 tokens (64K)</td></tr>
-          <tr><td><strong>Gemini 支持功能</strong></td><td>思考模式（reasoning）、函数调用（function calling）、代码执行（code execution）、JSON 结构化输出、流式输出（SSE）、工具配置（tool_choice）、安全设置（safetySettings）、<strong>多模态（图片 + 视频 + 音频）理解</strong></td></tr>
-          <tr><td><strong>Claude 支持功能</strong></td><td>文本 / 图片输入、流式输出（SSE）、标准 OpenAI 参数、<code>reasoning_content</code> 思考内容</td></tr>
+          <tr><td><strong>Claude 新系列</strong></td><td><code>claude-opus-5-6</code> / <code>claude-fable-5-2</code> / <code>claude-sonnet-5-6</code>：文本 / 图片输入、流式输出（SSE）、Function Calling（<code>tools</code> / <code>tool_choice</code> / <code>parallel_tool_calls</code>）、结构化输出（<code>response_format</code>：<code>json_object</code> / <code>json_schema</code>）、上下文缓存（<code>usage.prompt_tokens_details.cached_tokens</code> / <code>cache_creation_tokens</code>）；<code>max_tokens</code> 上限 128000；不支持 <code>temperature</code> / <code>top_p</code>，消息角色仅支持 <code>system</code> / <code>user</code> / <code>assistant</code> / <code>tool</code>（<code>developer</code> 会自动转为 <code>system</code>）</td></tr>
+          <tr><td><strong>Claude 系列</strong></td><td><code>claude-opus-5-5-high</code> / <code>claude-opus-5-5-max</code> / <code>claude-fable-5-2-max</code> / <code>claude-fable-5-2-high</code>：文本 / 图片输入、流式输出（SSE）、标准 OpenAI 参数（<code>temperature</code> / <code>top_p</code> / <code>stop</code> / <code>response_format</code> / <code>tools</code> / <code>tool_choice</code> 等）、<code>reasoning_content</code> 思考内容</td></tr>
+          <tr><td><strong>思考内容</strong></td><td>响应消息可能包含 <code>reasoning_content</code>（部分模型 / 请求返回）</td></tr>
         </tbody>
       </table>
-      <p>💡 <strong>Claude 与 Gemini 的差异：</strong>Claude 系列支持文本 / 图片输入，不支持 <code>video_url</code> / <code>audio_url</code>；Gemini 系列额外支持视频与音频输入，并支持 <code>thinking_budget</code>、<code>responseMimeType</code> 等 Gemini 专用参数。</p>
+      <p>💡 <strong>与 Gemini 的差异：</strong>Claude 系列仅支持文本 / 图片输入，不支持 <code>video_url</code> / <code>audio_url</code>；视频 / 音频理解请使用 Gemini 系列模型（见「文本对话（一）推荐」）。</p>
 
       <h2>请求参数</h2>
-      <p>下表为通用参数。<code>top_k</code>、<code>thinking_budget</code>、<code>thinkingConfig</code>、<code>responseMimeType</code>、<code>responseSchema</code>、<code>safetySettings</code>、<code>systemInstruction</code>、<code>cachedContent</code>、<code>candidateCount</code> 为 Gemini 专用，Claude 请使用标准 OpenAI 参数。</p>
       <table>
         <thead><tr><th>参数名</th><th>类型</th><th>是否必填</th><th>默认值</th><th>说明</th></tr></thead>
         <tbody>
-          <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td>Gemini：<code>gemini-3.8-flash-max</code> / <code></code> / <code></code> / <code>gemini-4-carbon-max</code>；Claude 新系列：<code>claude-opus-5-6</code> / <code>claude-fable-5-2</code> / <code>claude-sonnet-5-6</code>；Claude：<code>claude-opus-5-5-high</code> / <code>claude-opus-5-5-max</code> / <code>claude-fable-5-2-max</code> / <code>claude-fable-5-2-high</code></td></tr>
-          <tr><td><code>messages</code></td><td>array</td><td>是</td><td>-</td><td>对话消息数组，每条消息包含 <code>role</code>（system/user/assistant）和 <code>content</code>（内容）</td></tr>
+          <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td>Claude 新系列：<code>claude-opus-5-6</code> / <code>claude-fable-5-2</code> / <code>claude-sonnet-5-6</code>；Claude 系列：<code>claude-opus-5-5-high</code> / <code>claude-opus-5-5-max</code> / <code>claude-fable-5-2-max</code> / <code>claude-fable-5-2-high</code></td></tr>
+          <tr><td><code>messages</code></td><td>array</td><td>是</td><td>-</td><td>对话消息数组，每条消息包含 <code>role</code>（system/user/assistant/tool）和 <code>content</code>；图片输入使用 <code>image_url</code> 内容块</td></tr>
           <tr><td><code>stream</code></td><td>boolean</td><td>否</td><td>false</td><td>是否启用流式输出（SSE）</td></tr>
-          <tr><td><code>max_tokens</code></td><td>integer</td><td>否</td><td>65536</td><td>最大生成 token 数，上限 65536</td></tr>
-          <tr><td><code>temperature</code></td><td>float</td><td>否</td><td>1</td><td>采样温度，范围 0-2</td></tr>
-          <tr><td><code>top_p</code></td><td>float</td><td>否</td><td>1</td><td>核采样概率</td></tr>
-          <tr><td><code>top_k</code></td><td>integer</td><td>否</td><td>-</td><td>采样时要考虑的令牌数量上限</td></tr>
-          <tr><td><code>stop</code></td><td>string/array</td><td>否</td><td>-</td><td>停止生成的条件（字符串或数组，最多5个）</td></tr>
-          <tr><td><code>thinking_budget</code></td><td>integer</td><td>否</td><td>-</td><td>思考 token 预算（0-8192），控制思考过程长度</td></tr>
-          <tr><td><code>thinkingConfig</code></td><td>object</td><td>否</td><td>-</td><td>思考配置对象：<code>{"thinkingBudget": 1024, "includeThoughts": true}</code></td></tr>
-          <tr><td><code>presencePenalty</code></td><td>float</td><td>否</td><td>0</td><td>存在性惩罚，范围 -2.0 到 2.0</td></tr>
-          <tr><td><code>frequencyPenalty</code></td><td>float</td><td>否</td><td>0</td><td>频率惩罚，范围 -2.0 到 2.0</td></tr>
-          <tr><td><code>responseMimeType</code></td><td>string</td><td>否</td><td>text/plain</td><td>响应格式：<code>text/plain</code>、<code>application/json</code></td></tr>
-          <tr><td><code>responseSchema</code></td><td>object</td><td>否</td><td>-</td><td>JSON 结构化输出的 Schema 定义</td></tr>
-          <tr><td><code>response_format</code></td><td>object</td><td>否</td><td>-</td><td>OpenAI 兼容格式：<code>{"type": "json_object"}</code></td></tr>
-          <tr><td><code>tools</code></td><td>array</td><td>否</td><td>-</td><td>工具列表，支持函数声明（function）和代码执行（codeExecution）</td></tr>
-          <tr><td><code>toolConfig</code></td><td>object</td><td>否</td><td>-</td><td>工具配置：<code>{"functionCallingConfig": {"mode": "AUTO"}}</code></td></tr>
-          <tr><td><code>tool_choice</code></td><td>string/object</td><td>否</td><td>-</td><td>OpenAI 兼容格式：<code>auto</code>、<code>none</code>、<code>{"type":"function","name":"func_name"}</code></td></tr>
-          <tr><td><code>safetySettings</code></td><td>array</td><td>否</td><td>-</td><td>安全设置数组，用于屏蔽不安全内容</td></tr>
-          <tr><td><code>systemInstruction</code></td><td>object</td><td>否</td><td>-</td><td>系统指令：<code>{"parts": [{"text": "你是一个有帮助的助手"}]}</code></td></tr>
-          <tr><td><code>cachedContent</code></td><td>string</td><td>否</td><td>-</td><td>缓存内容名称，格式：<code>cachedContents/{name}</code></td></tr>
-          <tr><td><code>candidateCount</code></td><td>integer</td><td>否</td><td>1</td><td>返回的候选回答数量</td></tr>
+          <tr><td><code>max_tokens</code></td><td>integer</td><td>否</td><td>65536</td><td>最大生成 token 数；Claude 系列上限 65536，Claude 新系列上限 128000</td></tr>
+          <tr><td><code>temperature</code></td><td>float</td><td>否</td><td>1</td><td>采样温度，范围 0-2；仅 Claude 系列（旧系列）支持，Claude 新系列不支持（传入会被忽略）</td></tr>
+          <tr><td><code>top_p</code></td><td>float</td><td>否</td><td>1</td><td>核采样概率；仅 Claude 系列（旧系列）支持，Claude 新系列不支持（传入会被忽略）</td></tr>
+          <tr><td><code>stop</code></td><td>string/array</td><td>否</td><td>-</td><td>停止生成的条件（字符串或数组，最多 8 个）</td></tr>
+          <tr><td><code>response_format</code></td><td>object</td><td>否</td><td>-</td><td>结构化输出：<code>{"type":"json_object"}</code> 或 <code>{"type":"json_schema","json_schema":{"name":"...","strict":true,"schema":{...}}}</code></td></tr>
+          <tr><td><code>tools</code></td><td>array</td><td>否</td><td>-</td><td>函数调用工具列表（<code>type: "function"</code>）</td></tr>
+          <tr><td><code>tool_choice</code></td><td>string/object</td><td>否</td><td>-</td><td><code>auto</code> / <code>none</code> / <code>required</code>，或 <code>{"type":"function","function":{"name":"func_name"}}</code></td></tr>
+          <tr><td><code>parallel_tool_calls</code></td><td>boolean</td><td>否</td><td>-</td><td>是否允许一次返回多个工具调用</td></tr>
+          <tr><td><code>thinking</code></td><td>object</td><td>否</td><td>-</td><td>Claude 新系列：<code>{"type":"enabled"}</code> / <code>{"type":"disabled"}</code> / <code>{"type":"adaptive"}</code></td></tr>
+          <tr><td><code>reasoning_effort</code></td><td>string</td><td>否</td><td>-</td><td>Claude 新系列：<code>low</code> / <code>medium</code> / <code>high</code> / <code>xhigh</code> / <code>max</code>；<code>none</code> / <code>off</code> / <code>disabled</code> 关闭思考</td></tr>
         </tbody>
       </table>
 
-      <h2>多模态输入（图片 / 音频 / 视频）</h2>
-      <p><code>messages[].content</code> 为数组时支持 <code>image_url</code> / <code>audio_url</code> / <code>video_url</code> 三种类型：</p>
+      <h2>图片输入</h2>
+      <p><code>messages[].content</code> 为数组时支持 <code>image_url</code> 内容块：</p>
       <table>
         <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
         <tbody>
-          <tr><td><code>messages[].content[].type</code></td><td>string</td><td>是</td><td><code>image_url</code> / <code>audio_url</code> / <code>video_url</code></td></tr>
+          <tr><td><code>messages[].content[].type</code></td><td>string</td><td>是</td><td>固定为 <code>image_url</code></td></tr>
           <tr><td><code>messages[].content[].image_url.url</code></td><td>string</td><td>是</td><td>公网可访问的图片 URL（推荐），或 <code>data:image/jpeg;base64,...</code> 内联</td></tr>
-          <tr><td><code>messages[].content[].audio_url.url</code></td><td>string</td><td>是</td><td>公网可访问的音频 URL（推荐），或 <code>data:audio/wav;base64,...</code> 内联</td></tr>
-          <tr><td><code>messages[].content[].video_url.url</code></td><td>string</td><td>是</td><td>公网可访问的视频 URL（推荐），或 <code>data:video/mp4;base64,...</code> 内联</td></tr>
         </tbody>
       </table>
-      <p>📌 <strong>Claude 仅支持图片输入</strong>（<code>image_url</code>）；视频 / 音频请使用 Gemini 系列模型。</p>
+      <p>📌 <strong>Claude 仅支持图片输入</strong>（<code>image_url</code>），不支持 <code>video_url</code> / <code>audio_url</code>；视频 / 音频请使用 Gemini 系列模型（见「文本对话（一）推荐」）。</p>
       <p>📌 <strong>公网 URL 优先</strong>：请优先使用公网 URL，避免本地下载与 base64 编码开销。内联 base64 受 <strong>18MB</strong> 体积上限约束，超出会返回 400。</p>
       <p>📌 图片支持格式：<code>jpeg</code> / <code>png</code> / <code>webp</code> / <code>heic</code> / <code>heif</code>。</p>
-      <p>📌 音频支持格式：<code>wav</code> / <code>mp3</code> / <code>m4a</code> / <code>aac</code> / <code>flac</code> / <code>ogg</code> / <code>opus</code> / <code>webm</code>。</p>
-      <p>📌 视频支持格式：<code>mp4</code> / <code>mov</code> / <code>webm</code> / <code>mkv</code> / <code>avi</code> / <code>flv</code>。</p>
-      <p>💡 <strong>在线体验面板</strong>：本章节的在线体验支持 Gemini 的图片 / 音频 / 视频输入与 Claude 的图片输入；Claude 不支持视频 / 音频，「思考模式 reasoning」仅 Gemini 生效。</p>
+      <p>💡 <strong>在线体验面板</strong>：本章节的在线体验支持 Claude 的文本 / 图片输入与流式输出。</p>
 
       <h2>Claude 请求示例（文本对话）</h2>
-      <p>Claude 系列使用标准 OpenAI 兼容格式，与下方 Gemini 多模态示例相互独立。</p>
+      <p>Claude 系列使用标准 OpenAI 兼容格式。</p>
       <h3>curl</h3>
       <pre><code>curl https://{{BASE_HOST}}/v1/chat/completions \\
   -H "Authorization: Bearer 你的_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "model": "claude-opus-5-5-high",
+    "model": "claude-opus-5-6",
     "messages": [
       {"role": "user", "content": "你好"}
     ],
@@ -2440,19 +2869,19 @@ client = OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="claude-opus-5-5-high",
+    model="claude-opus-5-6",
     messages=[{"role": "user", "content": "你好"}],
 )
 
 print(response.choices[0].message.content)</code></pre>
-      <p>💡 将 <code>model</code> 替换为任意 Claude 模型：新系列 <code>claude-opus-5-6</code> / <code>claude-fable-5-2</code> / <code>claude-sonnet-5-6</code>；或 <code>claude-opus-5-5-high</code> / <code>claude-opus-5-5-max</code> / <code>claude-fable-5-2-max</code> / <code>claude-fable-5-2-high</code>。</p>
+      <p>💡 将 <code>model</code> 替换为任意 Claude 模型：Claude 新系列 <code>claude-opus-5-6</code> / <code>claude-fable-5-2</code> / <code>claude-sonnet-5-6</code>；或 <code>claude-opus-5-5-high</code> / <code>claude-opus-5-5-max</code> / <code>claude-fable-5-2-max</code> / <code>claude-fable-5-2-high</code>。</p>
 
-      <h2>Gemini 请求示例（非流式 · 文本）</h2>
+      <h2>Claude 请求示例（非流式 · 文本）</h2>
       <pre><code>curl https://{{BASE_HOST}}/v1/chat/completions \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer 你的_API_KEY" \\
   -d '{
-    "model": "gemini-3.8-flash-max",
+    "model": "claude-opus-5-6",
     "messages": [
       {"role": "system", "content": "你是一个有帮助的助手"},
       {"role": "user", "content": "你好，请介绍一下你自己"}
@@ -2461,12 +2890,12 @@ print(response.choices[0].message.content)</code></pre>
     "stream": false
   }'</code></pre>
 
-      <h2>Gemini 请求示例（图片理解）</h2>
+      <h2>Claude 请求示例（图片理解）</h2>
       <pre><code>curl https://{{BASE_HOST}}/v1/chat/completions \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer 你的_API_KEY" \\
   -d '{
-    "model": "",
+    "model": "claude-opus-5-6",
     "messages": [{
       "role": "user",
       "content": [
@@ -2477,23 +2906,7 @@ print(response.choices[0].message.content)</code></pre>
     "stream": false
   }'</code></pre>
 
-      <h2>Gemini 请求示例（音频理解）</h2>
-      <pre><code>curl https://{{BASE_HOST}}/v1/chat/completions \\
-  -H "Content-Type: application/json" \\
-  -H "Authorization: Bearer 你的_API_KEY" \\
-  -d '{
-    "model": "gemini-4-carbon-max",
-    "messages": [{
-      "role": "user",
-      "content": [
-        {"type": "text", "text": "请转写这段音频的中文内容。"},
-        {"type": "audio_url", "audio_url": {"url": "https://example.com/audio.wav"}}
-      ]
-    }],
-    "stream": false
-  }'</code></pre>
-
-      <h2>Gemini 请求示例（图片理解 · Python）</h2>
+      <h2>Claude 请求示例（图片理解 · Python）</h2>
       <pre><code>import requests
 
 API_KEY = "你的_API_KEY"
@@ -2503,7 +2916,7 @@ resp = requests.post(
     URL,
     headers={"Authorization": f"Bearer {API_KEY}"},
     json={
-        "model": "",
+        "model": "claude-opus-5-6",
         "messages": [{
             "role": "user",
             "content": [
@@ -2518,69 +2931,24 @@ resp = requests.post(
 )
 print(resp.json()["choices"][0]["message"]["content"])</code></pre>
 
-      <h2>Gemini 请求示例（音频理解 · Python）</h2>
-      <pre><code>import requests
-
-API_KEY = "你的_API_KEY"
-URL = "https://{{BASE_HOST}}/v1/chat/completions"
-
-resp = requests.post(
-    URL,
-    headers={"Authorization": f"Bearer {API_KEY}"},
-    json={
-        "model": "gemini-4-carbon-max",
-        "messages": [{
-            "role": "user",
-            "content": [
-                {"type": "text", "text": "请转写这段音频的中文内容。"},
-                {"type": "audio_url",
-                 "audio_url": {"url": "https://example.com/audio.wav"}}
-            ]
-        }],
-        "stream": False
-    },
-    timeout=300,
-)
-print(resp.json()["choices"][0]["message"]["content"])</code></pre>
-
-      <h2>Gemini 请求示例（视频理解）</h2>
-      <pre><code>curl https://{{BASE_HOST}}/v1/chat/completions \\
-  -H "Content-Type: application/json" \\
-  -H "Authorization: Bearer 你的_API_KEY" \\
-  -d '{
-    "model": "gemini-3.8-flash-max",
-    "messages": [{
-      "role": "user",
-      "content": [
-        {"type": "text", "text": "描述这个视频的实际画面内容。"},
-        {"type": "video_url", "video_url": {"url": "https://example.com/video.mp4"}}
-      ]
-    }],
-    "stream": false
-  }'</code></pre>
-
-      <h2>Gemini 请求示例（流式 · 视频）</h2>
+      <h2>Claude 请求示例（流式输出）</h2>
       <pre><code>curl -N https://{{BASE_HOST}}/v1/chat/completions \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer 你的_API_KEY" \\
   -d '{
-    "model": "gemini-3.8-flash-max",
-    "messages": [{
-      "role": "user",
-      "content": [
-        {"type": "text", "text": "描述这个视频的实际画面内容。"},
-        {"type": "video_url", "video_url": {"url": "https://example.com/video.mp4"}}
-      ]
-    }],
+    "model": "claude-fable-5-2",
+    "messages": [
+      {"role": "user", "content": "请从 1 数到 5"}
+    ],
     "stream": true
   }'</code></pre>
 
-      <h2>Gemini 请求示例（函数调用）</h2>
+      <h2>Claude 请求示例（函数调用）</h2>
       <pre><code>curl https://{{BASE_HOST}}/v1/chat/completions \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer 你的_API_KEY" \\
   -d '{
-    "model": "gemini-3.8-flash-max",
+    "model": "claude-opus-5-6",
     "messages": [
       {"role": "user", "content": "北京今天的天气怎么样？"}
     ],
@@ -2600,30 +2968,36 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
         }
       }
     ],
-    "toolConfig": {"functionCallingConfig": {"mode": "AUTO"}},
+    "tool_choice": "auto",
     "stream": false
   }'</code></pre>
 
-      <h2>Gemini 请求示例（JSON 结构化输出）</h2>
+      <h2>Claude 请求示例（JSON 结构化输出）</h2>
       <pre><code>curl https://{{BASE_HOST}}/v1/chat/completions \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer 你的_API_KEY" \\
   -d '{
-    "model": "gemini-3.8-flash-max",
+    "model": "claude-sonnet-5-6",
     "messages": [
       {"role": "user", "content": "列出三个著名景点及其所在城市"}
     ],
-    "responseMimeType": "application/json",
-    "responseSchema": {
-      "type": "object",
-      "properties": {
-        "spots": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": {"type": "string"},
-              "city": {"type": "string"}
+    "response_format": {
+      "type": "json_schema",
+      "json_schema": {
+        "name": "spots",
+        "strict": true,
+        "schema": {
+          "type": "object",
+          "properties": {
+            "spots": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {"type": "string"},
+                  "city": {"type": "string"}
+                }
+              }
             }
           }
         }
@@ -2637,7 +3011,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
   "id": "chatcmpl-xxx",
   "object": "chat.completion",
   "created": 1724394000,
-  "model": "gemini-3.8-flash-max",
+  "model": "claude-opus-5-6",
   "total_cost": 0.0025,
   "choices": [{
     "index": 0,
@@ -2670,61 +3044,39 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
           <tr><td><code>choices[].message.content</code></td><td>string</td><td>模型回复内容</td></tr>
           <tr><td><code>choices[].message.tool_calls</code></td><td>array</td><td>函数调用列表（当启用工具时）</td></tr>
           <tr><td><code>choices[].message.reasoning_content</code></td><td>string</td><td>Claude 思考过程（部分模型 / 请求返回）</td></tr>
-          <tr><td><code>usage.prompt_tokens</code></td><td>integer</td><td>输入 token 数（<strong>含视频/图片的视觉 token</strong>）</td></tr>
+          <tr><td><code>usage.prompt_tokens</code></td><td>integer</td><td>输入 token 数（含图片的视觉 token）</td></tr>
           <tr><td><code>usage.completion_tokens</code></td><td>integer</td><td>输出 token 数</td></tr>
           <tr><td><code>usage.total_tokens</code></td><td>integer</td><td>总 token 数</td></tr>
-
+          <tr><td><code>usage.prompt_tokens_details.cached_tokens</code></td><td>integer</td><td>命中上下文缓存的输入 token 数</td></tr>
+          <tr><td><code>usage.prompt_tokens_details.cache_creation_tokens</code></td><td>integer</td><td>写入缓存的输入 token 数（Claude 新系列）</td></tr>
           <tr><td><code>total_cost</code></td><td>number</td><td>本次请求最终扣费金额（元）；流式响应在最后一个携带 <code>usage</code> 与顶层 <code>total_cost</code> 的 chunk 中返回</td></tr>
         </tbody>
       </table>
 
-      <h2>响应示例（视频理解）</h2>
-
+      <h2>响应示例（文本对话）</h2>
       <pre><code>{
   "id": "chatcmpl-xxx",
   "object": "chat.completion",
   "created": 1724394000,
-  "model": "gemini-3.8-flash-max",
+  "model": "claude-opus-5-6",
   "total_cost": 0.0025,
   "choices": [{
     "index": 0,
     "message": {
       "role": "assistant",
-      "content": "视频展现了一位年轻女孩带着几个可爱的孩子在夕阳下的乡村田野与山坡上快乐嬉戏玩耍的温馨画面。"
+      "content": "你好！我是 Claude，一个由 Anthropic 开发的 AI 助手。"
     },
     "finish_reason": "stop"
   }],
   "usage": {
-    "prompt_tokens": 1635,
-    "completion_tokens": 34,
-    "total_tokens": 1669
-  },
+    "prompt_tokens": 12,
+    "completion_tokens": 24,
+    "total_tokens": 36,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  }
 }</code></pre>
-
-      <h2>Gemini 调用示例（视频理解 · Python）</h2>
-      <pre><code>import requests
-
-API_KEY = "你的_API_KEY"
-BASE_URL = "https://{{BASE_HOST}}/v1/chat/completions"
-
-resp = requests.post(
-    BASE_URL,
-    headers={"Authorization": f"Bearer {API_KEY}"},
-    json={
-        "model": "gemini-3.8-flash-max",
-        "messages": [{
-            "role": "user",
-            "content": [
-                {"type": "text", "text": "描述这个视频的实际画面内容。"},
-                {"type": "video_url",
-                 "video_url": {"url": "https://example.com/video.mp4"}}
-            ]
-        }],
-        "stream": False
-    },
-    timeout=300,
-)
-print(resp.json()["choices"][0]["message"]["content"])</code></pre>
 
       <h2>错误响应</h2>
       <table>
@@ -2947,7 +3299,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
         </tbody>
       </table>
 
-      <p>💡 函数调用（<code>tools</code> / <code>tool_choice</code> / <code>toolConfig</code>）、<code>safetySettings</code>、<code>cachedContent</code> 等高级参数用法见 <a href="#gemini-38-flash-max-chat" onclick="navigateTo('gemini-38-flash-max-chat'); return false;">《文本对话（四）Gemini 系列》</a>。</p>
+      <p>💡 函数调用（<code>tools</code> / <code>tool_choice</code> / <code>toolConfig</code>）、<code>safetySettings</code>、<code>cachedContent</code> 等高级参数用法见 <a href="#official-chat-api" onclick="navigateTo('official-chat-api'); return false;">《文本对话（一）推荐》→「三、Gemini 系列能力说明」</a>。</p>
 
       <h2>多模态输入</h2>
       <p><code>messages[].content</code> 为数组时支持以下 content 块：</p>
@@ -17284,10 +17636,11 @@ const SIDEBAR_STRUCTURE = [
     { id: 'official-chat-api', label: 'gpt-6.3/gemini-3.8/4' },
     { id: 'deepseek-chat', label: 'DeepSeek' },
     { id: 'gemini-38-flash-chat', label: 'gemini-3.8-flash' },
-    { id: 'gemini-38-flash-max-chat', label: 'Gemini / Claude' },
+    { id: 'gemini-38-flash-max-chat', label: 'Claude 系列' },
     { id: 'doubao-seed-chat', label: '豆包 Seed 2.1 Lite' },
     //{ id: 'gm-gemini-chat', label: 'GM Gemini 系列' },
-    { id: 'glm-chat', label: '智谱glm-5.3/5.4' }
+    { id: 'glm-chat', label: '智谱glm-5.3/5.4' },
+    { id: 'kimi-chat', label: 'Kimi K3 系列' }
   ]},
   { title: '文本向量', items: [
     { id: 'dashscope-embedding', label: '文本向量 Embeddings' }
@@ -18131,7 +18484,7 @@ window.addEventListener('hashchange', () => {
   if (id && DOCS[id] && id !== currentDoc) navigateTo(id);
 });
 </script>
-<script src="playground.js?v=20261228b"></script>
+<script src="playground.js?v=20261228f"></script>
 
 <script>
 /* 站点域名统一取自 .env（BASE_URL）：静态文件不硬编码域名，{{BASE_HOST}} 在运行时替换为当前访问域名 */

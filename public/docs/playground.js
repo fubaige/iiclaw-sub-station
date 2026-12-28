@@ -178,13 +178,16 @@ var STORYBOARD_STYLE_OPTS = [
       method: 'POST', path: '/v1/chat/completions', kind: 'chat', model: 'gpt-6.3-astra-max',
       // 2026-11-29：整批下线 Claude 系列与旧一批文本模型，仅保留 max/high 变体 + Gemini 系列
       // 2026-12-28：移除旧 GPT 系列；gpt-6.3-astra-max 支持图片/视频/音频输入
-      modelOpts: ['gpt-6.3-astra-max', 'gemini-3.8-flash-max', 'gemini-4-argon-max', 'gemini-4-carbon-max'],
+      // 2026-12-28：Claude 系列并入本面板（文档「文本对话（四）Claude 系列」），Gemini 能力说明并入本文档第三章
+      modelOpts: ['gpt-6.3-astra-max', 'gemini-3.8-flash-max', 'gemini-4-argon-max', 'gemini-4-carbon-max', 'gemini-4-hydrogen-max',
+        'claude-opus-5-6', 'claude-fable-5-2', 'claude-sonnet-5-6',
+        'claude-opus-5-5-high', 'claude-opus-5-5-max', 'claude-fable-5-2-max', 'claude-fable-5-2-high'],
       fields: [
         f('system', '系统提示词', 'textarea', { placeholder: '你是一个有用的AI助手。', desc: '可选，作为 system 角色消息前置' }),
         f('prompt', '用户消息', 'textarea', { required: true, placeholder: '请用三句话介绍你自己。', desc: '必填，用户角色消息内容' }),
-        f('images', '参考图片', 'images', { max: 5, desc: '可选，gpt-6.3-astra-max / Gemini 系列支持' }),
-        f('videos', '参考视频', 'videos', { max: 1, desc: '选填，仅 gpt-6.3-astra-* / Gemini 系列支持；平台会自动解析画面与台词。单视频建议 ≤18MB' }),
-        f('audios', '参考音频', 'audios', { max: 1, desc: '选填，仅 gpt-6.3-astra-* / Gemini 系列支持；平台会自动转写台词并解析声音（wav/mp3/m4a/flac/ogg，≤5 分钟）' }),
+        f('images', '参考图片', 'images', { max: 5, desc: '可选，gpt-6.3-astra-max / Gemini 系列 / Claude 系列支持' }),
+        f('videos', '参考视频', 'videos', { max: 1, desc: '选填，仅 gpt-6.3-astra-max / Gemini 系列支持；平台会自动解析画面与台词。单视频建议 ≤18MB' }),
+        f('audios', '参考音频', 'audios', { max: 1, desc: '选填，仅 gpt-6.3-astra-max / Gemini 系列支持；平台会自动转写台词并解析声音（wav/mp3/m4a/flac/ogg，≤5 分钟）' }),
         f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'gpt-6.3-astra-max' }),
         // ★ 2026-12-15：工具调用（function calling）测试开关
         //   勾选后请求体自动带上 tools + tool_choice=auto，可直接在面板观察 tool_calls 返回。
@@ -201,19 +204,22 @@ var STORYBOARD_STYLE_OPTS = [
         f('reasoning_effort', '思考强度', 'select', {
           options: ['', 'low', 'medium', 'high', 'xhigh'],
           default: '',
-          desc: '仅 gpt-6.3-astra-* 生效；留空走默认。注意不支持 none（网关会自动收敛为不下发）'
+          desc: '仅 gpt-6.3-astra-max 生效；留空走默认。注意不支持 none（网关会自动收敛为不下发）'
         }),
         f('max_tokens', '最大输出 tokens', 'number', { default: '', min: 1, max: 200000, desc: '可选，留空则由服务端决定' }),
         f('temperature', 'temperature', 'number', { default: 1, min: 0, max: 2, step: 0.1 })
       ],
       build: function (v) {
         var model = String(v.model || '');
+        var isClaude = /^claude-/.test(model);
+        var isAirandianClaude = /^claude-(opus-5-6|fable-5-2|sonnet-5-6)$/.test(model);
         var supportsVideoAudio = /^gemini-/.test(model)
           || model === 'gpt-6.3-astra-max';
-        var hasImages = ((v.images || []).length > 0);
         var hasVideoAudio = ((v.videos || []).length > 0) || ((v.audios || []).length > 0);
         if (hasVideoAudio && !supportsVideoAudio) {
-          throw new Error('当前模型仅支持图片输入；视频 / 音频请切换 gpt-6.3-astra-max 或 Gemini 系列');
+          throw new Error(isClaude
+            ? 'Claude 模型仅支持图片输入，请切换到 Gemini 模型使用视频 / 音频'
+            : '当前模型仅支持图片输入；视频 / 音频请切换 gpt-6.3-astra-max 或 Gemini 系列');
         }
 
         var msgs = [];
@@ -229,8 +235,9 @@ var STORYBOARD_STYLE_OPTS = [
         else msgs.push({ role: 'user', content: content });
 
         var body = { model: v.model, messages: msgs, stream: !!v.stream };
-        if (v.max_tokens) body.max_tokens = Number(v.max_tokens);
-        if (v.temperature !== '' && v.temperature != null) body.temperature = Number(v.temperature);
+        if (v.max_tokens) body.max_tokens = Math.min(Number(v.max_tokens), isAirandianClaude ? 128000 : Number(v.max_tokens));
+        // Claude 新系列（claude-opus-5-6 / claude-fable-5-2 / claude-sonnet-5-6）不支持 temperature / top_p，传任意值上游均 400
+        if (!isAirandianClaude && v.temperature !== '' && v.temperature != null) body.temperature = Number(v.temperature);
         // ★ 2026-12-15：思考强度（仅 astra 系列支持）
         if (v.reasoning_effort && /^gpt-6\.3-astra-/.test(model)) body.reasoning_effort = v.reasoning_effort;
         if (v.enable_tools) {
@@ -353,25 +360,18 @@ var STORYBOARD_STYLE_OPTS = [
     },
 
     'gemini-38-flash-max-chat': {
-      method: 'POST', path: '/v1/chat/completions', kind: 'chat', model: 'gemini-3.8-flash-max',
-      // ★ 2026-11-12：新增 Gemini 4 系列（同通道同能力，支持图片/视频/音频输入）
-      // ★ 2026-11-23：新增 doubao-seed-2-1-lite（同面板，多模态上传复用）
-      // 注：GM Gemini（gm-*）为独立模型系列，使用独立文档页与独立在线体验面板，不混入本页
-      modelOpts: ['gemini-3.8-flash-max', 'gemini-4-argon-max', 'gemini-4-carbon-max', 'gemini-4-hydrogen-max', 'doubao-seed-2-1-lite-260915', 'gemini-3.8-flash', 'claude-opus-5-6', 'claude-fable-5-2', 'claude-sonnet-5-6', 'claude-opus-5-5-high', 'claude-opus-5-5-max', 'claude-fable-5-2-max', 'claude-fable-5-2-high'],
+      // 2026-12-28：本页文档已改为「文本对话（四）Claude 系列」（Gemini 能力说明并入 official-chat-api 第三章），
+      //   在线体验面板同步只保留 Claude 模型，默认 claude-opus-5-6。
+      method: 'POST', path: '/v1/chat/completions', kind: 'chat', model: 'claude-opus-5-6',
+      modelOpts: ['claude-opus-5-6', 'claude-fable-5-2', 'claude-sonnet-5-6', 'claude-opus-5-5-high', 'claude-opus-5-5-max', 'claude-fable-5-2-max', 'claude-fable-5-2-high'],
       fields: [
         f('system', '系统提示词', 'textarea', {}),
         f('prompt', '用户消息', 'textarea', { required: true, placeholder: '你好，请介绍一下你自己' }),
-        // 2026-11-02 新增：多模态上传（本模型额外支持视频输入）
-        f('images', '参考图片', 'images', { max: 5, desc: '选填，支持本地上传或公网 URL' }),
-        f('videos', '参考视频', 'videos', { max: 1, desc: '选填，仅 Gemini 模型支持视频理解；支持本地上传或公网 URL' }),
-        // ★ 2026-11-12 新增：Gemini 支持音频理解；Claude 不支持音频输入
-        f('audios', '参考音频', 'audios', { max: 1, desc: '选填，仅 Gemini 模型支持音频理解（wav/mp3/m4a/flac/ogg 等）；支持本地上传或公网 URL' }),
-        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'gemini-3.8-flash-max' }),
-        f('thinking', '思考模式 reasoning', 'switch', { default: true, desc: '仅 Gemini 生效；关闭后强制关闭深度思考（thinking_budget=0）' }),
-        f('thinking_budget', '思考预算', 'number', { default: '', min: 0, max: 32768, desc: '仅 Gemini 生效；思考模式开启时生效，非 0 时控制思考长度' }),
+        f('images', '参考图片', 'images', { max: 5, desc: '选填，Claude 系列支持图片输入；支持本地上传或公网 URL' }),
+        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'claude-opus-5-6' }),
         f('max_tokens', '最大输出 tokens', 'number', { default: 65536, min: 1, max: 200000 }),
-        f('temperature', 'temperature', 'number', { default: 1, min: 0, max: 2, step: 0.1 }),
-        f('top_p', 'top_p', 'number', { default: 1, min: 0, max: 1, step: 0.05 }),
+        f('temperature', 'temperature', 'number', { default: 1, min: 0, max: 2, step: 0.1, desc: '仅 Claude 系列（旧系列）支持；Claude 新系列不支持，会自动省略' }),
+        f('top_p', 'top_p', 'number', { default: 1, min: 0, max: 1, step: 0.05, desc: '仅 Claude 系列（旧系列）支持；Claude 新系列不支持，会自动省略' }),
         f('stream', '流式输出', 'switch', { default: false })
       ],
       build: function (v) {
@@ -571,6 +571,41 @@ var STORYBOARD_STYLE_OPTS = [
         if (v.response_format) body.response_format = { type: v.response_format };
         if (v.max_tokens) body.max_tokens = Number(v.max_tokens);
         if (v.temperature !== '' && v.temperature != null) body.temperature = Number(v.temperature);
+        return { path: '/v1/chat/completions', body: body };
+      }
+    },
+
+    // ★ 2026-12-28 新增：Kimi K3 系列（字节跳动AI 上游）
+    //   标准 OpenAI 格式，支持图片输入、Function Calling、结构化输出、流式、上下文缓存
+    'kimi-chat': {
+      method: 'POST', path: '/v1/chat/completions', kind: 'chat', model: 'kimi-k3.2-flash',
+      modelOpts: ['kimi-k3.2-flash', 'kimi-k3.1-pro'],
+      fields: [
+        f('system', '系统提示词', 'textarea', { placeholder: '你是一个简洁专业的技术助手。' }),
+        f('prompt', '用户消息', 'textarea', { required: true, placeholder: '用三句话介绍什么是上下文缓存。' }),
+        f('images', '参考图片', 'images', { max: 5, desc: '选填，kimi-k3.2-flash / kimi-k3.1-pro 均支持图片输入（data URL / 公网 URL）；不支持视频 / 音频' }),
+        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'kimi-k3.2-flash' }),
+        f('max_tokens', '最大输出 tokens', 'number', { default: 2048, min: 1, max: 393216, desc: 'Kimi 为思考模型，建议 ≥ 2048，避免思考占满预算' }),
+        f('temperature', 'temperature', 'number', { default: 1, min: 0, max: 2, step: 0.1, desc: 'kimi-k3.1-pro 上游强制为 1（网关自动校正）' }),
+        f('top_p', 'top_p', 'number', { default: 0.95, min: 0, max: 1, step: 0.05, desc: 'kimi-k3.1-pro 仅接受 0.95（网关自动校正）' }),
+        f('stream', '流式输出', 'switch', { default: false, desc: 'SSE 流式返回，最后一条 chunk 携带 usage' })
+      ],
+      build: function (v) {
+        var hasImages = ((v.images || []).length > 0);
+        var msgs = [];
+        if (v.system) msgs.push({ role: 'system', content: v.system });
+        if (hasImages) {
+          var content = [];
+          if (v.prompt) content.push({ type: 'text', text: v.prompt });
+          (v.images || []).forEach(function (u) { if (u) content.push({ type: 'image_url', image_url: { url: u } }); });
+          msgs.push({ role: 'user', content: content });
+        } else {
+          msgs.push({ role: 'user', content: v.prompt });
+        }
+        var body = { model: v.model, messages: msgs, stream: !!v.stream };
+        if (v.max_tokens) body.max_tokens = Number(v.max_tokens);
+        if (v.temperature !== '' && v.temperature != null) body.temperature = Number(v.temperature);
+        if (v.top_p !== '' && v.top_p != null) body.top_p = Number(v.top_p);
         return { path: '/v1/chat/completions', body: body };
       }
     },

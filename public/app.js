@@ -929,6 +929,15 @@ async function fetchModels() {
                         const out = Number(m.outputPrice || 0) * exchangeRate;
                         priceLines.push(`<div class="mp-price-row"><span class="mp-price-key">输入</span><span class="mp-price-val">${symbol}${inp.toFixed(4)}<span class="mp-price-sub">/M tokens</span></span></div>`);
                         priceLines.push(`<div class="mp-price-row"><span class="mp-price-key">输出</span><span class="mp-price-val accent">${symbol}${out.toFixed(4)}<span class="mp-price-sub">/M tokens</span></span></div>`);
+                        // 2026-12-28：上下文缓存读取 / 写入价（GLM / Claude / Kimi 等模型有值时展示）
+                        const cachedRead = Number(m.inputCachedPrice || 0) * exchangeRate;
+                        if (cachedRead > 0) {
+                            priceLines.push(`<div class="mp-price-row"><span class="mp-price-key">缓存读取</span><span class="mp-price-val">${symbol}${cachedRead.toFixed(4)}<span class="mp-price-sub">/M tokens</span></span></div>`);
+                        }
+                        const cacheWrite = Number(m.inputCacheWritePrice || 0) * exchangeRate;
+                        if (cacheWrite > 0) {
+                            priceLines.push(`<div class="mp-price-row"><span class="mp-price-key">缓存写入</span><span class="mp-price-val">${symbol}${cacheWrite.toFixed(4)}<span class="mp-price-sub">/M tokens</span></span></div>`);
+                        }
                     }
                 } else if (isPerFixed) {
                     // ★ 2026-11-02：统一使用后端 displayLabel
