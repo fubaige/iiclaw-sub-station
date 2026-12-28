@@ -1277,6 +1277,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
       "cached_tokens": 3840
     }
   },
+  "finalCost": 0.0025,
 }</code></pre>
       <table>
         <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
@@ -1301,6 +1302,10 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
           <tr><td>usage.prompt_tokens</td><td>integer</td><td>输入消息消耗的 token 数</td></tr>
           <tr><td>usage.completion_tokens</td><td>integer</td><td>生成回复消耗的 token 数</td></tr>
           <tr><td>usage.total_tokens</td><td>integer</td><td>总 token 数</td></tr>
+          <tr><td>usage.prompt_tokens_details.cached_tokens</td><td>integer</td><td>上下文缓存命中的输入 token 数</td></tr>
+          <tr><td>usage.prompt_cache_hit_tokens</td><td>integer</td><td>上下文缓存命中的输入 token 数</td></tr>
+          <tr><td>usage.prompt_cache_miss_tokens</td><td>integer</td><td>上下文缓存未命中的输入 token 数</td></tr>
+          <tr><td>finalCost</td><td>number</td><td>本次请求最终结算扣费金额（元）；与 <code>total_cost</code> / <code>x_costs.total_cost</code> 数值一致，流式响应在最后一个携带 <code>usage</code> 的 chunk 中返回</td></tr>
 
         </tbody>
       </table>
@@ -1315,7 +1320,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
     "messages": [{"role": "user", "content": "请从 1 数到 5"}],
     "stream": true
   }'</code></pre>
-      <p>流式响应采用 SSE（Server-Sent Events）格式返回，每个 event 携带增量内容。</p>
+      <p>流式响应采用 SSE（Server-Sent Events）格式返回，每个 event 携带增量内容；最后一个携带 <code>usage</code> 的 chunk 同时返回 <code>finalCost</code>（本次请求最终结算扣费金额，元）。</p>
 
       <h2>六、工具调用（Function Calling）</h2>
       <p><code>gpt-6.3-astra-max</code> 等本组模型支持标准 OpenAI 函数调用：在请求体中传入 <code>tools</code>，模型即可返回 <code>tool_calls</code>；把工具执行结果以 <code>role: "tool"</code> 回传后可继续同一段对话（多轮 / 并行调用均支持）。</p>
@@ -1600,12 +1605,21 @@ main();</code></pre>
     "prompt_tokens": 28,
     "completion_tokens": 32,
     "total_tokens": 60,
-    "prompt_tokens_details": { "cached_tokens": 0 }
+    "prompt_tokens_details": { "cached_tokens": 0 },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 28
   },
+  "finalCost": 0.0012,
 }</code></pre>
       <table>
         <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
         <tbody>
+          <tr><td><code>usage.prompt_tokens</code></td><td>integer</td><td>输入 token 数</td></tr>
+          <tr><td><code>usage.completion_tokens</code></td><td>integer</td><td>输出 token 数</td></tr>
+          <tr><td><code>usage.total_tokens</code></td><td>integer</td><td>总 token 数</td></tr>
+          <tr><td><code>usage.prompt_tokens_details.cached_tokens</code></td><td>integer</td><td>上下文缓存命中的输入 token 数</td></tr>
+          <tr><td><code>usage.prompt_cache_hit_tokens</code> / <code>prompt_cache_miss_tokens</code></td><td>integer</td><td>缓存命中 / 未命中的输入 token 数</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次请求最终结算扣费金额（元）；与 <code>total_cost</code> / <code>x_costs.total_cost</code> 数值一致，流式响应在最后一个携带 <code>usage</code> 的 chunk 中返回</td></tr>
         </tbody>
       </table>
       <p>💡 思考模型可能在 <code>message.reasoning_content</code> 中返回思考过程；<code>usage.completion_tokens_details.reasoning_tokens</code> 为思考 tokens（已计入 <code>completion_tokens</code>）。思考模型建议把 <code>max_tokens</code> 设大一些（如 2000 以上），避免思考过程占满预算导致 <code>finish_reason: "length"</code> 且正文为空。</p>
@@ -1620,7 +1634,7 @@ main();</code></pre>
     "stream": true,
     "stream_options": { "include_usage": true }
   }'</code></pre>
-      <p>流式响应以 SSE 返回，每条增量 chunk 形如 <code>data: {"id":"...","object":"chat.completion.chunk","model":"glm-5.3-flash","choices":[{"index":0,"delta":{"content":"..."}}]}</code>；思考过程在 <code>delta.reasoning_content</code>，工具调用在 <code>delta.tool_calls</code>（按 <code>index</code> 拼装）；最后一个携带 <code>usage</code> 的 chunk 结束；以 <code>data: [DONE]</code> 结束。</p>
+      <p>流式响应以 SSE 返回，每条增量 chunk 形如 <code>data: {"id":"...","object":"chat.completion.chunk","model":"glm-5.3-flash","choices":[{"index":0,"delta":{"content":"..."}}]}</code>；思考过程在 <code>delta.reasoning_content</code>，工具调用在 <code>delta.tool_calls</code>（按 <code>index</code> 拼装）；最后一个携带 <code>usage</code> 与 <code>finalCost</code> 的 chunk 结束；以 <code>data: [DONE]</code> 结束。</p>
 
       <h2>请求示例（图片输入）</h2>
       <p>仅 <code>glm-5.3-flash</code> / <code>glm-5.3-flashx</code> / <code>glm-5.4</code> 支持图片输入：<code>messages[].content</code> 传内容块数组，图片用 <code>{"type":"image_url","image_url":{"url":"..."}}</code>，<code>url</code> 支持<strong>公网可访问的图片 URL</strong>（推荐）或 <code>data:image/jpeg;base64,...</code> 内联；<code>image_url.detail</code> 可选 <code>low</code> / <code>high</code> / <code>auto</code>（默认 <code>auto</code>）。<code>glm-5.3</code> 为纯文本模型，传图片会返回 400。</p>
@@ -1831,9 +1845,26 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
     "completion_tokens": 24,
     "total_tokens": 136,
     "prompt_tokens_details": { "cached_tokens": 0 },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 112,
     "completion_tokens_details": { "reasoning_tokens": 7 }
-  }
+  },
+  "finalCost": 0.000276
 }</code></pre>
+
+      <h2>响应字段说明</h2>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>usage.prompt_tokens</code></td><td>integer</td><td>输入 token 数</td></tr>
+          <tr><td><code>usage.completion_tokens</code></td><td>integer</td><td>输出 token 数</td></tr>
+          <tr><td><code>usage.total_tokens</code></td><td>integer</td><td>总 token 数</td></tr>
+          <tr><td><code>usage.prompt_tokens_details.cached_tokens</code></td><td>integer</td><td>上下文缓存命中的输入 token 数</td></tr>
+          <tr><td><code>usage.prompt_cache_hit_tokens</code> / <code>prompt_cache_miss_tokens</code></td><td>integer</td><td>缓存命中 / 未命中的输入 token 数</td></tr>
+          <tr><td><code>usage.completion_tokens_details.reasoning_tokens</code></td><td>integer</td><td>思考过程消耗的 token 数</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次请求最终结算扣费金额（元）；与 <code>total_cost</code> / <code>x_costs.total_cost</code> 数值一致，流式响应在最后一个携带 <code>usage</code> 的 chunk 中返回</td></tr>
+        </tbody>
+      </table>
 
       <h2>上下文缓存（Prompt Caching）</h2>
       <p>两款模型均支持上下文缓存：当多次请求带有<strong>相同长前缀</strong>（例如相同的 system 提示词或长历史对话）时，系统自动命中缓存，在响应的 <code>usage.prompt_tokens_details.cached_tokens</code>（及 <code>prompt_cache_hit_tokens</code>）中返回命中的输入 token 数。</p>
@@ -1951,7 +1982,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
     "thinking": {"type": "enabled"},
     "stream": true
   }'</code></pre>
-      <p>流式响应采用 SSE（Server-Sent Events）格式返回。每个 chunk 包含 <code>content</code>（最终回答）和 <code>reasoning_content</code>（思考过程），以 <code>data: [DONE]</code> 结束；最后一个 chunk 携带完整 <code>usage</code>。</p>
+      <p>流式响应采用 SSE（Server-Sent Events）格式返回；最后一个携带 <code>usage</code> 的 chunk 同时返回 <code>finalCost</code>（本次请求最终结算扣费金额，元）。每个 chunk 包含 <code>content</code>（最终回答）和 <code>reasoning_content</code>（思考过程），以 <code>data: [DONE]</code> 结束；最后一个 chunk 携带完整 <code>usage</code> 与 <code>finalCost</code>。</p>
 
       <h2>完整能力示例</h2>
 
@@ -2078,6 +2109,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
           <tr><td><code>usage.total_tokens</code></td><td>integer</td><td>总 token 数</td></tr>
           <tr><td><code>usage.prompt_tokens_details.cached_tokens</code></td><td>integer</td><td>上下文缓存命中的输入 token 数</td></tr>
           <tr><td><code>usage.prompt_cache_hit_tokens</code> / <code>prompt_cache_miss_tokens</code></td><td>integer</td><td>缓存命中 / 未命中的输入 token 数</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次请求最终结算扣费金额（元）；与 <code>total_cost</code> / <code>x_costs.total_cost</code> 数值一致，流式响应在最后一个携带 <code>usage</code> 的 chunk 中返回</td></tr>
           <tr><td><code>usage.completion_tokens_details.reasoning_tokens</code></td><td>integer</td><td>思考过程消耗的 token 数（仅 thinking 开启时）</td></tr>
           <tr><td><code>usage.completion_tokens_details.safety_tokens</code></td><td>integer</td><td>安全审核消耗的 token 数（<code>safety_check.level=high</code> 时返回）</td></tr>
 
@@ -2122,8 +2154,12 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
   "usage": {
     "prompt_tokens": 91,
     "completion_tokens": 55,
-    "total_tokens": 146
+    "total_tokens": 146,
+    "prompt_tokens_details": { "cached_tokens": 0 },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 91
   },
+  "finalCost": 0.0012,
   "system_fingerprint": "a26a7955944dc5c60445bff77fac9c8e",
 }</code></pre>
 
@@ -2158,8 +2194,12 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
   "usage": {
     "prompt_tokens": 90,
     "completion_tokens": 194,
-    "total_tokens": 284
+    "total_tokens": 284,
+    "prompt_tokens_details": { "cached_tokens": 0 },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 90
   },
+  "finalCost": 0.0012,
   "system_fingerprint": "a307abda487cd1b463329ccb945ce396",
 }</code></pre>
 
@@ -2571,7 +2611,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
     "thinking_budget": 512,
     "stream": true
   }'</code></pre>
-      <p>流式响应采用 SSE（Server-Sent Events）格式返回。</p>
+      <p>流式响应采用 SSE（Server-Sent Events）格式返回；最后一个携带 <code>usage</code> 的 chunk 同时返回 <code>finalCost</code>（本次请求最终结算扣费金额，元）。</p>
 
       <h2>响应字段说明</h2>
       <table>
@@ -2586,6 +2626,9 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
           <tr><td><code>usage.prompt_tokens</code></td><td>integer</td><td>输入 token 数</td></tr>
           <tr><td><code>usage.completion_tokens</code></td><td>integer</td><td>输出 token 数</td></tr>
           <tr><td><code>usage.total_tokens</code></td><td>integer</td><td>总 token 数</td></tr>
+          <tr><td><code>usage.prompt_tokens_details.cached_tokens</code></td><td>integer</td><td>上下文缓存命中的输入 token 数</td></tr>
+          <tr><td><code>usage.prompt_cache_hit_tokens</code> / <code>prompt_cache_miss_tokens</code></td><td>integer</td><td>缓存命中 / 未命中的输入 token 数</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次请求最终结算扣费金额（元）；与 <code>total_cost</code> / <code>x_costs.total_cost</code> 数值一致，流式响应在最后一个携带 <code>usage</code> 的 chunk 中返回</td></tr>
 
         </tbody>
       </table>
@@ -2607,8 +2650,12 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
   "usage": {
     "prompt_tokens": 20,
     "completion_tokens": 150,
-    "total_tokens": 170
+    "total_tokens": 170,
+    "prompt_tokens_details": { "cached_tokens": 0 },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 20
   },
+  "finalCost": 0.0012,
 }</code></pre>
 
       <h2>函数调用响应示例</h2>
@@ -3018,7 +3065,9 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
           <tr><td><code>usage.completion_tokens</code></td><td>integer</td><td>输出 token 数</td></tr>
           <tr><td><code>usage.total_tokens</code></td><td>integer</td><td>总 token 数</td></tr>
           <tr><td><code>usage.prompt_tokens_details.cached_tokens</code></td><td>integer</td><td>命中上下文缓存的输入 token 数</td></tr>
+          <tr><td><code>usage.prompt_cache_hit_tokens</code> / <code>prompt_cache_miss_tokens</code></td><td>integer</td><td>缓存命中 / 未命中的输入 token 数</td></tr>
           <tr><td><code>usage.prompt_tokens_details.cache_creation_tokens</code></td><td>integer</td><td>写入缓存的输入 token 数（Claude 新系列）</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次请求最终结算扣费金额（元）；与 <code>total_cost</code> / <code>x_costs.total_cost</code> 数值一致，流式响应在最后一个携带 <code>usage</code> 的 chunk 中返回</td></tr>
         </tbody>
       </table>
 
@@ -3042,8 +3091,11 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
     "total_tokens": 36,
     "prompt_tokens_details": {
       "cached_tokens": 0
-    }
-  }
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 12
+  },
+  "finalCost": 0.0008
 }</code></pre>
 
       <h2>错误响应</h2>
@@ -3168,7 +3220,12 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
         <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
         <tbody>
           <tr><td><code>choices[0].message.content</code></td><td>string</td><td>模型回复正文</td></tr>
+          <tr><td><code>usage.prompt_tokens</code></td><td>integer</td><td>输入 token 数</td></tr>
+          <tr><td><code>usage.completion_tokens</code></td><td>integer</td><td>输出 token 数</td></tr>
           <tr><td><code>usage.total_tokens</code></td><td>integer</td><td>总 token 数</td></tr>
+          <tr><td><code>usage.prompt_tokens_details.cached_tokens</code></td><td>integer</td><td>上下文缓存命中的输入 token 数</td></tr>
+          <tr><td><code>usage.prompt_cache_hit_tokens</code> / <code>prompt_cache_miss_tokens</code></td><td>integer</td><td>缓存命中 / 未命中的输入 token 数</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次请求最终结算扣费金额（元）；与 <code>total_cost</code> / <code>x_costs.total_cost</code> 数值一致，流式响应在最后一个携带 <code>usage</code> 的 chunk 中返回</td></tr>
         </tbody>
       </table>
       <h3>非流式响应示例</h3>
@@ -3182,7 +3239,15 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
     "message": {"role": "assistant", "content": "你好！我是豆包 Seed 2.1 Lite。"},
     "finish_reason": "stop"
   }],
-  "usage": {"prompt_tokens": 20, "completion_tokens": 28, "total_tokens": 48}
+  "usage": {
+    "prompt_tokens": 20,
+    "completion_tokens": 28,
+    "total_tokens": 48,
+    "prompt_tokens_details": { "cached_tokens": 0 },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 20
+  },
+  "finalCost": 0.0005
 }</code></pre>
 
 
@@ -3417,8 +3482,12 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
   "usage": {
     "prompt_tokens": 25,
     "completion_tokens": 48,
-    "total_tokens": 73
+    "total_tokens": 73,
+    "prompt_tokens_details": { "cached_tokens": 0 },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 25
   },
+  "finalCost": 0.0009
 }</code></pre>
 
 
@@ -3432,6 +3501,9 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
           <tr><td><code>usage.prompt_tokens</code></td><td>integer</td><td>输入 token 数（含图片/视频/音频 token）</td></tr>
           <tr><td><code>usage.completion_tokens</code></td><td>integer</td><td>输出 token 数</td></tr>
           <tr><td><code>usage.total_tokens</code></td><td>integer</td><td>总 token 数</td></tr>
+          <tr><td><code>usage.prompt_tokens_details.cached_tokens</code></td><td>integer</td><td>上下文缓存命中的输入 token 数</td></tr>
+          <tr><td><code>usage.prompt_cache_hit_tokens</code> / <code>prompt_cache_miss_tokens</code></td><td>integer</td><td>缓存命中 / 未命中的输入 token 数</td></tr>
+          <tr><td><code>finalCost</code></td><td>number</td><td>本次请求最终结算扣费金额（元）；与 <code>total_cost</code> / <code>x_costs.total_cost</code> 数值一致，流式响应在最后一个携带 <code>usage</code> 的 chunk 中返回</td></tr>
 
         </tbody>
       </table>
