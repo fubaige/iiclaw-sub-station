@@ -181,6 +181,8 @@ async function syncCatalogNow() {
             ep.tierPricing = m.tierPricing || null;
             ep.seedreamPricing = m.seedreamPricing || null;
             ep.deepseekPricing = m.deepseekPricing || null;
+            // 2026-12-28：主站 DeepSeek 自由路由/分时段价格视图（当前路由渠道 × 高峰/空闲）
+            ep.deepseekChannelPricing = m.deepseekChannelPricing || null;
             ep.upstreamPricing = false;
             ep.fixedCostExempt = Number(m.fixedCostExempt || 0) === 1 ? 1 : 0;
             ep.disabled = 0;

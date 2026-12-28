@@ -1592,6 +1592,9 @@ body {
 #dashboardView .mp-price-val.accent { color: #FBBF24 !important; }
 #dashboardView .mp-price-val.muted { color: var(--dt-muted) !important; }
 #dashboardView .mp-price-sub { color: var(--dt-dim) !important; }
+#dashboardView .mp-ds-route .mp-price-key { color: var(--dt-muted) !important; }
+#dashboardView .mp-ds-period { border-top-color: var(--dt-border) !important; }
+#dashboardView .mp-ds-period .mp-price-key { color: var(--dt-text) !important; }
 #dashboardView .mp-badge.token { background: rgba(139, 92, 246, .16) !important; color: #C4B5FD !important; }
 #dashboardView .mp-badge.fixed { background: rgba(255, 255, 255, .07) !important; color: #B9BBC2 !important; }
 #dashboardView .mp-badge.request { background: rgba(234, 179, 8, .13) !important; color: #FDE047 !important; }

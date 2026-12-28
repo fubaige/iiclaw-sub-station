@@ -401,6 +401,16 @@
         .mp-price-sub {
             font-size: 11px; color: #94a3b8; font-variant-numeric: tabular-nums;
         }
+        /* 2026-12-28：DeepSeek 分时段价格（高峰/空闲 × 输入/输出+加价/缓存读取） */
+        .mp-ds-route { font-size: 11px; opacity: .78; line-height: 1.5; }
+        .mp-ds-route .mp-price-key { color: #64748b; }
+        .mp-ds-period {
+            margin-top: 4px; padding-top: 6px;
+            border-top: 1px dashed #e2e8f0;
+            font-size: 11.5px; font-weight: 600;
+        }
+        .mp-ds-period .mp-price-key { color: #475569; font-weight: 600; }
+        .mp-ds-sub { padding-left: 8px; font-size: 11.5px; }
         .mp-badge {
             display: inline-flex; align-items: center;
             padding: 2px 8px; border-radius: 999px;
@@ -1460,7 +1470,7 @@
             }
         }
     </style>
-    <link href="dark-tech.css?v=20261218a" rel="stylesheet">
+    <link href="dark-tech.css?v=20261228a" rel="stylesheet">
     <link href="console-theme.css?v=20261218a" rel="stylesheet">
 </head>
 <body class="font-sans relative min-h-screen antialiased">

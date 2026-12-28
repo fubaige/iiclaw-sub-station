@@ -578,6 +578,47 @@ async function fetchModels() {
             'doubao-seedream-5-0-pro', 'doubao-seedream-5-0-flash', 'doubao-seedream-5-5',
         ]);
 
+        // 2026-12-28：主站 DeepSeek 自由路由/分时段价格（随模型目录同步到分站）
+        //   优先展示主站下发的 deepseekChannelPricing（当前路由渠道 × 高峰/空闲），
+        //   否则回退 deepseekPricing（官方分时段价 + 输出加价）
+        const getDeepSeekPeriodPricing = (m) => {
+            const dcp = m && m.deepseekChannelPricing;
+            if (dcp && Array.isArray(dcp.channels) && dcp.channels.length) {
+                const cur = dcp.channels.find(c => c.isCurrent) || dcp.channels[0];
+                if (cur && cur.peak && cur.offpeak) {
+                    return {
+                        channelLabel: cur.label || cur.id || dcp.currentChannel || '',
+                        mode: dcp.mode || '',
+                        peak: {
+                            input: Number(cur.peak.input || 0),
+                            output: Number(cur.peak.output || 0),
+                            inputCached: Number(cur.peak.inputCached || 0),
+                        },
+                        offpeak: {
+                            input: Number(cur.offpeak.input || 0),
+                            output: Number(cur.offpeak.output || 0),
+                            inputCached: Number(cur.offpeak.inputCached || 0),
+                        },
+                    };
+                }
+            }
+            const dp = m && m.deepseekPricing;
+            if (dp && (dp.peak || dp.offpeak)) {
+                const addon = Number(dp.addon || 0);
+                const mk = (t) => t ? {
+                    input: Number(t.input || 0),
+                    output: Number(t.output || 0) + addon,
+                    inputCached: Number(t.inputCached != null ? t.inputCached : Number(t.input || 0) * 0.25),
+                } : null;
+                const peak = mk(dp.peak || dp.offpeak);
+                const offpeak = mk(dp.offpeak || dp.peak);
+                if (peak && offpeak) {
+                    return { channelLabel: dp.displayName || '', mode: '', peak, offpeak };
+                }
+            }
+            return null;
+        };
+
         // ── 公开表格（首页，表格行）──────────────────────────
         const listEl = document.getElementById('publicModelList');
         const privateEl = document.getElementById('privateModelList');
@@ -704,12 +745,21 @@ async function fetchModels() {
                         priceCellHtml = `<span class="text-slate-500 italic">按token实际算</span>`;
                         outPriceHtml  = `<span class="text-slate-500 italic">按token实际算</span>`;
                     } else {
-                        // ★ 输出价已由后端合并「上游输出价 + 按1M输出tokens加价（元/1M）」
-                        //   m.outputPrice 即客户实付单价（元/M tokens），此处直接展示
-                        const inp = Number(m.inputPrice  || 0) * exchangeRate;
-                        const out = Number(m.outputPrice || 0) * exchangeRate;
-                        priceCellHtml = `${symbol}${inp.toFixed(4)}/M`;
-                        outPriceHtml  = `${symbol}${out.toFixed(4)}/M`;
+                        // 2026-12-28：DeepSeek 自由路由分时段价格（输入/输出+加价/缓存读取）
+                        const dsP = getDeepSeekPeriodPricing(m);
+                        if (dsP) {
+                            const pIn = dsP.peak.input * exchangeRate;
+                            const oIn = dsP.offpeak.input * exchangeRate;
+                            priceCellHtml = `<span style="color:#0f172a;">高峰 ${symbol}${pIn.toFixed(4)}</span><br><span style="color:#64748b;font-size:12px;">空闲 ${symbol}${oIn.toFixed(4)}</span>`;
+                            outPriceHtml = `<span style="color:#d97706;">高峰 ${symbol}${(dsP.peak.output * exchangeRate).toFixed(4)}</span><br><span style="color:#64748b;font-size:12px;">空闲 ${symbol}${(dsP.offpeak.output * exchangeRate).toFixed(4)}</span>`;
+                        } else {
+                            // ★ 输出价已由后端合并「上游输出价 + 按1M输出tokens加价（元/1M）」
+                            //   m.outputPrice 即客户实付单价（元/M tokens），此处直接展示
+                            const inp = Number(m.inputPrice  || 0) * exchangeRate;
+                            const out = Number(m.outputPrice || 0) * exchangeRate;
+                            priceCellHtml = `${symbol}${inp.toFixed(4)}/M`;
+                            outPriceHtml  = `${symbol}${out.toFixed(4)}/M`;
+                        }
                     }
                 } else if (isPerFixed) {
                     // ★ 2026-11-02：优先使用后端 displayLabel（含固定文本「动态计费」/「按实际秒数计费」
@@ -848,9 +898,32 @@ async function fetchModels() {
                         priceLines.push(`<div class="mp-price-row"><span class="mp-price-key">计费方式</span><span class="mp-price-val muted">按秒计费</span></div>`);
                     }
                 } else if (isPerToken) {
+                    const dsP = getDeepSeekPeriodPricing(m);
                     if (isUpstream) {
                         priceLines.push(`<div class="mp-price-row"><span class="mp-price-key">输入</span><span class="mp-price-val muted">按token实际算</span></div>`);
                         priceLines.push(`<div class="mp-price-row"><span class="mp-price-key">输出</span><span class="mp-price-val muted">按token实际算</span></div>`);
+                    } else if (dsP) {
+                        // 2026-12-28：DeepSeek 自由路由/分时段价格（元/1M tokens）
+                        //   高峰/空闲分别展示：输入、输出+加价、缓存读取
+                        const fmt = (v) => {
+                            const n = Number(v) * exchangeRate;
+                            const s = n.toFixed(4);
+                            return (n > 0 && Number(s) === 0) ? n.toFixed(6) : s;
+                        };
+                        const routeLabel = dsP.mode === 'auto'
+                            ? `自由路由 · 当前走 ${dsP.channelLabel || '—'}`
+                            : (dsP.channelLabel ? `当前渠道：${dsP.channelLabel}` : '');
+                        if (routeLabel) {
+                            priceLines.push(`<div class="mp-price-row mp-ds-route"><span class="mp-price-key">${escapeHtml(routeLabel)}</span></div>`);
+                        }
+                        priceLines.push(`<div class="mp-price-row mp-ds-period"><span class="mp-price-key">高峰时段（元/1M tokens）</span></div>`);
+                        priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">输入</span><span class="mp-price-val">${symbol}${fmt(dsP.peak.input)}</span></div>`);
+                        priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">输出+加价</span><span class="mp-price-val accent">${symbol}${fmt(dsP.peak.output)}</span></div>`);
+                        priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">缓存读取</span><span class="mp-price-val">${symbol}${fmt(dsP.peak.inputCached)}</span></div>`);
+                        priceLines.push(`<div class="mp-price-row mp-ds-period"><span class="mp-price-key">空闲时段（元/1M tokens）</span></div>`);
+                        priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">输入</span><span class="mp-price-val">${symbol}${fmt(dsP.offpeak.input)}</span></div>`);
+                        priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">输出+加价</span><span class="mp-price-val accent">${symbol}${fmt(dsP.offpeak.output)}</span></div>`);
+                        priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">缓存读取</span><span class="mp-price-val">${symbol}${fmt(dsP.offpeak.inputCached)}</span></div>`);
                     } else {
                         const inp = Number(m.inputPrice  || 0) * exchangeRate;
                         const out = Number(m.outputPrice || 0) * exchangeRate;
