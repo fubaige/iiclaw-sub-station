@@ -175,17 +175,17 @@ var STORYBOARD_STYLE_OPTS = [
   /* ---------------- 模型配置表 ---------------- */
   var PG_DOCS = {
     'official-chat-api': {
-      method: 'POST', path: '/v1/chat/completions', kind: 'chat', model: 'gpt-6-sol-max',
+      method: 'POST', path: '/v1/chat/completions', kind: 'chat', model: 'gpt-6.3-astra-max',
       // 2026-11-29：整批下线 Claude 系列与旧一批文本模型，仅保留 max/high 变体 + Gemini 系列
-      // ★ 2026-12-12：gpt-6.1-sol-high / gpt-6.3-astra-high / gpt-6.3-astra-max 新增图片/视频/音频解析
-      modelOpts: ['gpt-6-sol-max', 'gpt-6.1-sol-max', 'gpt-6.1-sol-high', 'gpt-6.3-astra-high', 'gpt-6.3-astra-max', 'gemini-3.8-flash-max', 'gemini-4-argon-max', 'gemini-4-carbon-max'],
+      // 2026-12-28：移除旧 GPT 系列；gpt-6.3-astra-max 支持图片/视频/音频输入
+      modelOpts: ['gpt-6.3-astra-max', 'gemini-3.8-flash-max', 'gemini-4-argon-max', 'gemini-4-carbon-max'],
       fields: [
         f('system', '系统提示词', 'textarea', { placeholder: '你是一个有用的AI助手。', desc: '可选，作为 system 角色消息前置' }),
         f('prompt', '用户消息', 'textarea', { required: true, placeholder: '请用三句话介绍你自己。', desc: '必填，用户角色消息内容' }),
-        f('images', '参考图片', 'images', { max: 5, desc: '选填，gpt-6.3-astra-* / gpt-6-sol-max / gpt-6.1-sol-max / Gemini 系列支持；gpt-6.1-sol-high 仅文本' }),
+        f('images', '参考图片', 'images', { max: 5, desc: '可选，gpt-6.3-astra-max / Gemini 系列支持' }),
         f('videos', '参考视频', 'videos', { max: 1, desc: '选填，仅 gpt-6.3-astra-* / Gemini 系列支持；平台会自动解析画面与台词。单视频建议 ≤18MB' }),
         f('audios', '参考音频', 'audios', { max: 1, desc: '选填，仅 gpt-6.3-astra-* / Gemini 系列支持；平台会自动转写台词并解析声音（wav/mp3/m4a/flac/ogg，≤5 分钟）' }),
-        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'gpt-6.3-astra-high' }),
+        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'gpt-6.3-astra-max' }),
         // ★ 2026-12-15：工具调用（function calling）测试开关
         //   勾选后请求体自动带上 tools + tool_choice=auto，可直接在面板观察 tool_calls 返回。
         f('enable_tools', '工具调用（function calling）', 'switch', {
@@ -208,17 +208,12 @@ var STORYBOARD_STYLE_OPTS = [
       ],
       build: function (v) {
         var model = String(v.model || '');
-        var isSolHigh = model === 'gpt-6.1-sol-high';
         var supportsVideoAudio = /^gemini-/.test(model)
-          || model === 'gpt-6.3-astra-high'
           || model === 'gpt-6.3-astra-max';
         var hasImages = ((v.images || []).length > 0);
         var hasVideoAudio = ((v.videos || []).length > 0) || ((v.audios || []).length > 0);
-        if (isSolHigh && (hasImages || hasVideoAudio)) {
-          throw new Error('gpt-6.1-sol-high 仅支持文本输入；图片 / 视频 / 音频请切换 gpt-6.3-astra-high、gpt-6.3-astra-max 或 Gemini 系列');
-        }
         if (hasVideoAudio && !supportsVideoAudio) {
-          throw new Error('当前模型仅支持图片输入；视频 / 音频请切换 gpt-6.3-astra-high、gpt-6.3-astra-max 或 Gemini 系列');
+          throw new Error('当前模型仅支持图片输入；视频 / 音频请切换 gpt-6.3-astra-max 或 Gemini 系列');
         }
 
         var msgs = [];
@@ -559,7 +554,7 @@ var STORYBOARD_STYLE_OPTS = [
         var model = String(v.model || '');
         var hasImages = ((v.images || []).length > 0);
         if (hasImages && model === 'glm-5.3') {
-          throw new Error('glm-5.3 为纯文本模型，不支持图片输入；请切换 glm-5.3-flash / glm-5.3-flashx / glm-5.4，或改用 gpt-6.3-astra-high / gpt-6.3-astra-max / Gemini 系列');
+          throw new Error('glm-5.3 为纯文本模型，不支持图片输入；请切换 glm-5.3-flash / glm-5.3-flashx / glm-5.4，或改用 gpt-6.3-astra-max / Gemini 系列');
         }
         var msgs = [];
         if (v.system) msgs.push({ role: 'system', content: v.system });

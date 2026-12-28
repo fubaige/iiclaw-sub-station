@@ -529,7 +529,7 @@ const DOCS = {
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer 你的_API_KEY" \\
   -d '{
-    "model": "gpt-6-sol-max",
+    "model": "gpt-6.3-astra-max",
     "messages": [{"role": "user", "content": "你好"}]
   }'</code></pre>
 
@@ -860,11 +860,7 @@ const DOCS = {
       <table>
         <thead><tr><th>模型</th><th>说明</th></tr></thead>
         <tbody>
-          <tr><td><code>gpt-6-sol-max</code></td><td>GPT 6 Sol Max</td></tr>
-          <tr><td><code>gpt-6.1-sol-max</code></td><td>GPT 6.1 Sol Max</td></tr>
-          <tr><td><code>gpt-6.1-sol-high</code></td><td>GPT 6.1 Sol High（仅文本）</td></tr>
           <!-- ★ 2026-12-12 新增：gpt-6.3-astra 系列 -->
-          <tr><td><code>gpt-6.3-astra-high</code></td><td>GPT 6.3 Astra High（支持图片；视频 / 音频自动解析）</td></tr>
           <tr><td><code>gpt-6.3-astra-max</code></td><td>GPT 6.3 Astra Max（支持图片；视频 / 音频自动解析）</td></tr>
           <!-- ★ 2026-11-12 新增：Gemini 系列 -->
           <tr><td><code>gemini-3.8-flash-max</code></td><td>Gemini 3.8 Flash Max（支持图片 / 视频 / 音频输入，详见「文本对话（四）」）</td></tr>
@@ -886,7 +882,7 @@ Content-Type: application/json</code></pre>
 
       <h3>请求体</h3>
       <pre><code>{
-  "model": "gpt-6-sol-max",
+  "model": "gpt-6.3-astra-max",
   "messages": [
     {"role": "system", "content": "你是一个有用的AI助手。"},
     {"role": "user", "content": "请用三句话介绍你自己。"}
@@ -905,8 +901,7 @@ Content-Type: application/json</code></pre>
       </table>
       <p style="margin-top:12px;">💡 <strong>提示：</strong>表中带「详见文本对话（四）（五）」标注的 Gemini 系列模型，除文本对话外还支持<strong>图片 / 视频 / 音频</strong>多模态输入，调用时在 <code>messages[].content</code> 中传入 <code>image_url</code> / <code>video_url</code> / <code>audio_url</code> 即可。</p>
 
-      <p style="margin-top:12px;">💡 <strong>图片 / 视频 / 音频输入（GPT 系列）：</strong><code>gpt-6.3-astra-high</code>、<code>gpt-6.3-astra-max</code> 支持以下内容块：</p>
-      <p style="margin-top:8px;">⚠️ <strong>注意：</strong><code>gpt-6.1-sol-high</code> 为纯文本模型，不支持图片 / 视频 / 音频输入；传入媒体内容会返回 400。需要多模态请使用 <code>gpt-6.3-astra-high</code>、<code>gpt-6.3-astra-max</code> 或 Gemini 系列。</p>
+      <p style="margin-top:12px;">💡 <strong>图片 / 视频 / 音频输入（GPT 系列）：</strong><code>gpt-6.3-astra-max</code> 支持以下内容块：</p>
       <ul>
         <li><code>{"type":"image_url","image_url":{"url":"data:image/png;base64,... 或公网图片URL"}}</code> —— 图片由模型原生理解。</li>
         <li><code>{"type":"video_url","video_url":{"url":"data:video/mp4;base64,... 或公网视频URL"}}</code> —— 视频会先由平台自动解析画面/镜头/声音，再作为参考资料交给 GPT 回答（单个视频建议 ≤ 18MB）。</li>
@@ -915,7 +910,7 @@ Content-Type: application/json</code></pre>
 
       <h3>多模态请求示例（视频）</h3>
       <pre><code>{
-  "model": "gpt-6.3-astra-high",
+  "model": "gpt-6.3-astra-max",
   "messages": [{
     "role": "user",
     "content": [
@@ -928,7 +923,7 @@ Content-Type: application/json</code></pre>
 
       <h3>多模态请求示例（音频）</h3>
       <pre><code>{
-  "model": "gpt-6.3-astra-high",
+  "model": "gpt-6.3-astra-max",
   "messages": [{
     "role": "user",
     "content": [
@@ -946,7 +941,7 @@ Content-Type: application/json</code></pre>
   "id": "resp_09964b8dca95e918016a6569fdf9c4819bb37d6a2adac2162b",
   "object": "chat.completion",
   "created": 1785031171,
-  "model": "gpt-6-sol-max",
+  "model": "gpt-6.3-astra-max",
   "total_cost": 0.0025,
   "choices": [{
     "index": 0,
@@ -999,14 +994,14 @@ Content-Type: application/json</code></pre>
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer 你的_API_KEY" \\
   -d '{
-    "model": "gpt-6-sol-max",
+    "model": "gpt-6.3-astra-max",
     "messages": [{"role": "user", "content": "请从 1 数到 5"}],
     "stream": true
   }'</code></pre>
       <p>流式响应采用 SSE（Server-Sent Events）格式返回，每个 event 携带增量内容。</p>
 
       <h2>六、工具调用（Function Calling）</h2>
-      <p><code>gpt-6.3-astra-high</code>、<code>gpt-6.3-astra-max</code> 等本组模型支持标准 OpenAI 函数调用：在请求体中传入 <code>tools</code>，模型即可返回 <code>tool_calls</code>；把工具执行结果以 <code>role: "tool"</code> 回传后可继续同一段对话（多轮 / 并行调用均支持）。</p>
+      <p><code>gpt-6.3-astra-max</code> 等本组模型支持标准 OpenAI 函数调用：在请求体中传入 <code>tools</code>，模型即可返回 <code>tool_calls</code>；把工具执行结果以 <code>role: "tool"</code> 回传后可继续同一段对话（多轮 / 并行调用均支持）。</p>
 
       <h3>支持范围</h3>
       <table>
@@ -1033,7 +1028,7 @@ Content-Type: application/json</code></pre>
 
       <h3>请求示例</h3>
       <pre><code>{
-  "model": "gpt-6.3-astra-high",
+  "model": "gpt-6.3-astra-max",
   "messages": [
     {"role": "user", "content": "北京今天天气怎么样？"}
   ],
@@ -1072,7 +1067,7 @@ Content-Type: application/json</code></pre>
 
       <h3>回传工具结果后继续对话</h3>
       <pre><code>{
-  "model": "gpt-6.3-astra-high",
+  "model": "gpt-6.3-astra-max",
   "messages": [
     {"role": "user", "content": "北京今天天气怎么样？"},
     {"role": "assistant", "content": "我来用天气工具查一下北京今天的天气。",
@@ -1088,7 +1083,7 @@ Content-Type: application/json</code></pre>
       <p><strong>参数校验：</strong>网关会在转发前做严格校验，以下情况直接返回 <code>400</code>：<code>tool_choice</code> 指定的函数未在 <code>tools</code> 中声明（或声明了 <code>tool_choice</code> 却没传 <code>tools</code>）；<code>role:"tool"</code> 消息缺少 <code>tool_call_id</code>；<code>function.name</code> 重复或不合法；<code>assistant.tool_calls[].function.arguments</code> 不是字符串。</p>
 
       <h2>七、图片 / 视频 / 音频产物</h2>
-      <p><code>gpt-6.3-astra-high</code>、<code>gpt-6.3-astra-max</code> 的回答可以包含<strong>非文本产物</strong>：模型会把图片、视频、音频以 Markdown 图片、HTML 媒体标签或直链的形式写在 <code>message.content</code> 里。</p>
+      <p><code>gpt-6.3-astra-max</code> 的回答可以包含<strong>非文本产物</strong>：模型会把图片、视频、音频以 Markdown 图片、HTML 媒体标签或直链的形式写在 <code>message.content</code> 里。</p>
       <p>为方便客户端直接使用，网关会自动解析 <code>content</code> 中的媒体，并在响应里附加 <code>x_media</code> 字段（纯文本响应不会出现该字段）：</p>
       <pre><code>{
   "choices": [{ "message": { "role": "assistant", "content": "![可爱橘猫](https://…/cat.png)" } }],
@@ -1120,7 +1115,7 @@ client = OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="gpt-6-sol-max",
+    model="gpt-6.3-astra-max",
     messages=[
         {"role": "system", "content": "你是一个有帮助的助手。"},
         {"role": "user", "content": "你好，请介绍一下自己。"}
@@ -1140,7 +1135,7 @@ const openai = new OpenAI({
 
 async function main() {
   const completion = await openai.chat.completions.create({
-    model: 'gpt-6-sol-max',
+    model: 'gpt-6.3-astra-max',
     messages: [
       { role: 'system', content: '你是一个有帮助的助手。' },
       { role: 'user', content: '你好，请介绍一下自己。' }
@@ -1157,7 +1152,7 @@ main();</code></pre>
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer 你的_API_KEY" \\
   -d '{
-    "model": "gpt-6-sol-max",
+    "model": "gpt-6.3-astra-max",
     "messages": [
       {"role": "system", "content": "你是一个有帮助的助手。"},
       {"role": "user", "content": "你好，请介绍一下自己。"}
@@ -2770,7 +2765,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
           <tr><td><code>doubao-seed-2-1-lite-260915</code></td><td>Doubao Seed 2.1 Lite（文本 / 图片 / 视频 / 音频理解）</td></tr>
         </tbody>
       </table>
-      <p>💡 该模型曾作为 <code>vision-image</code> / <code>vision-video</code> 的备用模型；2026-12-18 起两者的模型顺序为：主 <code>gpt-6.3-astra-max</code> → 失败切 <code>gpt-6.3-astra-high</code> → 再失败切 <code>gemini-3.8-flash-max</code>，无需客户端处理。</p>
+      <p>💡 该模型曾作为 <code>vision-image</code> / <code>vision-video</code> 的备用模型；2026-12-18 起两者的模型顺序为：主 <code>gpt-6.3-astra-max</code> → 失败切 <code>gemini-3.8-flash-max</code>，无需客户端处理。</p>
 
       <h2>模型限制</h2>
       <table>
@@ -4029,7 +4024,7 @@ for r in search["results"]:
 
   // ══════════════════════════════════════════════════════════════
   // 视觉理解 API（vision-image / vision-video，2026-09-11 新增）
-  // 统一顺序：主 gpt-6.3-astra-max → gpt-6.3-astra-high → gemini-3.8-flash-max
+  // 统一顺序：主 gpt-6.3-astra-max → gemini-3.8-flash-max
   // ══════════════════════════════════════════════════════════════
   'deepseek-ocr-api': {
     title: 'DeepSeek OCR 文档识别',
@@ -4177,7 +4172,7 @@ for r in search["results"]:
     title: '图片理解（vision-image）',
     content: `
       <h1>图片理解（vision-image）</h1>
-      <p>发送图片，自动解析并<strong>完整返回模型结果</strong>（主模型 <code>gpt-6.3-astra-max</code>，失败依次切换备用 <code>gpt-6.3-astra-high</code> → <code>gemini-3.8-flash-max</code>）。</p>
+      <p>发送图片，自动解析并<strong>完整返回模型结果</strong>（主模型 <code>gpt-6.3-astra-max</code>，失败切 <code>gemini-3.8-flash-max</code>）。</p>
       <blockquote>
         <p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p>
         <p><strong>模型：</strong><code>vision-image</code></p>
@@ -4286,7 +4281,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
     title: '视频理解（vision-video）',
     content: `
       <h1>视频理解（vision-video）</h1>
-      <p>发送视频 / 图片 / 音频，自动解析并<strong>完整返回模型结果</strong>（主模型 <code>gpt-6.3-astra-max</code>，失败依次切换备用 <code>gpt-6.3-astra-high</code> → <code>gemini-3.8-flash-max</code>）。视频默认提示词为「逐帧解析视频分镜提示词内容」。</p>
+      <p>发送视频 / 图片 / 音频，自动解析并<strong>完整返回模型结果</strong>（主模型 <code>gpt-6.3-astra-max</code>，失败切 <code>gemini-3.8-flash-max</code>）。视频默认提示词为「逐帧解析视频分镜提示词内容」。</p>
      <blockquote>
         <p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p>
         <p><strong>模型：</strong><code>vision-video</code></p>
@@ -4413,7 +4408,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
 
       <h2>4. 视频解析逻辑（模型顺序与声音台词解析）</h2>
       <ul>
-        <li><strong>模型顺序：</strong>主模型 <code>gpt-6.3-astra-max</code>（抽帧）→ 失败切备用 <code>gpt-6.3-astra-high</code>（抽帧）→ 失败切备用 <code>gemini-3.8-flash-max</code>（原生视频输入）。</li>
+        <li><strong>模型顺序：</strong>主模型 <code>gpt-6.3-astra-max</code>（抽帧）→ 失败切备用 <code>gemini-3.8-flash-max</code>（原生视频输入）。</li>
         <li><strong>音轨逐字听写：</strong>视频会先用 ffmpeg 抽出音轨，交给 <code>gemini-3.8-flash-max</code> 听写台词原文（含开始-结束秒、说话人、语气音色、口型提示）与非语言人声/动作音效/环境声/背景音乐；Gemini 不可用时由 MiMo ASR（<code>mimo-v2.5-asr</code>）兜底逐字转写。听写结果作为【视频音轨逐字听写】注入提示词。</li>
         <li><strong>关键帧：</strong>GPT 主模型 / 备用 1 不接收原生视频，自动均匀抽帧并标注 <code>[关键帧@X.Xs]</code> 时间点；同时检测画面硬切点，按真实镜头拆分 SHOT。</li>
         <li><strong>输出必含台词：</strong>每个有台词的时间段都必须写出逐字台词原文（跨镜台词在相邻镜头均完整写出），并给出【声音要求】【画面约束】；无台词镜头不得编造。</li>
@@ -18136,7 +18131,7 @@ window.addEventListener('hashchange', () => {
   if (id && DOCS[id] && id !== currentDoc) navigateTo(id);
 });
 </script>
-<script src="playground.js?v=20261228a"></script>
+<script src="playground.js?v=20261228b"></script>
 
 <script>
 /* 站点域名统一取自 .env（BASE_URL）：静态文件不硬编码域名，{{BASE_HOST}} 在运行时替换为当前访问域名 */
