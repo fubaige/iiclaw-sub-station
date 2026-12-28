@@ -3137,7 +3137,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
           <tr><td><code>doubao-seed-2-1-lite-260915</code></td><td>Doubao Seed 2.1 Lite（文本 / 图片 / 视频 / 音频理解）</td></tr>
         </tbody>
       </table>
-      <p>💡 该模型曾作为 <code>vision-image</code> / <code>vision-video</code> 的备用模型；2026-12-18 起两者的模型顺序为：主 <code>gpt-6.3-astra-max</code> → 失败切 <code>gemini-3.8-flash-max</code>，无需客户端处理。</p>
+      <p>💡 该模型曾作为 <code>vision-image</code> / <code>vision-video</code> 的备用模型；当前两者的模型顺序为：主 <code>gpt-6.3-astra-max</code> → 失败依次切 <code>gemini-3.8-flash-max</code> → <code>gemini-4-argon-max</code>，无需客户端处理。</p>
 
       <h2>模型限制</h2>
       <table>
@@ -4412,7 +4412,7 @@ for r in search["results"]:
 
   // ══════════════════════════════════════════════════════════════
   // 视觉理解 API（vision-image / vision-video，2026-09-11 新增）
-  // 统一顺序：主 gpt-6.3-astra-max → gemini-3.8-flash-max
+  // 统一顺序：主 gpt-6.3-astra-max → gemini-3.8-flash-max → gemini-4-argon-max
   // ══════════════════════════════════════════════════════════════
   'deepseek-ocr-api': {
     title: 'DeepSeek OCR 文档识别',
@@ -4559,7 +4559,7 @@ for r in search["results"]:
     title: '图片理解（vision-image）',
     content: `
       <h1>图片理解（vision-image）</h1>
-      <p>发送图片，自动解析并<strong>完整返回模型结果</strong>（主模型 <code>gpt-6.3-astra-max</code>，失败切 <code>gemini-3.8-flash-max</code>）。</p>
+      <p>发送图片，自动解析并<strong>完整返回模型结果</strong>（主模型 <code>gpt-6.3-astra-max</code>，失败依次切 <code>gemini-3.8-flash-max</code> → <code>gemini-4-argon-max</code>）。</p>
       <blockquote>
         <p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p>
         <p><strong>模型：</strong><code>vision-image</code></p>
@@ -4668,7 +4668,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
     title: '视频理解（vision-video）',
     content: `
       <h1>视频理解（vision-video）</h1>
-      <p>发送视频 / 图片 / 音频，自动解析并<strong>完整返回模型结果</strong>（主模型 <code>gpt-6.3-astra-max</code>，失败切 <code>gemini-3.8-flash-max</code>）。视频默认提示词为「逐帧解析视频分镜提示词内容」。</p>
+      <p>发送视频 / 图片 / 音频，自动解析并<strong>完整返回模型结果</strong>（主模型 <code>gpt-6.3-astra-max</code>，失败依次切 <code>gemini-3.8-flash-max</code> → <code>gemini-4-argon-max</code>）。视频默认提示词为「逐帧解析视频分镜提示词内容」。</p>
      <blockquote>
         <p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p>
         <p><strong>模型：</strong><code>vision-video</code></p>
@@ -4795,7 +4795,7 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
 
       <h2>4. 视频解析逻辑（模型顺序与声音台词解析）</h2>
       <ul>
-        <li><strong>模型顺序：</strong>主模型 <code>gpt-6.3-astra-max</code>（抽帧）→ 失败切备用 <code>gemini-3.8-flash-max</code>（原生视频输入）。</li>
+        <li><strong>模型顺序：</strong>主模型 <code>gpt-6.3-astra-max</code>（抽帧）→ 失败切备用 <code>gemini-3.8-flash-max</code>（原生视频输入）→ 再失败切 <code>gemini-4-argon-max</code>（原生视频输入）。</li>
         <li><strong>音轨逐字听写：</strong>视频会先用 ffmpeg 抽出音轨，交给 <code>gemini-3.8-flash-max</code> 听写台词原文（含开始-结束秒、说话人、语气音色、口型提示）与非语言人声/动作音效/环境声/背景音乐；Gemini 不可用时由 MiMo ASR（<code>mimo-v2.5-asr</code>）兜底逐字转写。听写结果作为【视频音轨逐字听写】注入提示词。</li>
         <li><strong>关键帧：</strong>GPT 主模型 / 备用 1 不接收原生视频，自动均匀抽帧并标注 <code>[关键帧@X.Xs]</code> 时间点；同时检测画面硬切点，按真实镜头拆分 SHOT。</li>
         <li><strong>输出必含台词：</strong>每个有台词的时间段都必须写出逐字台词原文（跨镜台词在相邻镜头均完整写出），并给出【声音要求】【画面约束】；无台词镜头不得编造。</li>
