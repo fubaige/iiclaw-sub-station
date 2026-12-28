@@ -1480,30 +1480,6 @@ var STORYBOARD_STYLE_OPTS = [
       }
     },
 
-    // aicost-video-1.5 图生视频（2026-11-13 新增面板）
-    'aicost-video-1.5-api': {
-      method: 'POST', path: '/v1/aicost/generate', kind: 'async', poll: '/v1/aicost/generate/',
-      model: 'aicost-video-1.5',
-      modelOpts: ['aicost-video-1.5'],
-      fields: [
-        f('prompt', '提示词', 'textarea', { required: true, placeholder: '少女开始说话，表情自然生动，镜头缓慢拉近' }),
-        f('images', '参考图', 'images', { max: 1, desc: '必填 1 张参考图（视频首帧）；支持公网 URL 或本地上传' }),
-        f('aspect_ratio', '画面比例', 'select', { options: ['16:9', '9:16', '1:1'], default: '16:9' }),
-        f('seconds', '时长（秒）', 'number', { default: 15, min: 4, max: 15, desc: '4~15 秒，默认 15 秒' })
-      ],
-      build: function (v) {
-        if (!(v.images || []).length) throw new Error('aicost-video-1.5 必须提供参考图（image，仅支持 1 张）');
-        var body = {
-          model: 'aicost-video-1.5',
-          prompt: v.prompt,
-          image: v.images[0],
-          aspect_ratio: v.aspect_ratio || '16:9',
-          seconds: Number(v.seconds || 15)
-        };
-        return { path: '/v1/aicost/generate', body: body };
-      }
-    },
-
     'wanxiang30-api': {
       method: 'POST', path: '/v1/generate', kind: 'async', poll: '/v1/generate/',
       model: 'wan3.0-video-prime',

@@ -2884,7 +2884,7 @@ let _userLogsState = { page: 1, pageSize: 50, totalPages: 1, total: 0, taskId: '
 
 // 填充用户端模型筛选下拉（2026-10-20 修复筛选模型不全）
 //   - 数据源改为 /api/models（modelPool 全量模型，自动跟随后台配置，新增模型不遗漏）
-//   - 旧数据源 /api/models/list 为硬编码列表，缺少大量模型（如 aicost-video-1.5、baokuan、img2video 等）
+//   - 旧数据源 /api/models/list 为硬编码列表，缺少大量模型（如 baokuan、img2video 等）
 //   - 展示优先 displayName（管理员自定义名），提交值仍为 alias，与后端 /api/user/logs 过滤口径一致
 async function loadUserLogModelOptions() {
     const sel = document.getElementById('userLogFilterModel');
