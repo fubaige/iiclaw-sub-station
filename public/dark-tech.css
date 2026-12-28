@@ -298,6 +298,26 @@ body {
 .lp-mega-card .lp-mega-arrow { margin-top: 9px; color: #fff; font-size: 12px; }
 
 .lp-nav-actions { margin-left: auto; display: flex; align-items: center; gap: 9px; }
+.lp-nav-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    margin-left: 2px;
+    border: 1px solid var(--dt-border);
+    border-radius: 8px;
+    background: #111214;
+    color: var(--dt-muted);
+    text-decoration: none;
+    transition: color var(--dt-fast) var(--dt-ease), border-color var(--dt-fast) var(--dt-ease), background var(--dt-fast) var(--dt-ease);
+}
+.lp-nav-icon:hover {
+    color: #fff;
+    border-color: var(--dt-border-strong);
+    background: rgba(255, 255, 255, .055);
+}
+.lp-nav-icon svg { width: 16px; height: 16px; }
 .lp-lang-select {
     height: 30px;
     padding: 0 26px 0 9px;
@@ -2245,6 +2265,7 @@ body {
     }
     .lp-nav-links.open .lp-nav-item { height: auto; flex-direction: column; align-items: stretch; }
     .lp-nav-links.open .lp-nav-link { width: 100%; justify-content: space-between; padding: 11px; }
+    .lp-nav-links.open .lp-nav-icon { align-self: flex-start; margin: 4px 0 0 11px; }
     .lp-nav-links.open .lp-mega {
         position: static;
         width: 100%;
