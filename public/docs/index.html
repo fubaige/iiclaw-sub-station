@@ -1921,8 +1921,8 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
       <table>
         <thead><tr><th>模型名称（请求时传）</th><th>定位</th><th>图片输入</th><th>思考 / reasoning_effort</th></tr></thead>
         <tbody>
-          <tr><td><code>gemini-4-neon</code></td><td>Google Gemini 4 Neon：支持多模态与深度推理</td><td>支持</td><td>始终思考；上游不支持 <code>reasoning_effort</code>（传入时网关自动忽略）</td></tr>
-          <tr><td><code>gemini-helium</code></td><td>Google Gemini Helium：高速多模态推理</td><td>支持</td><td>支持 <code>reasoning_effort</code>：<code>low</code> / <code>medium</code> / <code>high</code> / <code>xhigh</code> / <code>max</code>（不支持 <code>none</code>）</td></tr>
+          <tr><td><code>gemini-4-neon</code></td><td>Google Gemini 4 Neon：支持多模态（图片 / 视频 / 音频）与深度推理</td><td>支持（图片 / 视频 / 音频）</td><td>始终思考；上游不支持 <code>reasoning_effort</code>（传入时网关自动忽略）</td></tr>
+          <tr><td><code>gemini-helium</code></td><td>Google Gemini Helium：高速多模态推理（图片 / 视频 / 音频）</td><td>支持（图片 / 视频 / 音频）</td><td>支持 <code>reasoning_effort</code>：<code>low</code> / <code>medium</code> / <code>high</code> / <code>xhigh</code> / <code>max</code>（不支持 <code>none</code>）</td></tr>
         </tbody>
       </table>
 
@@ -1935,7 +1935,8 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
           <tr><td>结构化输出</td><td><code>response_format</code> 支持 <code>text</code> / <code>json_object</code> / <code>json_schema</code></td></tr>
           <tr><td>流式返回</td><td><code>stream: true</code> 返回 SSE，<code>data: [DONE]</code> 结束；<code>stream_options.include_usage: true</code> 时最后一条 chunk 携带完整 usage</td></tr>
           <tr><td>上下文缓存</td><td>相同长前缀（system / 历史消息）自动命中上下文缓存；响应 <code>usage.prompt_tokens_details.cached_tokens</code> 返回命中的输入 token 数</td></tr>
-          <tr><td>图片输入</td><td>支持 <code>image_url</code>（data URL 与公网 URL 均可）；<strong>不支持视频 / 音频</strong>，传入 <code>video_url</code> / 音频内容块会返回 400，请改用 <code>gpt-6.3-astra-max</code> 或 Gemini 系列</td></tr>
+          <tr><td>图片输入</td><td>支持 <code>image_url</code>（data URL 与公网 URL 均可）</td></tr>
+          <tr><td>视频 / 音频输入</td><td>支持通过 <code>{"type":"file","file":{"filename":"clip.mp4","file_data":"data:video/mp4;base64,..."}}</code> 内容块传入视频 / 音频（base64）；也兼容 <code>video_url</code> / <code>audio_url</code> / <code>input_audio</code> 形式（网关自动转为 file 块）</td></tr>
           <tr><td>思考过程</td><td>两款模型均为思考模型，响应可能包含 <code>reasoning_content</code>（思考过程）；<code>usage.completion_tokens_details.reasoning_tokens</code> 返回思考 token 数</td></tr>
         </tbody>
       </table>
@@ -2020,7 +2021,23 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
     ]
   }]
 }</code></pre>
-      <p>💡 图片支持 data URL（<code>data:image/png;base64,...</code>）与公网 URL。视频 / 音频输入请使用 <code>gpt-6.3-astra-max</code> 或 Gemini 系列。</p>
+      <p>💡 图片支持 data URL（<code>data:image/png;base64,...</code>）与公网 URL。</p>
+
+      <h2>视频 / 音频输入</h2>
+      <p>视频 / 音频通过 <code>file</code> 内容块以 base64 传入（推荐）：</p>
+      <pre><code>{
+  "model": "gemini-4-neon",
+  "messages": [{
+    "role": "user",
+    "content": [
+      { "type": "text", "text": "请描述这个视频的内容。" },
+      { "type": "file", "file": { "filename": "clip.mp4", "file_data": "data:video/mp4;base64,&lt;BASE64&gt;" } }
+    ]
+  }]
+}</code></pre>
+      <p>音频同理（<code>filename</code> 可为 <code>audio.wav</code>，<code>file_data: "data:audio/wav;base64,..."</code>）。<br>
+      也兼容 <code>{"type":"video_url","video_url":{"url":"data:video/mp4;base64,..."}}</code>／<code>audio_url</code>／<code>input_audio</code>，网关会自动转换为 <code>file</code> 内容块。</p>
+      <p>💡 视频 / 音频 token 会按上游返回的 <code>prompt_tokens_details</code> 计入 <code>prompt_tokens</code> 计费。</p>
 
       <h2>错误响应</h2>
       <table>
@@ -2028,7 +2045,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
         <tbody>
           <tr><td>400</td><td>model_error</td><td>模型名称不在支持列表</td></tr>
           <tr><td>400</td><td>invalid_request_error</td><td>参数不合法（如 <code>max_tokens</code> 超上限、<code>response_format</code> 缺少 schema 等）</td></tr>
-          <tr><td>400</td><td>param_error</td><td>传入视频 / 音频内容块（Gemini 4 Neon / Helium 仅支持文本 / 图片）</td></tr>
+          <tr><td>400</td><td>param_error</td><td>messages 参数缺失或为空、媒体内容块格式不受支持</td></tr>
           <tr><td>401</td><td>auth_error</td><td>API Key 无效或缺失</td></tr>
           <tr><td>502</td><td>upstream_error</td><td>服务连接失败或返回异常</td></tr>
         </tbody>
