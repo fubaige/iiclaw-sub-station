@@ -1,4 +1,4 @@
-﻿// ==========================================
+// ==========================================
 // 全局给 /api/* 请求附加用户会话 Token
 // ==========================================
 (function attachUserToken() {
@@ -745,7 +745,7 @@ async function fetchModels() {
                         priceCellHtml = `<span class="text-slate-500 italic">按token实际算</span>`;
                         outPriceHtml  = `<span class="text-slate-500 italic">按token实际算</span>`;
                     } else {
-                        // 2026-12-28：DeepSeek 自由路由分时段价格（输入/输出+加价/缓存读取）
+                        // 2026-12-28：DeepSeek 自由路由分时段价格（输入/输出/缓存读取）
                         const dsP = getDeepSeekPeriodPricing(m);
                         if (dsP) {
                             const pIn = dsP.peak.input * exchangeRate;
@@ -904,7 +904,7 @@ async function fetchModels() {
                         priceLines.push(`<div class="mp-price-row"><span class="mp-price-key">输出</span><span class="mp-price-val muted">按token实际算</span></div>`);
                     } else if (dsP) {
                         // 2026-12-28：DeepSeek 自由路由/分时段价格（元/1M tokens）
-                        //   高峰/空闲分别展示：输入、输出+加价、缓存读取
+                        //   高峰/空闲分别展示：输入、输出、缓存读取
                         const fmt = (v) => {
                             const n = Number(v) * exchangeRate;
                             const s = n.toFixed(4);
@@ -918,11 +918,11 @@ async function fetchModels() {
                         }
                         priceLines.push(`<div class="mp-price-row mp-ds-period"><span class="mp-price-key">高峰时段（元/1M tokens）</span></div>`);
                         priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">输入</span><span class="mp-price-val">${symbol}${fmt(dsP.peak.input)}</span></div>`);
-                        priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">输出+加价</span><span class="mp-price-val accent">${symbol}${fmt(dsP.peak.output)}</span></div>`);
+                        priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">输出</span><span class="mp-price-val accent">${symbol}${fmt(dsP.peak.output)}</span></div>`);
                         priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">缓存读取</span><span class="mp-price-val">${symbol}${fmt(dsP.peak.inputCached)}</span></div>`);
                         priceLines.push(`<div class="mp-price-row mp-ds-period"><span class="mp-price-key">空闲时段（元/1M tokens）</span></div>`);
                         priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">输入</span><span class="mp-price-val">${symbol}${fmt(dsP.offpeak.input)}</span></div>`);
-                        priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">输出+加价</span><span class="mp-price-val accent">${symbol}${fmt(dsP.offpeak.output)}</span></div>`);
+                        priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">输出</span><span class="mp-price-val accent">${symbol}${fmt(dsP.offpeak.output)}</span></div>`);
                         priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">缓存读取</span><span class="mp-price-val">${symbol}${fmt(dsP.offpeak.inputCached)}</span></div>`);
                     } else {
                         const inp = Number(m.inputPrice  || 0) * exchangeRate;
