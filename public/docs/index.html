@@ -868,8 +868,8 @@ const DOCS = {
           <tr><td><code>gpt-6.3-astra-max</code></td><td>GPT 6.3 Astra Max（支持图片；视频 / 音频自动解析）</td></tr>
           <!-- ★ 2026-11-12 新增：Gemini 系列 -->
           <tr><td><code>gemini-3.8-flash-max</code></td><td>Gemini 3.8 Flash Max（支持图片 / 视频 / 音频输入，详见「文本对话（四）」）</td></tr>
-          <tr><td><code>gemini-3.8-flash-high</code></td><td>Gemini 3.8 Flash High（支持图片 / 视频 / 音频输入，详见「文本对话（四）」）</td></tr>
-          <tr><td><code>gemini-4-argon-high</code></td><td>Gemini 4 Argon High（支持图片 / 视频 / 音频输入，详见「文本对话（四）」）</td></tr>
+          <tr><td><code></code></td><td>Gemini 3.8 Flash High（支持图片 / 视频 / 音频输入，详见「文本对话（四）」）</td></tr>
+          <tr><td><code></code></td><td>Gemini 4 Argon High（支持图片 / 视频 / 音频输入，详见「文本对话（四）」）</td></tr>
           <tr><td><code>gemini-4-carbon-max</code></td><td>Gemini 4 Carbon Max（支持图片 / 视频 / 音频输入，详见「文本对话（四）」）</td></tr>
           <!-- ★ 2026-11-23 新增：豆包模型 -->
           <tr><td><code>doubao-seed-2-1-lite-260915</code></td><td>Doubao Seed 2.1 Lite（支持图片 / 视频 / 音频输入，详见「文本对话（五）」）</td></tr>
@@ -2003,7 +2003,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
       <div style="background:#f6f7f9;border-left:4px solid #d93025;padding:12px 16px;margin:16px 0;border-radius:4px;">
         <p><strong>⚠️ 本模型不支持视频输入</strong></p>
         <p>本模型<strong>不支持视频输入</strong> —— 传入视频后模型无法识别画面内容。<strong>图片输入正常</strong>（在线体验面板已支持参考图片本地上传）。</p>
-        <p>需要视频 / 音频理解请改用 <code>gemini-3.8-flash-max</code> / <code>gemini-3.8-flash-high</code> / <code>gemini-4-argon-high</code> / <code>gemini-4-carbon-max</code>（见「文本对话（四）」）。</p>
+        <p>需要视频 / 音频理解请改用 <code>gemini-3.8-flash-max</code> / <code></code> / <code></code> / <code>gemini-4-carbon-max</code>（见「文本对话（四）」）。</p>
       </div>
 
       <h2>模型说明</h2>
@@ -2342,8 +2342,8 @@ chat();</code></pre>
         <thead><tr><th>模型名称</th><th>说明</th></tr></thead>
         <tbody>
           <tr><td><code>gemini-3.8-flash-max</code></td><td>Gemini 3.8 Flash Max</td></tr>
-          <tr><td><code>gemini-3.8-flash-high</code></td><td>Gemini 3.8 Flash High</td></tr>
-          <tr><td><code>gemini-4-argon-high</code></td><td>Gemini 4 Argon High</td></tr>
+          <tr><td><code></code></td><td>Gemini 3.8 Flash High</td></tr>
+          <tr><td><code></code></td><td>Gemini 4 Argon High</td></tr>
           <tr><td><code>gemini-4-carbon-max</code></td><td>Gemini 4 Carbon Max</td></tr>
         </tbody>
       </table>
@@ -2379,7 +2379,7 @@ chat();</code></pre>
       <table>
         <thead><tr><th>参数名</th><th>类型</th><th>是否必填</th><th>默认值</th><th>说明</th></tr></thead>
         <tbody>
-          <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td>Gemini：<code>gemini-3.8-flash-max</code> / <code>gemini-3.8-flash-high</code> / <code>gemini-4-argon-high</code> / <code>gemini-4-carbon-max</code>；Claude 新系列：<code>claude-opus-5-6</code> / <code>claude-fable-5-2</code> / <code>claude-sonnet-5-6</code>；Claude：<code>claude-opus-5-5-high</code> / <code>claude-opus-5-5-max</code> / <code>claude-fable-5-2-max</code> / <code>claude-fable-5-2-high</code></td></tr>
+          <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td>Gemini：<code>gemini-3.8-flash-max</code> / <code></code> / <code></code> / <code>gemini-4-carbon-max</code>；Claude 新系列：<code>claude-opus-5-6</code> / <code>claude-fable-5-2</code> / <code>claude-sonnet-5-6</code>；Claude：<code>claude-opus-5-5-high</code> / <code>claude-opus-5-5-max</code> / <code>claude-fable-5-2-max</code> / <code>claude-fable-5-2-high</code></td></tr>
           <tr><td><code>messages</code></td><td>array</td><td>是</td><td>-</td><td>对话消息数组，每条消息包含 <code>role</code>（system/user/assistant）和 <code>content</code>（内容）</td></tr>
           <tr><td><code>stream</code></td><td>boolean</td><td>否</td><td>false</td><td>是否启用流式输出（SSE）</td></tr>
           <tr><td><code>max_tokens</code></td><td>integer</td><td>否</td><td>65536</td><td>最大生成 token 数，上限 65536</td></tr>
@@ -2471,7 +2471,7 @@ print(response.choices[0].message.content)</code></pre>
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer 你的_API_KEY" \\
   -d '{
-    "model": "gemini-4-argon-high",
+    "model": "",
     "messages": [{
       "role": "user",
       "content": [
@@ -2508,7 +2508,7 @@ resp = requests.post(
     URL,
     headers={"Authorization": f"Bearer {API_KEY}"},
     json={
-        "model": "gemini-4-argon-high",
+        "model": "",
         "messages": [{
             "role": "user",
             "content": [
@@ -18136,7 +18136,7 @@ window.addEventListener('hashchange', () => {
   if (id && DOCS[id] && id !== currentDoc) navigateTo(id);
 });
 </script>
-<script src="playground.js?v=20261227b"></script>
+<script src="playground.js?v=20261228a"></script>
 
 <script>
 /* 站点域名统一取自 .env（BASE_URL）：静态文件不硬编码域名，{{BASE_HOST}} 在运行时替换为当前访问域名 */

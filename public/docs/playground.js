@@ -178,7 +178,7 @@ var STORYBOARD_STYLE_OPTS = [
       method: 'POST', path: '/v1/chat/completions', kind: 'chat', model: 'gpt-6-sol-max',
       // 2026-11-29：整批下线 Claude 系列与旧一批文本模型，仅保留 max/high 变体 + Gemini 系列
       // ★ 2026-12-12：gpt-6.1-sol-high / gpt-6.3-astra-high / gpt-6.3-astra-max 新增图片/视频/音频解析
-      modelOpts: ['gpt-6-sol-max', 'gpt-6.1-sol-max', 'gpt-6.1-sol-high', 'gpt-6.3-astra-high', 'gpt-6.3-astra-max', 'gemini-3.8-flash-max', 'gemini-3.8-flash-high', 'gemini-4-argon-max', 'gemini-4-argon-high', 'gemini-4-carbon-max'],
+      modelOpts: ['gpt-6-sol-max', 'gpt-6.1-sol-max', 'gpt-6.1-sol-high', 'gpt-6.3-astra-high', 'gpt-6.3-astra-max', 'gemini-3.8-flash-max', 'gemini-4-argon-max', 'gemini-4-carbon-max'],
       fields: [
         f('system', '系统提示词', 'textarea', { placeholder: '你是一个有用的AI助手。', desc: '可选，作为 system 角色消息前置' }),
         f('prompt', '用户消息', 'textarea', { required: true, placeholder: '请用三句话介绍你自己。', desc: '必填，用户角色消息内容' }),
@@ -322,7 +322,7 @@ var STORYBOARD_STYLE_OPTS = [
 
     'gemini-38-flash-chat': {
       method: 'POST', path: '/v1/chat/completions', kind: 'chat', model: 'gemini-3.8-flash',
-      modelOpts: ['gemini-3.8-flash', 'gemini-3.8-flash-high', 'gemini-3.8-flash-max'],
+      modelOpts: ['gemini-3.8-flash', 'gemini-3.8-flash-max'],
       fields: [
         f('system', '系统提示词', 'textarea', { placeholder: '你是一个有帮助的助手' }),
         f('prompt', '用户消息', 'textarea', { required: true, placeholder: '你好，请介绍一下你自己' }),
@@ -362,7 +362,7 @@ var STORYBOARD_STYLE_OPTS = [
       // ★ 2026-11-12：新增 Gemini 4 系列（同通道同能力，支持图片/视频/音频输入）
       // ★ 2026-11-23：新增 doubao-seed-2-1-lite（同面板，多模态上传复用）
       // 注：GM Gemini（gm-*）为独立模型系列，使用独立文档页与独立在线体验面板，不混入本页
-      modelOpts: ['gemini-3.8-flash-max', 'gemini-3.8-flash-high', 'gemini-4-argon-max', 'gemini-4-argon-high', 'gemini-4-carbon-max', 'gemini-4-hydrogen-max', 'doubao-seed-2-1-lite-260915', 'gemini-3.8-flash', 'claude-opus-5-6', 'claude-fable-5-2', 'claude-sonnet-5-6', 'claude-opus-5-5-high', 'claude-opus-5-5-max', 'claude-fable-5-2-max', 'claude-fable-5-2-high'],
+      modelOpts: ['gemini-3.8-flash-max', 'gemini-4-argon-max', 'gemini-4-carbon-max', 'gemini-4-hydrogen-max', 'doubao-seed-2-1-lite-260915', 'gemini-3.8-flash', 'claude-opus-5-6', 'claude-fable-5-2', 'claude-sonnet-5-6', 'claude-opus-5-5-high', 'claude-opus-5-5-max', 'claude-fable-5-2-max', 'claude-fable-5-2-high'],
       fields: [
         f('system', '系统提示词', 'textarea', {}),
         f('prompt', '用户消息', 'textarea', { required: true, placeholder: '你好，请介绍一下你自己' }),
@@ -416,15 +416,15 @@ var STORYBOARD_STYLE_OPTS = [
     // ★ 2026-11-12 新增：Gemini 4 系列独立面板（对应文档「文本对话（五）Gemini 4 系列」）
     //   与 gemini-38-flash-max-chat 同通道同能力，区别是默认模型为 Gemini 4 系列。
     'gemini-4-chat': {
-      method: 'POST', path: '/v1/chat/completions', kind: 'chat', model: 'gemini-4-argon-high',
-      modelOpts: ['gemini-4-argon-max', 'gemini-4-argon-high', 'gemini-4-carbon-max', 'gemini-4-hydrogen-max', 'gemini-3.8-flash-max', 'gemini-3.8-flash-high'],
+      method: 'POST', path: '/v1/chat/completions', kind: 'chat', model: 'gemini-4-argon-max',
+      modelOpts: ['gemini-4-argon-max', 'gemini-4-carbon-max', 'gemini-4-hydrogen-max', 'gemini-3.8-flash-max'],
       fields: [
         f('system', '系统提示词', 'textarea', {}),
         f('prompt', '用户消息', 'textarea', { required: true, placeholder: '你好，请介绍一下你自己' }),
         f('images', '参考图片', 'images', { max: 5, desc: '选填，支持本地上传或公网 URL' }),
         f('videos', '参考视频', 'videos', { max: 1, desc: '选填，支持视频理解；支持本地上传或公网 URL' }),
         f('audios', '参考音频', 'audios', { max: 1, desc: '选填，支持音频理解（wav/mp3/m4a/flac/ogg 等）；支持本地上传或公网 URL' }),
-        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'gemini-4-argon-high' }),
+        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'gemini-4-argon-max' }),
         f('thinking', '思考模式 reasoning', 'switch', { default: true, desc: '关闭后强制关闭深度思考（thinking_budget=0）' }),
         f('thinking_budget', '思考预算', 'number', { default: '', min: 0, max: 32768, desc: '可选，思考模式开启时生效，非 0 时控制思考长度' }),
         f('max_tokens', '最大输出 tokens', 'number', { default: 65536, min: 1, max: 200000 }),
