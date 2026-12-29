@@ -15869,8 +15869,7 @@ if __name__ == "__main__":
           <tr><td><strong>类型</strong></td><td>音频处理模型（视频 → 音频）</td></tr>
           <tr><td><strong>能力</strong></td><td>音频提取 · 从视频中分离音轨，输出 MP3 / M4A 音频文件</td></tr>
           <tr><td><strong>输入限制</strong></td><td>视频 ≤ 4K（3840×2160）、建议 ≤ 10 GB；支持 mp4 / flv / ts / avi / mov / wmv / mkv 等主流格式</td></tr>
-          <tr><td><strong>输出</strong></td><td>MP3 或 M4A（默认 M4A）；下载地址有效期 24 小时</td></tr>
-          <tr><td><strong>计费</strong></td><td>0.01 元 / 分钟，按输出音频时长向上取整（不足 1 分钟按 1 分钟计）</td></tr>
+          <tr><td><strong>输出</strong></td><td>MP3 或 M4A（默认 MP3）；下载地址有效期 24 小时</td></tr>
           <tr><td><strong>轮询建议</strong></td><td>每 15~30 秒轮询一次，任务耗时与视频时长有关</td></tr>
         </tbody>
       </table>
@@ -15896,7 +15895,7 @@ if __name__ == "__main__":
         <tbody>
           <tr><td><code>model</code></td><td>string</td><td>是</td><td>固定填 <code>video-extract-audio</code></td></tr>
           <tr><td><code>video_url</code></td><td>string</td><td>是</td><td>待提取音轨的视频公网 URL</td></tr>
-          <tr><td><code>format</code></td><td>string</td><td>否</td><td>输出音频格式：<code>mp3</code> / <code>m4a</code>（默认 <code>m4a</code>）；兼容字段 <code>output_format</code></td></tr>
+          <tr><td><code>format</code></td><td>string</td><td>否</td><td>输出音频格式：<code>mp3</code> / <code>m4a</code>（默认 <code>mp3</code>）；兼容字段 <code>output_format</code></td></tr>
         </tbody>
       </table>
 
@@ -16028,10 +16027,7 @@ if __name__ == "__main__":
 
       <h2>七、常见问题</h2>
       <h3>Q: 输出格式怎么选？</h3>
-      <p>默认输出 <code>m4a</code>；传 <code>"format": "mp3"</code>（或 <code>output_format</code>）可输出 MP3。仅支持 <code>mp3</code> / <code>m4a</code>。</p>
-
-      <h3>Q: 怎么计费？</h3>
-      <p>按输出音频时长计费：计费分钟数 = ceil(输出音频秒数 ÷ 60)，不足 1 分钟按 1 分钟计；基础价 0.01 元/分钟 + 平台按分钟加价。</p>
+      <p>默认输出 <code>mp3</code>；传 <code>"format": "m4a"</code>（或 <code>output_format</code>）可输出 M4A。仅支持 <code>mp3</code> / <code>m4a</code>。</p>
 
       <h3>Q: audio_url 有效期？</h3>
       <p>结果地址有效期为 24 小时，请及时下载保存。</p>
