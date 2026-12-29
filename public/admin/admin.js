@@ -1981,6 +1981,10 @@
     const modal = $('#adminNoticeModal');
     if (modal) modal.classList.add('hidden');
   }
+  // 供 HTML 内联 onclick（我知道了 / 关闭按钮 / 点击遮罩）调用；
+  // 本文件包在 IIFE 内，不挂到 window 上内联事件会报 ReferenceError 导致弹窗无法关闭
+  window.closeAdminNotices = closeAdminNotices;
+  window.openAdminNoticesModal = openAdminNoticesModal;
   async function fetchAdminNotices() {
     if (_adminNoticeLoading || !state.token) return;
     _adminNoticeLoading = true;
