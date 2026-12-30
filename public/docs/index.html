@@ -741,8 +741,8 @@ const DOCS = {
         </div>
         <div class="card" onclick="navigateTo('seedream-5-image-api')">
           <div class="card-icon">🌄</div>
-          <div class="card-title">Seedream 5.0 pro / flash · Seedream 5.5</div>
-          <div class="card-desc">字节 Seedream 5.0（pro 1K/2K；flash 仅 2K）与 Seedream 5.5（1K/2K/4K），异步任务轮询，支持多参考图</div>
+          <div class="card-title">Seedream 5.0 pro / flash · Seedream 5.5 · GPT Image 2.6</div>
+          <div class="card-desc">字节 Seedream 5.0（pro 1K/2K；flash 仅 2K）、Seedream 5.5（1K/2K/4K）与 GPT Image 2.6（gpt-image-2.6-flare / sunburst，1K/2K/4K），异步任务轮询，支持多参考图</div>
           <div class="card-arrow">→</div>
         </div>
         <div class="card" onclick="navigateTo('video-audio')">
@@ -5495,8 +5495,9 @@ non_diegetic_music: N/A</code></pre>
     title: 'GPT-Image 文生图/图生图',
     content: `
       <h1>GPT-Image 文生图/图生图</h1>
-      <p><strong>文档版本：</strong>2026-11-11（新增 GPT Image 2.6 系列）</p>
-      <p>支持文生图和图生图（参考图）功能。共支持 6 个模型：<code>gpt-image-2</code>、<code>gpt-image-2-pro</code>、<code>gpt-image-2.5-flare</code>、<code>gpt-image-2.5-sunburst</code>、<code>gpt-image-2.6-flare</code>、<code>gpt-image-2.6-sunburst</code>。</p>
+      <p><strong>文档版本：</strong>2026-12-30（GPT Image 2.6 系列已迁移至「Seedream 5.0 pro / flash · Seedream 5.5 · GPT Image 2.6」文档）</p>
+      <p>支持文生图和图生图（参考图）功能。共支持 4 个模型：<code>gpt-image-2</code>、<code>gpt-image-2-pro</code>、<code>gpt-image-2.5-flare</code>、<code>gpt-image-2.5-sunburst</code>。</p>
+      <p>原 GPT Image 2.6 系列（<code>gpt-image-2.6-flare</code> / <code>gpt-image-2.6-sunburst</code>）上游已切换为字节跳动AI（<code>https://airandian.com</code>），接口与计费说明请参见 <a href="#seedream-5-image-api" onclick="navigateTo('seedream-5-image-api');return false;">Seedream 5.0 pro / flash · Seedream 5.5 · GPT Image 2.6 图像生成</a>。</p>
 
 
       <blockquote>
@@ -5517,8 +5518,6 @@ non_diegetic_music: N/A</code></pre>
           <tr><td><code>gpt-image-2-pro</code></td><td>GPT 2-Pro，文生图/图生图，画质更高</td><td>1K/2K/4K 全分辨率</td></tr>
           <tr><td><code>gpt-image-2.5-flare</code></td><td>GPT 2.5 flare，文生图/图生图</td><td>1K（低价）/ 1K/2K/4K（高价）</td></tr>
           <tr><td><code>gpt-image-2.5-sunburst</code></td><td>GPT 2.5 sunburst，文生图/图生图</td><td>1K（低价）/ 1K/2K/4K（高价）</td></tr>
-          <tr><td><code>gpt-image-2.6-flare</code></td><td>GPT 2.6 flare，文生图/图生图（对标 2.5-flare）</td><td>1K（低价）/ 1K/2K/4K（高价）</td></tr>
-          <tr><td><code>gpt-image-2.6-sunburst</code></td><td>GPT 2.6 sunburst，文生图/图生图（对标 2.5-sunburst）</td><td>1K（低价）/ 1K/2K/4K（高价）</td></tr>
         </tbody>
       </table>
 
@@ -5528,7 +5527,7 @@ non_diegetic_music: N/A</code></pre>
         <thead><tr><th>参数名</th><th>类型</th><th>是否必填</th><th>默认值</th><th>说明</th></tr></thead>
         <tbody>
           <tr><td><code>prompt</code></td><td>string</td><td>是</td><td>-</td><td>提示词，描述生成图片的内容与风格，最大 4000 字符</td></tr>
-          <tr><td><code>model</code></td><td>string</td><td>是</td><td>gpt-image-2</td><td>模型名称：<code>gpt-image-2</code> / <code>gpt-image-2-pro</code> / <code>gpt-image-2.5-flare</code> / <code>gpt-image-2.5-sunburst</code> / <code>gpt-image-2.6-flare</code> / <code>gpt-image-2.6-sunburst</code></td></tr>
+          <tr><td><code>model</code></td><td>string</td><td>是</td><td>gpt-image-2</td><td>模型名称：<code>gpt-image-2</code> / <code>gpt-image-2-pro</code> / <code>gpt-image-2.5-flare</code> / <code>gpt-image-2.5-sunburst</code></td></tr>
           <tr><td><code>n</code></td><td>integer</td><td>否</td><td>1</td><td>生成图片数量，1-10</td></tr>
           <tr><td><code>response_format</code></td><td>string</td><td>否</td><td>url</td><td>响应格式：<code>url</code> 或 <code>b64_json</code></td></tr>
           <tr><td><code>size</code></td><td>string</td><td>否</td><td>1024x1024</td><td>图片尺寸，例如 1024x1024、2048x2048、2880x2880 等</td></tr>
@@ -5809,7 +5808,7 @@ curl https://{{BASE_HOST}}/v1/lconai/image/xxx \
       <table>
         <thead><tr><th>HTTP 状态码</th><th>error.type</th><th>触发条件</th></tr></thead>
         <tbody>
-          <tr><td>400</td><td>model_error</td><td>model 不在支持列表中（仅支持 gpt-image-2 / gpt-image-2-pro / gpt-image-2.5-flare / gpt-image-2.5-sunburst / gpt-image-2.6-flare / gpt-image-2.6-sunburst）</td></tr>
+          <tr><td>400</td><td>model_error</td><td>model 不在支持列表中（仅支持 gpt-image-2 / gpt-image-2-pro / gpt-image-2.5-flare / gpt-image-2.5-sunburst）</td></tr>
           <tr><td>400</td><td>param_error</td><td>参数错误（如低价分组用户使用了 2K/4K 分辨率、size 不支持、image 字段为空等）</td></tr>
           <tr><td>403</td><td>model_disabled</td><td>该模型已被禁用</td></tr>
           <tr><td>401</td><td>unauthorized</td><td>API Key 无效或缺失</td></tr>
@@ -6169,11 +6168,11 @@ curl https://{{BASE_HOST}}/v1/xingba/image \\
   },
 
   'seedream-5-image-api': {
-    title: 'Seedream 5.0 pro / flash · Seedream 5.5 图像生成',
+    title: 'Seedream 5.0 pro / flash · Seedream 5.5 · GPT Image 2.6 图像生成',
     content: `
-      <h1>Seedream 5.0 pro / flash · Seedream 5.5 图像生成</h1>
-      <p><strong>文档版本：</strong>2026-12-19</p>
-      <p><strong>Seedream 5.0 / 5.5</strong> 文生图 / 图生图。<strong>异步任务 + 轮询模式</strong>：先 <code>POST /v1/images/generations</code> 提交任务并立即拿到 <code>task_id</code>，再轮询 <code>GET /v1/images/generations/:taskId</code> 获取结果；单张图一般耗时约 20–40 秒，后台任务最长等待 <strong>600 秒</strong>，建议轮询总超时设置为 600 秒。</p>
+      <h1>Seedream 5.0 pro / flash · Seedream 5.5 · GPT Image 2.6 图像生成</h1>
+      <p><strong>文档版本：</strong>2026-12-30（新增 GPT Image 2.6 系列：gpt-image-2.6-flare / gpt-image-2.6-sunburst）</p>
+      <p><strong>Seedream 5.0 / 5.5</strong> 与 <strong>GPT Image 2.6</strong> 文生图 / 图生图。<strong>异步任务 + 轮询模式</strong>：先 <code>POST /v1/images/generations</code> 提交任务并立即拿到 <code>task_id</code>，再轮询 <code>GET /v1/images/generations/:taskId</code> 获取结果；单张图一般耗时约 20–40 秒，后台任务最长等待 <strong>600 秒</strong>，建议轮询总超时设置为 600 秒。</p>
       <div class="endpoint"><span class="method post">POST</span> https://{{BASE_HOST}}/v1/images/generations</div>
       <div class="endpoint"><span class="method get">GET</span> https://{{BASE_HOST}}/v1/images/generations/:taskId</div>
 
@@ -6184,9 +6183,11 @@ curl https://{{BASE_HOST}}/v1/xingba/image \\
           <tr><td><code>doubao-seedream-5-0-pro</code></td><td>Seedream 5.0 pro</td><td>1K / 2K</td><td>旗舰画质，支持文生图、图生图、多图参考（最多 10 张）</td></tr>
           <tr><td><code>doubao-seedream-5-0-flash</code></td><td>Seedream 5.0 flash</td><td>仅 2K</td><td>快速版，仅支持 2K；支持文生图、图生图、多图参考（最多 10 张）</td></tr>
           <tr><td><code>doubao-seedream-5-5</code></td><td>Seedream 5.5</td><td>1K / 2K / 4K</td><td>即梦 5.5（Seedream 5.5），支持文生图、图生图、多图参考（最多 10 张）；历史名称 <code>jimeng-5.5</code> 仍兼容</td></tr>
+          <tr><td><code>gpt-image-2.6-flare</code></td><td>GPT Image 2.6 Flare</td><td>1K / 2K / 4K</td><td>上游：字节跳动AI（<code>https://airandian.com</code>，上游模型名 <code>gpt-image-2.6-flare-t</code>）；支持文生图、图生图（最多 10 张参考图）；比例限制：长边:短边 ≤ 3:1</td></tr>
+          <tr><td><code>gpt-image-2.6-sunburst</code></td><td>GPT Image 2.6 Sunburst</td><td>1K / 2K / 4K</td><td>上游：字节跳动AI（<code>https://airandian.com</code>，上游模型名 <code>gpt-image-2.6-sunburst-t</code>）；支持文生图、图生图（最多 10 张参考图）；比例限制：长边:短边 ≤ 3:1</td></tr>
         </tbody>
       </table>
-      <blockquote>三个模型均支持文生图、单图生图、多图生图（最多 10 张参考图）。各模型支持的分辨率档位：<code>doubao-seedream-5-0-flash</code> <strong>仅支持 2K</strong>；<code>doubao-seedream-5-0-pro</code> 支持 1K / 2K；<code>doubao-seedream-5-5</code> 支持 1K / 2K / 4K。Seedream 5.5 统一模型名称为 <code>doubao-seedream-5-5</code>（历史网关名 <code>jimeng-5.5</code> 自动映射）；<strong>不兼容带日期快照的模型名 <code>doubao-seedream-5-5-261028</code></strong>。传入当前模型不支持的 size 会返回 400 参数错误。</blockquote>
+      <blockquote>各模型均支持文生图、单图生图、多图生图（最多 10 张参考图）。各模型支持的分辨率档位：<code>doubao-seedream-5-0-flash</code> <strong>仅支持 2K</strong>；<code>doubao-seedream-5-0-pro</code> 支持 1K / 2K；<code>doubao-seedream-5-5</code> 支持 1K / 2K / 4K；<code>gpt-image-2.6-flare</code> / <code>gpt-image-2.6-sunburst</code> 支持 1K / 2K / 4K（原属智创聚合API，2026-12-30 起归入字节跳动AI 上游）。Seedream 5.5 统一模型名称为 <code>doubao-seedream-5-5</code>（历史网关名 <code>jimeng-5.5</code> 自动映射）；<strong>不兼容带日期快照的模型名 <code>doubao-seedream-5-5-261028</code></strong>。传入当前模型不支持的 size 会返回 400 参数错误。</blockquote>
 
       <h2>二、请求头</h2>
       <pre><code>Authorization: Bearer sk-你的API令牌
@@ -6196,9 +6197,9 @@ Content-Type: application/json</code></pre>
       <table>
         <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
         <tbody>
-          <tr><td><code>model</code></td><td>string</td><td>是</td><td><code>doubao-seedream-5-0-pro</code>、<code>doubao-seedream-5-0-flash</code> 或 <code>doubao-seedream-5-5</code>（历史名称 <code>jimeng-5.5</code> 兼容）</td></tr>
+          <tr><td><code>model</code></td><td>string</td><td>是</td><td><code>doubao-seedream-5-0-pro</code>、<code>doubao-seedream-5-0-flash</code>、<code>doubao-seedream-5-5</code>（历史名称 <code>jimeng-5.5</code> 兼容）或 <code>gpt-image-2.6-flare</code> / <code>gpt-image-2.6-sunburst</code></td></tr>
           <tr><td><code>prompt</code></td><td>string</td><td>是</td><td>图片描述，支持中文和英文</td></tr>
-          <tr><td><code>size</code></td><td>string</td><td>否</td><td>分辨率档位（按模型）：<code>doubao-seedream-5-0-flash</code> 仅 <code>2K</code>；<code>doubao-seedream-5-0-pro</code> 支持 <code>1K</code> / <code>2K</code>；<code>doubao-seedream-5-5</code> 支持 <code>1K</code> / <code>2K</code> / <code>4K</code>；也可传宽高像素 <code>宽x高</code>（如 <code>1600x2848</code>）；不传时默认按模型取默认档位（flash 默认 2K，其余默认 1K）</td></tr>
+          <tr><td><code>size</code></td><td>string</td><td>否</td><td>分辨率档位（按模型）：<code>doubao-seedream-5-0-flash</code> 仅 <code>2K</code>；<code>doubao-seedream-5-0-pro</code> 支持 <code>1K</code> / <code>2K</code>；<code>doubao-seedream-5-5</code> 与 <code>gpt-image-2.6-flare</code> / <code>gpt-image-2.6-sunburst</code> 支持 <code>1K</code> / <code>2K</code> / <code>4K</code>；也可传宽高像素 <code>宽x高</code>（如 <code>1600x2848</code>）；不传时默认按模型取默认档位（flash 默认 2K，其余默认 1K）</td></tr>
           <tr><td><code>n</code></td><td>number</td><td>否</td><td>生成张数，1–10，默认 1</td></tr>
           <tr><td><code>image</code></td><td>string | string[]</td><td>否</td><td>参考图（公网 URL 或 Base64），最多 10 张；留空为文生图</td></tr>
         </tbody>
@@ -6239,6 +6240,23 @@ Content-Type: application/json</code></pre>
   "image": [
     "https://example.com/person.png",
     "https://example.com/clothes.png"
+  ]
+}</code></pre>
+      <h3>GPT Image 2.6 Flare（文生图）</h3>
+      <pre><code>{
+  "model": "gpt-image-2.6-flare",
+  "prompt": "一只在太空漫步的柴犬，写实风格",
+  "size": "2K",
+  "n": 1
+}</code></pre>
+      <h3>GPT Image 2.6 Sunburst（图生图）</h3>
+      <pre><code>{
+  "model": "gpt-image-2.6-sunburst",
+  "prompt": "保持人物五官，将背景替换为赛博朋克夜景",
+  "size": "2K",
+  "n": 1,
+  "image": [
+    "https://example.com/ref1.png"
   ]
 }</code></pre>
 
@@ -17801,9 +17819,9 @@ const SIDEBAR_STRUCTURE = [
   { title: '图像生成', items: [
     { id: 'router-api-img', label: 'image-2-pro' },
     //{ id: 'agnes-image-api', label: 'Agnes Image【已下架】' },
-    { id: 'lconai-image-api', label: 'GPT image 2/2.5/2.6 系列' },
+    { id: 'lconai-image-api', label: 'GPT image 2/2.5 系列' },
     { id: 'tt-image-api', label: '香蕉banana系列/gpt官转' },
-    { id: 'seedream-5-image-api', label: 'Seedream 5.0 pro/flash/5.5' },
+    { id: 'seedream-5-image-api', label: 'Seedream 5.0 pro/flash/5.5 · GPT Image 2.6' },
     { id: 'texpress-image-api', label: '特价GPT Image模型2.6' }
   ]},
   { title: '视频生成', items: [
@@ -18618,7 +18636,7 @@ window.addEventListener('hashchange', () => {
   if (id && DOCS[id] && id !== currentDoc) navigateTo(id);
 });
 </script>
-<script src="playground.js?v=20261229a"></script>
+<script src="playground.js?v=20261230a"></script>
 
 <script>
 /* 站点域名统一取自 .env（BASE_URL）：静态文件不硬编码域名，{{BASE_HOST}} 在运行时替换为当前访问域名 */

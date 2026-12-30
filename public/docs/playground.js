@@ -877,12 +877,12 @@ var STORYBOARD_STYLE_OPTS = [
 
     'lconai-image-api': {
       method: 'POST', path: '/v1/lconai/image', kind: 'async', poll: '/v1/lconai/image/',
-      model: 'gpt-image-2.6-flare',
-      modelOpts: ['gpt-image-2', 'gpt-image-2-pro', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst'],
+      model: 'gpt-image-2-pro',
+      modelOpts: ['gpt-image-2', 'gpt-image-2-pro', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst'],
       fields: [
         f('prompt', '提示词', 'textarea', { required: true, placeholder: '一只在太空漫步的柴犬，写实风格' }),
         f('images', '参考图', 'images', { max: 10 }),
-        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'gpt-image-2.6-flare' }),
+        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'gpt-image-2-pro' }),
         f('n', '生成数量', 'number', { default: 1, min: 1, max: 10 }),
         f('size', '尺寸', 'select', { options: ['1024x1024', '1024x1536', '1536x1024', 'auto'], default: '1024x1536' }),
         f('quality', '渲染质量', 'select', { options: ['auto', 'high', 'medium', 'low'], default: 'auto' }),
@@ -937,20 +937,21 @@ var STORYBOARD_STYLE_OPTS = [
     'seedream-5-image-api': {
       method: 'POST', path: '/v1/images/generations', kind: 'async', poll: '/v1/images/generations/',
       model: 'doubao-seedream-5-0-pro',
-      modelOpts: ['doubao-seedream-5-0-pro', 'doubao-seedream-5-0-flash', 'doubao-seedream-5-5'],
+      modelOpts: ['doubao-seedream-5-0-pro', 'doubao-seedream-5-0-flash', 'doubao-seedream-5-5', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst'],
       fields: [
         f('prompt', '提示词', 'textarea', { required: true, placeholder: '一只橘猫在阳光下的草地上奔跑', desc: '300 字以内效果最佳' }),
         f('images', '参考图', 'images', { max: 10, desc: '留空则为文生图；最多 10 张参考图' }),
-        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'doubao-seedream-5-0-pro', desc: 'Seedream 5.5（doubao-seedream-5-5，即梦 5.5）支持 1K/2K/4K；Seedream 5.0 pro 支持 1K/2K；Seedream 5.0 flash 仅 2K' }),
+        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'doubao-seedream-5-0-pro', desc: 'Seedream 5.5（doubao-seedream-5-5，即梦 5.5）支持 1K/2K/4K；Seedream 5.0 pro 支持 1K/2K；Seedream 5.0 flash 仅 2K；gpt-image-2.6-flare / gpt-image-2.6-sunburst 支持 1K/2K/4K' }),
         // 2026-12-19：按模型动态给分辨率选项（flash 仅 2K；pro 1K/2K；5.5 1K/2K/4K）；也可传宽高像素 宽x高
         f('size', '分辨率', 'select', {
           options: function (v) {
             if (v.model === 'doubao-seedream-5-0-flash') return ['2K'];
             if (v.model === 'doubao-seedream-5-5') return ['1K', '2K', '4K'];
+            if (v.model === 'gpt-image-2.6-flare' || v.model === 'gpt-image-2.6-sunburst') return ['1K', '2K', '4K'];
             return ['1K', '2K'];
           },
           default: '1K',
-          desc: 'Seedream 5.0 flash 仅支持 2K；Seedream 5.0 pro 支持 1K / 2K；Seedream 5.5（doubao-seedream-5-5，即梦 5.5）支持 1K / 2K / 4K；也可传宽高像素 宽x高'
+          desc: 'Seedream 5.0 flash 仅支持 2K；Seedream 5.0 pro 支持 1K / 2K；Seedream 5.5（doubao-seedream-5-5，即梦 5.5）与 GPT Image 2.6 系列（gpt-image-2.6-flare / gpt-image-2.6-sunburst）支持 1K / 2K / 4K；也可传宽高像素 宽x高'
         }),
         f('n', '生成数量', 'number', { default: 1, min: 1, max: 10, desc: 'n' })
       ],
@@ -960,6 +961,7 @@ var STORYBOARD_STYLE_OPTS = [
         if (newModel === 'doubao-seedream-5-0-flash') v.size = '2K';
         else if (newModel === 'doubao-seedream-5-0-pro') { if (v.size !== '1K' && v.size !== '2K') v.size = '1K'; }
         else if (newModel === 'doubao-seedream-5-5') { if (v.size !== '1K' && v.size !== '2K' && v.size !== '4K') v.size = '1K'; }
+        else if (newModel === 'gpt-image-2.6-flare' || newModel === 'gpt-image-2.6-sunburst') { if (v.size !== '1K' && v.size !== '2K' && v.size !== '4K') v.size = '1K'; }
         renderFields();
       },
       build: function (v) {
@@ -969,6 +971,8 @@ var STORYBOARD_STYLE_OPTS = [
         } else if (v.model === 'doubao-seedream-5-0-pro') {
           if (size !== '1K' && size !== '2K') size = '1K';
         } else if (v.model === 'doubao-seedream-5-5') {
+          if (size !== '1K' && size !== '2K' && size !== '4K') size = '1K';
+        } else if (v.model === 'gpt-image-2.6-flare' || v.model === 'gpt-image-2.6-sunburst') {
           if (size !== '1K' && size !== '2K' && size !== '4K') size = '1K';
         }
         var body = {
