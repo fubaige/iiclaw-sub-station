@@ -187,6 +187,11 @@ router.get('/model-pricing', authAdmin, async (req, res) => {
             inputCachedPrice: Number(e.inputCachedPrice || 0) * 1000000,
             inputCacheWritePrice: Number(e.inputCacheWritePrice || 0) * 1000000,
             outputPrice: Number(e.outputPrice || 0) * 1000000,
+            longContextInputPrice: Number(e.longContextInputPrice || 0) * 1000000,
+            longContextInputCachedPrice: Number(e.longContextInputCachedPrice || 0) * 1000000,
+            longContextInputCacheWritePrice: Number(e.longContextInputCacheWritePrice || 0) * 1000000,
+            longContextOutputPrice: Number(e.longContextOutputPrice || 0) * 1000000,
+            contextPricing: e.contextPricing || null,
             prepaidCost: Number(e.prepaidCost || 0),
             description: e.description || '',
         }))).map(m => {
@@ -206,6 +211,7 @@ router.get('/model-pricing', authAdmin, async (req, res) => {
             // 2026-12-28：DeepSeek 分时段/路由价格叠加分站加价（按输出 tokens）
             let deepseekPricing = m.deepseekPricing || null;
             let deepseekChannelPricing = m.deepseekChannelPricing || null;
+            let contextPricing = m.contextPricing || null;
             if (ptype === 'per_token') {
                 if (isInputTokenPriced) {
                     const finalInput = displayPrice > 0 ? displayPrice : inputPrice;
@@ -214,6 +220,14 @@ router.get('/model-pricing', authAdmin, async (req, res) => {
                 } else {
                     outputPrice = Number((outputPrice + addon).toFixed(6));
                     displayPrice = outputPrice;
+                }
+                // ★ 2026-12-30：GPT 6.3 Astra 阶梯计费 —— 分站加价只作用于输出（两档输出价均 + addon）
+                if (contextPricing && typeof contextPricing === 'object') {
+                    contextPricing = JSON.parse(JSON.stringify(contextPricing));
+                    for (const tierKey of ['standard', 'longContext']) {
+                        const t = contextPricing[tierKey];
+                        if (t && t.output != null) t.output = Number((Number(t.output) + addon).toFixed(6));
+                    }
                 }
                 if (addon > 0) {
                     if (deepseekChannelPricing && Array.isArray(deepseekChannelPricing.channels)) {
@@ -252,6 +266,11 @@ router.get('/model-pricing', authAdmin, async (req, res) => {
                 inputCachedPrice: Number(m.inputCachedPrice || 0),
                 inputCacheWritePrice: Number(m.inputCacheWritePrice || 0),
                 outputPrice,
+                longContextInputPrice: Number(m.longContextInputPrice || 0),
+                longContextInputCachedPrice: Number(m.longContextInputCachedPrice || 0),
+                longContextInputCacheWritePrice: Number(m.longContextInputCacheWritePrice || 0),
+                longContextOutputPrice: Number(m.longContextOutputPrice || 0),
+                contextPricing,
                 prepaidCost: Number(m.prepaidCost || 0),
                 fixedCost: addon,
                 resolutionPricing: m.resolutionPricing || null,

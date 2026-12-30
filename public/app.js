@@ -747,7 +747,16 @@ async function fetchModels() {
                     } else {
                         // 2026-12-28：DeepSeek 自由路由分时段价格（输入/输出/缓存读取）
                         const dsP = getDeepSeekPeriodPricing(m);
-                        if (dsP) {
+                        if (m.contextPricing && (m.contextPricing.standard || m.contextPricing.longContext)) {
+                            // ★ 2026-12-30：GPT 6.3 Astra 阶梯计费 —— 表格行展示两档输入/输出（元/1M tokens）
+                            const cp = m.contextPricing;
+                            const threshold = Number(cp.contextThreshold || 272000);
+                            const thLabel = threshold >= 1000 ? (threshold / 1000) + 'K' : String(threshold);
+                            const st = cp.standard || {};
+                            const lc = cp.longContext || {};
+                            priceCellHtml = `<span style="color:#0f172a;">标准 ≤${thLabel} ${symbol}${(Number(st.input || 0) * exchangeRate).toFixed(4)}</span><br><span style="color:#64748b;font-size:12px;">长上下文 >${thLabel} ${symbol}${(Number(lc.input || 0) * exchangeRate).toFixed(4)}</span>`;
+                            outPriceHtml = `<span style="color:#d97706;">标准 ≤${thLabel} ${symbol}${(Number(st.output || 0) * exchangeRate).toFixed(4)}</span><br><span style="color:#64748b;font-size:12px;">长上下文 >${thLabel} ${symbol}${(Number(lc.output || 0) * exchangeRate).toFixed(4)}</span>`;
+                        } else if (dsP) {
                             const pIn = dsP.peak.input * exchangeRate;
                             const oIn = dsP.offpeak.input * exchangeRate;
                             priceCellHtml = `<span style="color:#0f172a;">高峰 ${symbol}${pIn.toFixed(4)}</span><br><span style="color:#64748b;font-size:12px;">空闲 ${symbol}${oIn.toFixed(4)}</span>`;
@@ -902,6 +911,28 @@ async function fetchModels() {
                     if (isUpstream) {
                         priceLines.push(`<div class="mp-price-row"><span class="mp-price-key">输入</span><span class="mp-price-val muted">按token实际算</span></div>`);
                         priceLines.push(`<div class="mp-price-row"><span class="mp-price-key">输出</span><span class="mp-price-val muted">按token实际算</span></div>`);
+                    } else if (m.contextPricing && (m.contextPricing.standard || m.contextPricing.longContext)) {
+                        // ★ 2026-12-30：GPT 6.3 Astra 阶梯计费（标准 / 长上下文 × 输入/输出/缓存读取/缓存写入）
+                        const cp = m.contextPricing;
+                        const threshold = Number(cp.contextThreshold || 272000);
+                        const thLabel = threshold >= 1000 ? (threshold / 1000) + 'K' : String(threshold);
+                        const fmtCtx = (v) => {
+                            const n = Number(v || 0) * exchangeRate;
+                            const s = n.toFixed(4);
+                            return (n > 0 && Number(s) === 0) ? n.toFixed(6) : s;
+                        };
+                        const tiers = [
+                            { key: 'standard', label: `标准（上下文长度 ≤ ${thLabel}）` },
+                            { key: 'longContext', label: `长上下文（上下文长度 > ${thLabel}）` },
+                        ];
+                        tiers.forEach((t, idx) => {
+                            const row = cp[t.key] || {};
+                            priceLines.push(`<div class="mp-price-row mp-ds-period"${idx === 0 ? ' style="border-top:none;margin-top:0;padding-top:0;"' : ''}><span class="mp-price-key">${escapeHtml(t.label)}（元/1M tokens）</span></div>`);
+                            priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">输入</span><span class="mp-price-val">${symbol}${fmtCtx(row.input)}</span></div>`);
+                            priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">输出</span><span class="mp-price-val accent">${symbol}${fmtCtx(row.output)}</span></div>`);
+                            priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">缓存读取</span><span class="mp-price-val">${symbol}${fmtCtx(row.cacheRead)}</span></div>`);
+                            priceLines.push(`<div class="mp-price-row mp-ds-sub"><span class="mp-price-key">缓存写入</span><span class="mp-price-val">${symbol}${fmtCtx(row.cacheWrite)}</span></div>`);
+                        });
                     } else if (dsP) {
                         // 2026-12-28：DeepSeek 自由路由/分时段价格（元/1M tokens）
                         //   高峰/空闲分别展示：输入、输出、缓存读取
@@ -1044,6 +1075,13 @@ async function fetchModels() {
                     if (m.pricingType === 'per_token') {
                         if (m.upstreamPricing) {
                             priceTag = `<span style="font-size:10px;opacity:0.7;margin-left:6px">按token实际算</span>`;
+                        } else if (m.contextPricing && (m.contextPricing.standard || m.contextPricing.longContext)) {
+                            // ★ 2026-12-30：GPT 6.3 Astra 阶梯计费精简展示（标准 / 长上下文 起价）
+                            const st = m.contextPricing.standard || {};
+                            const lc = m.contextPricing.longContext || {};
+                            const threshold = Number(m.contextPricing.contextThreshold || 272000);
+                            const thLabel = threshold >= 1000 ? (threshold / 1000) + 'K' : String(threshold);
+                            priceTag = `<span style="font-size:10px;opacity:0.78;margin-left:6px">标准≤${thLabel} ${symbol}${(Number(st.input || 0) * exchangeRate).toFixed(4)}/${symbol}${(Number(st.output || 0) * exchangeRate).toFixed(4)}</span><span style="font-size:10px;opacity:0.6;margin-left:4px">长上下文>${thLabel} ${symbol}${(Number(lc.input || 0) * exchangeRate).toFixed(4)}/${symbol}${(Number(lc.output || 0) * exchangeRate).toFixed(4)}</span>`;
                         } else {
                             const inp = Number(m.inputPrice  || 0) * exchangeRate;
                             const out = Number(m.outputPrice || 0) * exchangeRate;

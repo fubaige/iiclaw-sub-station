@@ -824,6 +824,11 @@ async function getModelPricing(modelAlias) {
         pricingType: String(ep.pricingType || ''),
         inputPrice: Number(ep.inputPrice || 0),
         outputPrice: Number(ep.outputPrice || 0),
+        // ★ 2026-12-30：GPT 6.3 Astra 长上下文档（> 272K）单价（元/token）
+        longContextInputPrice: Number(ep.longContextInputPrice || 0),
+        longContextInputCachedPrice: Number(ep.longContextInputCachedPrice || 0),
+        longContextInputCacheWritePrice: Number(ep.longContextInputCacheWritePrice || 0),
+        longContextOutputPrice: Number(ep.longContextOutputPrice || 0),
         fixedCostExempt: Number(ep.fixedCostExempt || 0) === 1 ? 1 : 0,
         isEmbedding: !!(ep.isEmbedding || ep.category === 'embedding'),
         // 向量 / 重排等按输入 tokens 计费的模型：加价作用于输入 tokens。
@@ -889,6 +894,10 @@ async function collectStationModels(userExempt = false) {
                 inputCachedPrice: Number((ep.inputCachedPrice || 0) * 1000000),
                 inputCacheWritePrice: Number((ep.inputCacheWritePrice || 0) * 1000000),
                 outputPrice: Number(ep.outputPrice || 0),
+                longContextInputPrice: Number(ep.longContextInputPrice || 0),
+                longContextInputCachedPrice: Number(ep.longContextInputCachedPrice || 0),
+                longContextInputCacheWritePrice: Number(ep.longContextInputCacheWritePrice || 0),
+                longContextOutputPrice: Number(ep.longContextOutputPrice || 0),
                 prepaidCost: Number(ep.prepaidCost || 0),
                 fixedCostExempt: ep.fixedCostExempt ? 1 : 0,
                 resolutionPricing: ep.resolutionPricing || null,
@@ -952,6 +961,17 @@ async function collectStationModels(userExempt = false) {
                 if (m.deepseekPricing) {
                     m.deepseekPricing.addon = Number((Number(m.deepseekPricing.addon || 0) + addon).toFixed(6));
                 }
+            }
+            // ★ 2026-12-30：GPT 6.3 Astra 阶梯计费 —— 分站加价只作用于输出（两档输出价均 + addon）
+            if (m.contextPricing && typeof m.contextPricing === 'object') {
+                for (const tierKey of ['standard', 'longContext']) {
+                    const t = m.contextPricing[tierKey];
+                    if (t && t.output != null) t.output = Number((Number(t.output) + addon).toFixed(6));
+                }
+                if (m.longContextOutputPrice != null) m.longContextOutputPrice = Number((Number(m.longContextOutputPrice) + addon).toFixed(6));
+                if (m.longContextInputPrice != null) m.longContextInputPrice = Number(Number(m.longContextInputPrice).toFixed(6));
+                if (m.longContextInputCachedPrice != null) m.longContextInputCachedPrice = Number(Number(m.longContextInputCachedPrice).toFixed(6));
+                if (m.longContextInputCacheWritePrice != null) m.longContextInputCacheWritePrice = Number(Number(m.longContextInputCacheWritePrice).toFixed(6));
             }
             // 按 tokens 计费的视频模型（火山/字节跳动）：分辨率每秒价 = tokens单价 × 每秒tokens / 1M + 分辨率加价
             // 分站加价按每百万 tokens 叠加到各分辨率每秒价中，保持真实扣费口径一致

@@ -1004,6 +1004,17 @@
   }
   function pricingDetailHtml(m) {
     const lines = [];
+    // ★ 2026-12-30：GPT 6.3 Astra 阶梯计费（标准档 ≤272K / 长上下文档 >272K × 输入/输出/缓存读取/缓存写入，元/1M tokens）
+    const cp = m.contextPricing;
+    if (cp && (cp.standard || cp.longContext)) {
+      const th = Number(cp.contextThreshold || 272000);
+      const thLabel = th >= 1000 ? (th / 1000) + 'K' : String(th);
+      const fmt = (v) => Number(v || 0).toFixed(4);
+      const st = cp.standard || {};
+      const lc = cp.longContext || {};
+      lines.push(`标准（上下文 ≤ ${thLabel}）：输入 ¥${fmt(st.input)} / 输出 ¥${fmt(st.output)} / 缓存读取 ¥${fmt(st.cacheRead)} / 缓存写入 ¥${fmt(st.cacheWrite)}（元/1M tokens；输出含分站加价）`);
+      lines.push(`长上下文（上下文 > ${thLabel}）：输入 ¥${fmt(lc.input)} / 输出 ¥${fmt(lc.output)} / 缓存读取 ¥${fmt(lc.cacheRead)} / 缓存写入 ¥${fmt(lc.cacheWrite)}（元/1M tokens；输出含分站加价）`);
+    }
     // 2026-12-28：优先展示按主站自由路由/当前渠道计算后的分时段价格（已含分站加价）
     const dcp = m.deepseekChannelPricing;
     if (dcp && Array.isArray(dcp.channels) && dcp.channels.length) {

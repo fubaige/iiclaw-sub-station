@@ -193,11 +193,23 @@ async function syncCatalogNow() {
                 // 2026-12-24：同步上下文缓存读取 / 写入价（元/M → 元/token），GLM / Claude 等模型
                 ep.inputCachedPrice = Number(m.inputCachedPrice || 0) / 1000000;
                 ep.inputCacheWritePrice = Number(m.inputCacheWritePrice || 0) / 1000000;
+                // ★ 2026-12-30：GPT 6.3 Astra 长上下文档（> 272K）单价（元/M → 元/token）
+                ep.longContextInputPrice = Number(m.longContextInputPrice || 0) / 1000000;
+                ep.longContextInputCachedPrice = Number(m.longContextInputCachedPrice || 0) / 1000000;
+                ep.longContextInputCacheWritePrice = Number(m.longContextInputCacheWritePrice || 0) / 1000000;
+                ep.longContextOutputPrice = Number(m.longContextOutputPrice || 0) / 1000000;
+                // ★ 2026-12-30：GPT 6.3 Astra 阶梯价格结构（标准 / 长上下文 × 输入/输出/缓存读取/缓存写入）
+                ep.contextPricing = m.contextPricing || null;
             } else {
                 ep.inputPrice = 0;
                 ep.outputPrice = 0;
                 ep.inputCachedPrice = 0;
                 ep.inputCacheWritePrice = 0;
+                ep.longContextInputPrice = 0;
+                ep.longContextInputCachedPrice = 0;
+                ep.longContextInputCacheWritePrice = 0;
+                ep.longContextOutputPrice = 0;
+                ep.contextPricing = null;
             }
             if (ep.fixedCost == null) ep.fixedCost = 0;
         }
