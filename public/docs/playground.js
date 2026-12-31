@@ -1457,34 +1457,7 @@ var STORYBOARD_STYLE_OPTS = [
         return { path: '/v1/generate', body: body };
       }
     },
-
-    // crunai-video-1.5 图生视频（2026-11-13 新增面板）
-    'crunai-video-1.5': {
-      method: 'POST', path: '/v1/crunai/generate', kind: 'async', poll: '/v1/crunai/generate/',
-      model: 'crunai-video-1.5',
-      modelOpts: ['crunai-video-1.5'],
-      fields: [
-        f('prompt', '提示词', 'textarea', { required: true, placeholder: '让画面中的少女自然微笑并轻轻挥手，镜头缓慢推进' }),
-        f('img_urls', '参考图', 'images', { max: 3, desc: '必填 1 张参考图（首帧），最多 3 张；支持公网 URL 或本地上传' }),
-        f('resolution', '分辨率', 'select', { options: ['480p', '720p'], default: '480p' }),
-        f('aspect_ratio', '画面比例', 'select', { options: ['auto', '16:9', '9:16', '1:1', '4:3', '3:4'], default: 'auto' }),
-        f('duration', '时长（秒）', 'number', { default: 6, min: 3, max: 15, desc: '3~15 秒' })
-      ],
-      build: function (v) {
-        if (!(v.img_urls || []).length) throw new Error('crunai-video-1.5 必须提供至少 1 张参考图（img_urls）');
-        var body = {
-          model: 'crunai-video-1.5',
-          prompt: v.prompt,
-          img_urls: v.img_urls,
-          resolution: v.resolution || '480p',
-          aspect_ratio: v.aspect_ratio || 'auto',
-          duration: Number(v.duration || 6)
-        };
-        return { path: '/v1/crunai/generate', body: body };
-      }
-    },
-
-    'wanxiang30-api': {
+        'wanxiang30-api': {
       method: 'POST', path: '/v1/generate', kind: 'async', poll: '/v1/generate/',
       model: 'wan3.0-video-prime',
       modelOpts: ['wan3.0-video-prime', 'wan3.0-video', 'wan3.0th'],

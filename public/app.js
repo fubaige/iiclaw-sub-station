@@ -27,7 +27,6 @@
 // 后台存储的是上游原始模型名，前台显示需要映射为用户友好的别名
 const MODEL_NAME_DISPLAY_MAP = {
     // crunai 图生视频（2026-07-30 新增，2026-08-13 补充所有模型）
-    'grok-imagine-video-1.5-preview': 'crunai-video-1.5',
     // 星霸AI 图生视频（2026-10-22：gk-video-3.5 已退役并入 video-muse2-human，映射移除）
     // 数字人相关
     'video_h3_human': '全驱数字人特价版',
@@ -56,7 +55,6 @@ const MODEL_NAME_DISPLAY_MAP = {
 };
 // 反向映射：前台传入友好名称 → 后台原始名称（用于 API 调用）
 const MODEL_NAME_TO_RAW = {
-    'crunai-video-1.5': 'crunai-video-1.5',
 };
 function getDisplayModelName(rawModelName) {
     if (!rawModelName) return '-';
