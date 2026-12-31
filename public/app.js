@@ -557,7 +557,7 @@ async function fetchModels() {
 
         const enhanceModels = new Set(['eh-std', 'eh-pro', 'eh-fast', 'eh-llm']);
         const perTokenModels = new Set(['per_token', 'token']);
-        const doubaoVideoModels = new Set(['sd-2.0-fast', 'sd-2.0-full', 'sd-2.0-mini', 'sd-2.5', 'video-SD-human']);
+        const doubaoVideoModels = new Set(['sd-2.0-fast', 'sd-2.0-full', 'sd-2.0-mini', 'sd-2.5']);
         // ★ 2026-11-13：字节跳动AI模型（rd-*）与豆包视频同结构展示（按分辨率区分不含/含视频每秒价）
         // 2026-12-20：rd-2.6 / rd-2.6-flash 已并入字节跳动AI tokens 计费，与 rd-2.5 / rd-2.5-flash 同组展示
         const randianVideoModels = new Set(['rd-2.0-fast', 'rd-2.0-full', 'rd-2.0-mini', 'rd-2.5', 'rd-2.5-flash', 'rd-2.6', 'rd-2.6-flash']);
@@ -699,10 +699,9 @@ async function fetchModels() {
                     }).join('<br>');
                     outPriceHtml = `<span class="text-slate-400 italic">—</span>`;
                 } else if (doubaoStyleVideoModels.has(m.alias) && m.resolutionPricing && Array.isArray(m.resolutionPricing.rows) && m.resolutionPricing.rows.length) {
-                    // ★ 2026-11-02 豆包视频 + 数字人（sd-2.0-fast/full/mini、sd-2.5、video-SD-human）：
+                    // ★ 2026-11-02 豆包视频（sd-2.0-fast/full/mini、sd-2.5）：
                     //   按分辨率展示合计金额（元/秒），并区分「无参考视频 / 有参考视频」两档
                     //   数据由后端 resolutionPricing 从数据库实时计算下发
-                    //   video-SD-human 内部只对接 sd-2.0-fast，对外价格与 sd-2.0-fast 对标一致
                     priceCellHtml = m.resolutionPricing.rows.map(r => {
                         const total = Number(r.totalPerSecond || 0);
                         const totalV = Number(r.totalPerSecondWithVideo || 0);
@@ -841,8 +840,7 @@ async function fetchModels() {
                     : isPerHour ? 'hour'
                     : isPer1kPages ? 'request'
                     : isPer10kChars ? 'request' : 'default';
-                const badgeLabel = isDoubaoVideo ? (m.alias === 'video-SD-human' ? '数字人视频'
-                    : randianVideoModels.has(m.alias) ? '字节跳动Seedance'
+                const badgeLabel = isDoubaoVideo ? (randianVideoModels.has(m.alias) ? '字节跳动Seedance'
                     : pixverseVideoModels.has(m.alias) ? 'PixVerse'
                     : muse2VideoModels.has(m.alias) ? 'muse2'
                     : happywanVideoModels.has(m.alias) ? '特价版api'

@@ -679,12 +679,6 @@ const DOCS = {
           <div class="card-desc">智能分镜 · 多参考图 · 720p 固定 · 单镜 4~30 秒</div>
           <div class="card-arrow">→</div>
         </div>
-        <div class="card" onclick="navigateTo('video-SD-human-api')">
-          <div class="card-icon">🎬</div>
-          <div class="card-title">video-SD-human · 全驱数字人超级版</div>
-          <div class="card-desc">智能分镜 · 4~15秒动态时长</div>
-          <div class="card-arrow">→</div>
-        </div>
         <div class="card" onclick="navigateTo('video-rd-human-api')">
           <div class="card-icon">👑</div>
           <div class="card-title">video-rd-human · 全驱数字人高阶版</div>
@@ -3739,15 +3733,6 @@ print(resp.json()["choices"][0]["message"]["content"])</code></pre>
       <pre><code>{
   "object": "list",
   "data": [
-    {
-      "id": "video-SD-human",
-      "object": "model",
-      "owned_by": "jiuyeyingxiang",
-      "display_name": "video-SD-human",
-      "description": "全驱数字人·超级版",
-      "category": "video",
-      "endpoint": "/v1/generate"
-    },
     {
       "id": "mimo-v2.5-asr",
       "object": "model",
@@ -7856,7 +7841,6 @@ while True:
           <tr><td><code>sd-2.0-full</code></td><td><strong>SD2.0 满血版</strong></td><td>4~15秒</td><td><mark>必须指定具体比例</mark></td><td>参考素材</td></tr>
           <tr><td><code>sd-2.0-fast</code></td><td><strong>SD2.0 极速版</strong></td><td>4~15秒</td><td><mark>必须指定具体比例</mark></td><td>参考素材</td></tr>
           <tr><td><code>sd-2.0-mini</code></td><td><strong>SD2.0 迷你版</strong></td><td>4~15秒</td><td><mark>必须指定具体比例</mark></td><td>参考素材</td></tr>
-          <tr><td><code>video-SD-human</code></td><td>全驱数字人·超级版</td><td>4~15秒</td><td>必须指定具体比例</td><td>多参考图</td></tr>
         </tbody>
       </table>
       <div class="callout">
@@ -7878,7 +7862,7 @@ while True:
         <li>请求体 <code>enhance: true</code>（最高优先级，覆盖用户级开关）</li>
         <li>目标分辨率必须为 720p 或 1080p</li>
       </ol>
-      <p><strong>模型白名单</strong>：仅 <code>sd-2.0-mini</code> / <code>sd-2.0-fast</code> / <code>sd-2.0-full</code> / <code>sd-2.5</code> / <code>video-SD-human</code> 五个模型支持画质增强。</p>
+      <p><strong>模型白名单</strong>：仅 <code>sd-2.0-mini</code> / <code>sd-2.0-fast</code> / <code>sd-2.0-full</code> / <code>sd-2.5</code> 四个模型支持画质增强。</p>
 
 
       <h2>任务类型与配置</h2>
@@ -9603,7 +9587,7 @@ while True:
       </ul>
       <pre><code>// 示例：强制指定日语
 {
-  "model": "video-SD-human",
+  "model": "video-muse2-human",
   "prompt": "Hello everyone, welcome!",
   "referenceImages": ["https://example.com/avatar.png"],
   "aspectRatio": "9:16",
@@ -9613,7 +9597,6 @@ while True:
       <h2>五、分镜时长计算规则）</h2>
       <p>每个分镜时长按「分配字数 ÷ 目标语速 + 气口（每个 <code>——</code> 约 0.8s）」计算理想秒数，再从候选整数 [4..15] 中选取实际语速与目标偏差最小的值：</p>
       <ul>
-        <li><strong>video-SD-human</strong>（超级版）：单段 4～15 秒</li>
         <li><strong>video-rd-human</strong>（高阶版）：单段 4～30 秒</li>
         <li><strong>video-muse2-human</strong>（超燃版）：单段 4～30 秒</li>
         <li><strong>video-h3-human</strong>（特价版）：单段 4～15 秒</li>
@@ -10257,642 +10240,6 @@ while True:
         <li><strong>轮询节奏</strong>：提交后前 3 次间隔 1.5 秒、之后每 3 秒一次，总时长上限 120 分钟；<code>succeeded</code> / <code>partial_success</code> 都是终态，<code>failed</code> 为失败终态。</li>
         <li><strong>参考音频</strong>：<code>referenceAudio</code> 需公网可访问（推荐 mp3 / m4a / wav），<strong>每次请求最多 1 个音频文件</strong>；该音频作为音色参考直接用于视频生成，不做成片音轨替换。</li>
         <li><strong>shots 编辑</strong>：每个分镜的 <code>prompt</code> / <code>images</code> / <code>duration</code> 都可由前端编辑后再传回服务端。</li>
-      </ol>
-    `
-  },
-
-  'video-SD-human-api': {
-    title: '全驱数字人 · 超级版',
-    content: `
-      <h1>video-SD-human全驱数字人 · 超级版</h1>
-
-      <blockquote>
-        <p>🆕 <strong>提示词工程升级</strong>：支持智能分镜：系统会根据文案与参考图自动规划镜头，接口保持不变。</p>
-      </blockquote>
-
-      <h2>一、模型说明</h2>
-      <table>
-        <thead><tr><th>项目</th><th>说明</th></tr></thead>
-        <tbody>
-          <tr><td><strong>model</strong></td><td><code>video-SD-human</code></td></tr>
-          <tr><td><strong>处理流程</strong></td><td>提交任务 → 智能生成 → 输出成片</td></tr>
-          <tr><td><strong>输出格式</strong></td><td>标准视频输出（画面 + 台词 + 配乐）</td></tr>
-          <tr><td><strong>分镜时长</strong></td><td>单段 4~15 秒，全片语速统一</td></tr>
-          <tr><td><strong>参考图数量</strong></td><td>1～9 张（自动上传平台资产组；所有分镜共用同一组原始参考图；<strong>无场景图时自动生成场景描述</strong>）</td></tr>
-          <tr><td><strong>资产一致性</strong></td><td>人物面部/发型/服装（逐部件颜色锁定）、场景背景（不偏移不重绘）、道具特征——由参考图分析写入绑定块并每段重复</td></tr>
-          <tr><td><strong>运镜 / 转场</strong></td><td>8 种运镜按段轮换（相邻段不重复）；承接式软转场（无硬切）</td></tr>
-          <tr><td><strong>参考音频</strong></td><td>可选（3~14 秒，所有分镜共用，音色参考）</td></tr>
-          <tr><td><strong>输出分辨率</strong></td><td><code>480p</code> / <code>720p</code></td></tr>
-          <tr><td><strong>常用比例</strong></td><td><code>16:9</code>、<code>9:16</code>、<code>1:1</code></td></tr>
-          <tr><td><strong>支持语言</strong></td><td>13 种自动检测</td></tr>
-          <tr><td><strong>画质增强</strong></td><td>可选（<code>enhance=1</code>，480p 生成后 eh-llm 增强）</td></tr>
-        </tbody>
-      </table>
-
-      <h3>1.1 台词提取规则（重要）</h3>
-      <table>
-        <thead><tr><th>文案形态</th><th>台词提取结果</th></tr></thead>
-        <tbody>
-          <tr><td><strong>含引号</strong></td><td>台词 = <strong>只取引号内内容</strong>（逐字保留含标点）；引号外的舞台指令仅作画面要求，<strong>不进入台词</strong></td></tr>
-          <tr><td><strong>无任何引号</strong>（纯口播）</td><td><strong>整段文案都是台词</strong>，逐字进入台词</td></tr>
-        </tbody>
-      </table>
-
-      <h2>二、鉴权方式</h2>
-      <p>所有接口都需要携带 API 密钥（在 HTTP Header 中传递）。</p>
-
-      <h2>三、接口地址</h2>
-      <pre><code>POST https://{{BASE_HOST}}/v1/preview                     （第一步：智能处理，必传 prompt）
-POST https://{{BASE_HOST}}/v1/generate                     （第二步：提交生成，必传 shots）
-GET  https://{{BASE_HOST}}/v1/generate/{task_id}          （轮询任务状态）</code></pre>
-
-      <h2>四、提交任务</h2>
-
-      <p>本模型采用 <strong>两步流程</strong>，请按顺序调用两个接口：</p>
-      <ol>
-        <li><strong>第一步 · 分镜预览</strong>：调用 <code>POST /v1/preview</code>（<code>model</code> 传 <code>video-SD-human</code>），服务端执行「素材分析 → 文案分析 → 台词提取 → 智能分镜 → 提示词组装」，响应返回 <code>shots</code>——<strong>每个 <code>shots[].prompt</code> 已是可直接提交的分镜提示词</strong>。处理耗时约 5~60 秒。</li>
-        <li><strong>第二步 · 提交生成</strong>：调用 <code>POST /v1/generate</code>，<strong>把 preview 得到的 <code>shots</code> 数组一并提交</strong>（<code>assetImages</code> 建议原样回传）。</li>
-      </ol>
-      <p>⚠ <strong>两步不可合并</strong>——<code>generate</code> 缺少 <code>shots</code> 会返回 <code>400 param_error</code>。</p>
-
-      <h3>分镜参考图分配规则</h3>
-      <table>
-        <thead><tr><th>场景</th><th>参考图构造</th></tr></thead>
-        <tbody>
-          <tr><td><strong>所有分镜（各分镜独立处理）</strong></td><td>每段使用全部原始参考图（1~9 张，顺序不变）；<code>shots[i].images</code> 非空时优先使用用户图</td></tr>
-        </tbody>
-      </table>
-      <ul>
-        <li><strong>各分镜独立处理</strong>：段间无依赖，单段失败不影响其他段（partial_success 语义）。</li>
-        <li>参考图数量限制：最多支持 9 张，超出部分自动截断。</li>
-      </ul>
-
-      <h3>6.1 第一步 · 文案智能拆解（POST /v1/preview）</h3>
-
-      <h4>请求头</h4>
-      <pre><code>Content-Type: application/json
-Authorization: Bearer {你的API密钥}</code></pre>
-
-      <h4>请求字段</h4>
-      <table>
-        <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
-        <tbody>
-          <tr><td><code>model</code></td><td>string</td><td>是</td><td>固定值 <code>video-SD-human</code></td></tr>
-          <tr><td><code>prompt</code></td><td>string</td><td>是</td><td>口播文案（支持长文本，<strong>本步骤的核心字段</strong>，服务端会按语种语速拆分成 <code>shots</code>）</td></tr>
-          <tr><td><code>referenceImages</code></td><td>string[]</td><td>是</td><td>参考图 URL 数组，1～9 张</td></tr>
-          <tr><td><code>aspectRatio</code></td><td>string</td><td>是</td><td>视频比例：<code>9:16</code>、<code>16:9</code> 或 <code>1:1</code></td></tr>
-          <tr><td><code>sd_model</code></td><td>string</td><td>否</td><td>SD 模型：<code>rd-2.0-fast</code>（默认，极速版）、<code>rd-2.0-mini</code>（迷你版）。旧 <code>sd-2.0-*</code> 别名自动映射到这两个接口</td></tr>
-          <tr><td><code>referenceAudio</code></td><td>string</td><td>否</td><td>参考音频 URL（时长 3~14 秒，用于音色参考，<strong>最多 1 个音频文件</strong>）</td></tr>
-          <tr><td><code>action</code></td><td>string</td><td>否</td><td>动作描述词</td></tr>
-          <tr><td><code>resolution</code></td><td>string</td><td>否</td><td>输出分辨率：<code>480p</code> 或 <code>720p</code>，默认 <code>720p</code></td></tr>
-          <tr><td><code>language</code></td><td>string</td><td>否</td><td>强制指定语言（<code>zh</code> / <code>en</code> / <code>ja</code> / <code>ko</code> / <code>vi</code> / <code>ru</code> / <code>ar</code> / <code>fr</code> / <code>de</code> / <code>es</code> / <code>pt</code> / <code>hi</code> / <code>th</code> 之一），<strong>不传则由 prompt 自动检测</strong>（2026-08-26 修复后可用）</td></tr>
-          <tr><td><code>style</code></td><td>string</td><td>否</td><td><strong>达人口播人设风格</strong>：<code>auto</code>（默认，按台词关键词自动识别）/<code>seeding</code> 达人口播种草 / <code>interview</code> 街头室内采访口播 / <code>couple</code> 情侣安利分享 / <code>selfie</code> 自拍口碑分享 / <code>ugc</code> 真实 UGC 出片 / <code>fixedCamera</code> 镜头固定口播（黄金分割固定机位，不运镜，保留肢体动作与表情语气）/<code>liveHost</code> 主播带货分享（主流视频直播平台主播直播带货风格）。影响人物表演风格与环境声；所有风格强制「眼神面对镜头交流」</td></tr>
-        </tbody>
-      </table>
-      <p>📌 <strong>本步骤</strong>不消费 <code>shots</code>——它只在第二步提交生成时使用。</p>
-      <p>🎙 <strong>音色参考</strong>：上传 <code>referenceAudio</code>（每个请求最多 1 个音频文件）后，系统会在每条分镜提示词结尾自动追加 <code>[完全说话人的声音音色采用<Audio 1>人物音色1]</code>，无需在 prompt 中手动填写。</p>
-
-      <h4>请求示例</h4>
-      <pre><code>{
-  "model": "video-SD-human",
-  "prompt": "欢迎来到我们的直播间！今天给大家带来一款超值的商品，首先让我们看看这个产品的特点，它具有优秀的性能和超高的性价比",
-  "referenceImages": [
-    "https://example.com/avatar1.png",
-    "https://example.com/avatar2.png"
-  ],
-  "aspectRatio": "9:16",
-  "sd_model": "rd-2.0-fast",
-  "referenceAudio": "https://example.com/audio.mp3",
-  "resolution": "720p",
-  "language": "auto",
-  "style": "auto"
-}</code></pre>
-
-      <h4>响应字段</h4>
-      <table>
-        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-        <tbody>
-          <tr><td><code>preview_id</code></td><td>string</td><td>预览会话 ID，第二步 <code>/generate</code> 通过此 ID 自动获取第一步参数</td></tr>
-          <tr><td><code>sd_model</code></td><td>string</td><td>回显 SD 模型</td></tr>
-          <tr><td><code>prompt</code></td><td>string</td><td>回显原始口播文案</td></tr>
-          <tr><td><code>referenceImages</code></td><td>string[]</td><td>回显参考图（公网 URL）</td></tr>
-          <tr><td><code>assetImages</code></td><td>string[]</td><td>审核通过的 asset:// URL（生成时使用）</td></tr>
-          <tr><td><code>aspectRatio</code></td><td>string</td><td>回显视频比例</td></tr>
-          <tr><td><code>resolution</code></td><td>string</td><td>回显输出分辨率</td></tr>
-          <tr><td><code>action</code></td><td>string</td><td>回显动作描述词（第二步自动获取）</td></tr>
-          <tr><td><code>referenceAudio</code></td><td>string</td><td>回显第一步传入的参考音频 URL（原样回显）</td></tr>
-          <tr><td><code>assetAudio</code></td><td>string</td><td>审核通过的参考音频 asset:// URL（生成时使用）</td></tr>
-          <tr><td><code>language</code></td><td>string</td><td>实际生效的口播语言（13 种之一）</td></tr>
-          <tr><td><code>total_shots</code></td><td>integer</td><td>拆解后的分镜总数</td></tr>
-          <tr><td><code>total_duration</code></td><td>integer</td><td>预估总时长（秒）</td></tr>
-          <tr><td><code>image_mode</code></td><td>string</td><td>图片模式：<code>single</code> 或 <code>multi</code></td></tr>
-          <tr><td><code>original_image_count</code></td><td>integer</td><td>原始参考图数量</td></tr>
-          <tr><td><code>shots</code></td><td>array</td><td><strong>分镜数组</strong>——交给第二步 <code>/generate</code> 使用</td></tr>
-          <tr><td><code>created</code></td><td>integer</td><td>创建时间戳</td></tr>
-        </tbody>
-      </table>
-
-      <h4>响应示例</h4>
-      <pre><code>{
-  "preview_id": "sd_human_preview_1723804800000",
-  "model": "video-SD-human",
-  "sd_model": "rd-2.0-fast",
-  "prompt": "欢迎来到我们的直播间！今天给大家带来一款超值的商品，首先让我们看看这个产品的特点，它具有优秀的性能和超高的性价比",
-  "referenceImages": [
-    "https://example.com/avatar1.png",
-    "https://example.com/avatar2.png"
-  ],
-  "assetImages": [
-    "asset://rd-xxx-1",
-    "asset://rd-xxx-2"
-  ],
-  "aspectRatio": "9:16",
-  "resolution": "720p",
-  "action": "4K高清画质，画面不卡顿，视频带货风格，人物动作需连贯自然符合物理规律，光影层次丰富，角色表情细节丰富，人物面部和身体比例稳定不变形，善于运用不同的运镜,微表情丰富，产品和文字不变形，根据不同语言说话语调准确无错别字，产品和文字无畸形,文字清晰可辨，禁止凭空出现参考图上面不存在的任何产品。视频画面任何帧禁止出现任何说话字幕，禁止一切文字字幕。正常1.0语速，禁止加速和减速，保持匀速语调。严格按照提供的100%文案内容，禁止随意增加或减少内容，一字不差，语调全程一致，禁止添字、减字、换字，按正常语速约每秒吐5.5字吐字清晰。",
-  "referenceAudio": "asset://rd-audio-xxx",
-  "assetAudio": "asset://rd-audio-xxx",
-  "language": "auto",
-  "total_shots": 2,
-  "total_duration": 23,
-  "image_mode": "multi",
-  "original_image_count": 2,
-  "shots": [
-    {
-      "index": 0,
-      "prompt": "欢迎来到我们的直播间！今天给大家带来一款超值的商品，首先让我们看看这个产品的特点",
-      "char_count": 30,
-      "duration": 15,
-      "max_chars": 82,
-      "image": "asset://rd-xxx-1",
-      "images": [
-        "asset://rd-xxx-1",
-        "asset://rd-xxx-2"
-      ],
-      "image_source": "multi_original",
-      "aspect_ratio": "9:16",
-      "resolution": "720p",
-      "action": "4K高清画质，画面不卡顿，视频带货风格，人物动作需连贯自然符合物理规律，光影层次丰富，角色表情细节丰富，人物面部和身体比例稳定不变形，善于运用不同的运镜,微表情丰富，产品和文字不变形，根据不同语言说话语调准确无错别字，产品和文字无畸形,文字清晰可辨，禁止凭空出现参考图上面不存在的任何产品。视频画面任何帧禁止出现任何说话字幕，禁止一切文字字幕。正常1.0语速，禁止加速和减速，保持匀速语调。严格按照提供的100%文案内容，禁止随意增加或减少内容，一字不差，语调全程一致，禁止添字、减字、换字，按正常语速约每秒吐5.5字吐字清晰。",
-      "request": {
-        "model": "video-SD-human",
-        "mode": "参考图模式",
-        "prompt": "【人物说话】：欢迎来到我们的直播间！今天给大家带来一款超值的商品，首先让我们看看这个产品的特点【全局强制约束】：4K高清画质，画面不卡顿，视频带货风格，人物动作需连贯自然符合物理规律，光影层次丰富，角色表情细节丰富，人物面部和身体比例稳定不变形，善于运用不同的运镜,微表情丰富，产品和文字不变形，根据不同语言说话语调准确无错别字，产品和文字无畸形,文字清晰可辨，禁止凭空出现参考图上面不存在的任何产品。视频画面任何帧禁止出现任何说话字幕，禁止一切文字字幕。正常1.0语速，禁止加速和减速，保持匀速语调。严格按照提供的100%文案内容，禁止随意增加或减少内容，一字不差，语调全程一致，禁止添字、减字、换字，按正常语速约每秒吐5.5字吐字清晰。",
-        "action": "4K高清画质，画面不卡顿，视频带货风格，人物动作需连贯自然符合物理规律，光影层次丰富，角色表情细节丰富，人物面部和身体比例稳定不变形，善于运用不同的运镜,微表情丰富，产品和文字不变形，根据不同语言说话语调准确无错别字，产品和文字无畸形,文字清晰可辨，禁止凭空出现参考图上面不存在的任何产品。视频画面任何帧禁止出现任何说话字幕，禁止一切文字字幕。正常1.0语速，禁止加速和减速，保持匀速语调。严格按照提供的100%文案内容，禁止随意增加或减少内容，一字不差，语调全程一致，禁止添字、减字、换字，按正常语速约每秒吐5.5字吐字清晰。",
-        "duration": 15,
-        "aspect_ratio": "9:16",
-        "resolution": "720p",
-        "image_urls": [
-          "asset://rd-xxx-1",
-          "asset://rd-xxx-2"
-        ],
-        "reference_audio": "asset://rd-audio-xxx"
-      }
-    },
-    {
-      "index": 1,
-      "prompt": "它具有优秀的性能和超高的性价比",
-      "char_count": 16,
-      "duration": 8,
-      "max_chars": 82,
-      "image": "",
-      "images": [],
-      "image_source": "tail_frame",
-      "aspect_ratio": "9:16",
-      "resolution": "720p",
-      "action": "4K高清画质，画面不卡顿，视频带货风格，人物动作需连贯自然符合物理规律，光影层次丰富，角色表情细节丰富，人物面部和身体比例稳定不变形，善于运用不同的运镜,微表情丰富，产品和文字不变形，根据不同语言说话语调准确无错别字，产品和文字无畸形,文字清晰可辨，禁止凭空出现参考图上面不存在的任何产品。视频画面任何帧禁止出现任何说话字幕，禁止一切文字字幕。正常1.0语速，禁止加速和减速，保持匀速语调。严格按照提供的100%文案内容，禁止随意增加或减少内容，一字不差，语调全程一致，禁止添字、减字、换字，按正常语速约每秒吐5.5字吐字清晰。此分镜时长为 8 秒，按正常1.0语速讲完所有字（约 2.91 秒口播）后，剩余时间闭嘴不说话，保持沉默、画面留白，禁止故意拉长语速、禁止重复内容、禁止填空段来填充时长。",
-      "request": {
-        "model": "video-SD-human",
-        "mode": "首帧模式",
-        "prompt": "【人物说话】：它具有优秀的性能和超高的性价比【全局强制约束】：4K高清画质，画面不卡顿，视频带货风格，人物动作需连贯自然符合物理规律，光影层次丰富，角色表情细节丰富，人物面部和身体比例稳定不变形，善于运用不同的运镜,微表情丰富，产品和文字不变形，根据不同语言说话语调准确无错别字，产品和文字无畸形,文字清晰可辨，禁止凭空出现参考图上面不存在的任何产品。视频画面任何帧禁止出现任何说话字幕，禁止一切文字字幕。正常1.0语速，禁止加速和减速，保持匀速语调。严格按照提供的100%文案内容，禁止随意增加或减少内容，一字不差，语调全程一致，禁止添字、减字、换字，按正常语速约每秒吐5.5字吐字清晰。此分镜时长为 8 秒，按正常1.0语速讲完所有字（约 2.91 秒口播）后，剩余时间闭嘴不说话，保持沉默、画面留白，禁止故意拉长语速、禁止重复内容、禁止填空段来填充时长。",
-        "action": "4K高清画质，画面不卡顿，视频带货风格，人物动作需连贯自然符合物理规律，光影层次丰富，角色表情细节丰富，人物面部和身体比例稳定不变形，善于运用不同的运镜,微表情丰富，产品和文字不变形，根据不同语言说话语调准确无错别字，产品和文字无畸形,文字清晰可辨，禁止凭空出现参考图上面不存在的任何产品。视频画面任何帧禁止出现任何说话字幕，禁止一切文字字幕。正常1.0语速，禁止加速和减速，保持匀速语调。严格按照提供的100%文案内容，禁止随意增加或减少内容，一字不差，语调全程一致，禁止添字、减字、换字，按正常语速约每秒吐5.5字吐字清晰。此分镜时长为 8 秒，按正常1.0语速讲完所有字（约 2.91 秒口播）后，剩余时间闭嘴不说话，保持沉默、画面留白，禁止故意拉长语速、禁止重复内容、禁止填空段来填充时长。",
-        "duration": 8,
-        "aspect_ratio": "9:16",
-        "resolution": "720p",
-        "image_urls": [],
-        "reference_audio": "asset://rd-audio-xxx"
-      }
-    }
-  ],
-  "created": 1723804800
-}</code></pre>
-      <p>📌 拿到 <code>shots</code> 后，建议先预览/编辑，然后再进入第二步。</p>
-
-      <h3>6.2 第二步 · 提交生成（POST /v1/generate）</h3>
-      <p>用户确认分镜后，调用 <code>POST /v1/generate</code>（<code>model</code> 传 <code>video-SD-human</code>）真正生成视频。</p>
-      <p>📌 相关参数已与第一步关联，第二步只需传 <code>preview_id</code>。</p>
-
-      <h4>请求头</h4>
-      <pre><code>Content-Type: application/json
-Authorization: Bearer {你的API密钥}</code></pre>
-
-      <h4>请求字段</h4>
-      <table>
-        <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
-        <tbody>
-          <tr><td><code>model</code></td><td>string</td><td>是</td><td>固定值 <code>video-SD-human</code></td></tr>
-          <tr><td><code>preview_id</code></td><td>string</td><td>是</td><td>第一步 preview 接口返回的 <code>preview_id</code>（用于获取第一步参数）</td></tr>
-          <tr><td><code>referenceImages</code></td><td>string[]</td><td>是</td><td>顶层参考图 URL 数组，1～9 张（<strong>推荐用第一步 preview 返回的 <code>assetImages</code>（asset:// URL）</strong>；传公网 URL 会触发重新审核）</td></tr>
-          <tr><td><code>aspectRatio</code></td><td>string</td><td>是</td><td>视频比例（必须与第一步一致）</td></tr>
-          <tr><td><code>resolution</code></td><td>string</td><td>否</td><td>输出分辨率：<code>480p</code> 或 <code>720p</code>，默认 <code>720p</code></td></tr>
-          <tr><td><code>referenceAudio</code></td><td>string</td><td>否</td><td>参考音频（时长 3~14 秒，用于音色参考，<strong>最多 1 个音频文件</strong>）。<strong>建议两步都传</strong>：服务端优先用 <code>preview_id</code> 缓存，缓存失效（服务重启 / 多进程 / 距预览超过 10 分钟）时回退用本字段；可传公网 URL（会重新审核）或第一步返回的 <code>asset://</code></td></tr>
-          <tr><td><code>shots</code></td><td>array</td><td><strong>是</strong></td><td>分镜数组（必须由第一步 <code>/preview</code> 生成，前端可编辑后再传回）</td></tr>
-        </tbody>
-      </table>
-
-      <p>⚠️ <strong>以下参数通过 <code>preview_id</code> 自动从第一步获取</strong>（缓存缺失时也可在第二步显式传）：</p>
-      <ul>
-        <li><code>sd_model</code>：SD 模型（默认 rd-2.0-fast）</li>
-        <li><code>referenceAudio</code>：参考音频（<strong>缓存失效时务必在第二步补传</strong>，否则参考音频会丢失）</li>
-        <li><code>action</code>：动作描述词</li>
-      </ul>
-
-      <h4>请求示例（基础：用户未额外上传图片）</h4>
-      <p>📌 <code>referenceImages</code> 和 <code>shots[].images</code> 优先使用第一步返回的 <code>assetImages</code>（asset:// URL）。若传公网 URL，服务端会自动重新审核。</p>
-      <pre><code>{
-  "model": "video-SD-human",
-  "preview_id": "sd_human_preview_1723804800000",
-  "referenceImages": [
-    "asset://rd-xxx-1",
-    "asset://rd-xxx-2"
-  ],
-  "aspectRatio": "9:16",
-  "resolution": "720p",
-  "shots": [
-    {
-      "index": 0,
-      "prompt": "欢迎来到我们的直播间！今天给大家带来一款超值的商品，首先让我们看看这个产品的特点",
-      "char_count": 30,
-      "duration": 15,
-      "max_chars": 82,
-      "images": [
-        "asset://rd-xxx-1",
-        "asset://rd-xxx-2"
-      ],
-      "image_source": "multi_original",
-      "aspect_ratio": "9:16",
-      "resolution": "720p"
-    },
-    {
-      "index": 1,
-      "prompt": "它具有优秀的性能和超高的性价比",
-      "char_count": 16,
-      "duration": 8,
-      "max_chars": 82,
-      "images": [],
-      "image_source": "tail_frame",
-      "aspect_ratio": "9:16",
-      "resolution": "720p"
-    }
-  ]
-}</code></pre>
-
-      <h4>请求示例（进阶：分镜 1 用户上传图片）</h4>
-      <p>用户在第二步编辑时给分镜 1 上传了商品图（会触发服务端重新审核）：</p>
-      <pre><code>{
-  "model": "video-SD-human",
-  "preview_id": "sd_human_preview_1723804800000",
-  "referenceImages": [
-    "asset://rd-xxx-1",
-    "asset://rd-xxx-2"
-  ],
-  "aspectRatio": "9:16",
-  "resolution": "720p",
-  "shots": [
-    {
-      "index": 0,
-      "prompt": "欢迎来到我们的直播间！今天给大家带来一款超值的商品，首先让我们看看这个产品的特点",
-      "char_count": 30,
-      "duration": 15,
-      "max_chars": 82,
-      "images": [],
-      "image_source": "multi_original"
-    },
-    {
-      "index": 1,
-      "prompt": "它具有优秀的性能和超高的性价比",
-      "char_count": 16,
-      "duration": 8,
-      "max_chars": 82,
-      "images": [
-        "asset://asset-xxx-3"   // 用户新上传的图片（asset:// URL）
-      ],
-      "image_source": "user_uploaded"
-    }
-  ]
-}</code></pre>
-
-      <h4>shots 字段补充说明</h4>
-      <table>
-        <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
-        <tbody>
-          <tr><td><code>shots[].index</code></td><td>integer</td><td>否</td><td>分镜序号，从 0 开始</td></tr>
-          <tr><td><code>shots[].prompt</code></td><td>string</td><td>是</td><td>该分镜的口播文案（来自第一步，前端可编辑）</td></tr>
-          <tr><td><code>shots[].duration</code></td><td>integer</td><td>否</td><td>分镜时长（秒），默认根据字数和语速计算</td></tr>
-          <tr><td><code>shots[].max_chars</code></td><td>integer</td><td>否</td><td>该分镜的最高字数上限</td></tr>
-          <tr><td><code>shots[].images</code></td><td>string[]</td><td>否</td><td>该分镜的用户指定参考图 URL 数组。若填写，以此作为该分镜的参考图来源之一；若不填，该分镜自动生成。</td></tr>
-          <tr><td><code>shots[].image_source</code></td><td>string</td><td>否</td><td>图片来源标识（仅用于前端展示参考）：<code>original</code> / <code>multi_original</code> / <code>tail_frame</code> / <code>user_uploaded</code> / <code>user_multi</code></td></tr>
-          <tr><td><code>shots[].aspect_ratio</code></td><td>string</td><td>否</td><td>单独指定该分镜的比例，默认继承顶层 <code>aspectRatio</code></td></tr>
-          <tr><td><code>shots[].resolution</code></td><td>string</td><td>否</td><td>单独指定该分镜的分辨率，默认 <code>720p</code></td></tr>
-        </tbody>
-      </table>
-
-      <h4>响应字段</h4>
-      <table>
-        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-        <tbody>
-          <tr><td><code>task_id</code></td><td>string</td><td>任务 ID，用于轮询</td></tr>
-          <tr><td><code>status</code></td><td>string</td><td>任务状态：<code>running</code></td></tr>
-          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
-          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
-          <tr><td><code>model</code></td><td>string</td><td>模型名称</td></tr>
-          <tr><td><code>sd_model</code></td><td>string</td><td>实际调用的模型（rd-2.0-*）</td></tr>
-          <tr><td><code>category</code></td><td>string</td><td>分类：<code>video</code></td></tr>
-          <tr><td><code>total_shots</code></td><td>integer</td><td>分镜总数</td></tr>
-          <tr><td><code>total_duration</code></td><td>integer</td><td>预估总时长（秒）</td></tr>
-          <tr><td><code>image_mode</code></td><td>string</td><td>图片模式：<code>single</code> 或 <code>multi</code></td></tr>
-          <tr><td><code>original_image_count</code></td><td>integer</td><td>原始参考图数量</td></tr>
-          <tr><td><code>shots</code></td><td>array</td><td>分镜数组</td></tr>
-          <tr><td><code>poll_url</code></td><td>string</td><td>轮询地址</td></tr>
-        </tbody>
-      </table>
-
-      <h4>响应示例</h4>
-      <pre><code>{
-  "task_id": "1234567891",
-  "status": "running",
-  "model": "video-SD-human",
-  "sd_model": "rd-2.0-fast",
-  "category": "video",
-  "total_shots": 2,
-  "total_duration": 23,
-  "image_mode": "multi",
-  "original_image_count": 2,
-  "language": "auto",
-  "resolution": "720p",
-  "shots": [
-    {
-      "index": 0,
-      "prompt": "欢迎来到我们的直播间！今天给大家带来一款超值的商品，首先让我们看看这个产品的特点",
-      "char_count": 30,
-      "duration": 15,
-      "max_chars": 82,
-      "image": "https://example.com/avatar1.png",
-      "images": [
-        "https://example.com/avatar1.png",
-        "https://example.com/avatar2.png"
-      ],
-      "image_source": "multi_original",
-      "aspect_ratio": "9:16",
-      "resolution": "720p"
-    },
-    {
-      "index": 1,
-      "prompt": "它具有优秀的性能和超高的性价比",
-      "char_count": 16,
-      "duration": 8,
-      "max_chars": 82,
-      "image": "",
-      "images": [],
-      "image_source": "tail_frame",
-      "aspect_ratio": "9:16",
-      "resolution": "720p"
-    }
-  ],
-  "created": 1723804800,
-  "poll_url": "/v1/generate/1234567891"
-}</code></pre>
-
-      <h2>七、轮询任务状态</h2>
-
-      <h3>请求地址</h3>
-      <pre><code>GET /v1/generate/{task_id}</code></pre>
-      <p><code>GET /v1/generate/{task_id}</code></p>
-
-      <h3>响应字段</h3>
-      <table>
-        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-        <tbody>
-          <tr><td><code>task_id</code></td><td>string</td><td>任务 ID</td></tr>
-          <tr><td><code>status</code></td><td>string</td><td>状态：<code>running</code> / <code>succeeded</code> / <code>failed</code></td></tr>
-          <tr><td><code>model</code></td><td>string</td><td>模型名称</td></tr>
-          <tr><td><code>sd_model</code></td><td>string</td><td>实际调用的模型（rd-2.0-*）</td></tr>
-          <tr><td><code>total_shots</code></td><td>integer</td><td>分镜总数</td></tr>
-          <tr><td><code>total_duration</code></td><td>integer</td><td>实际总时长（秒）</td></tr>
-          <tr><td><code>succeeded_shots</code></td><td>integer</td><td>成功分镜数</td></tr>
-          <tr><td><code>failed_shots</code></td><td>array</td><td>失败分镜信息</td></tr>
-
-          <tr><td><code>result_url</code></td><td>string</td><td>最终视频 URL</td></tr>
-          <tr><td><code>error_msg</code></td><td>string</td><td>错误信息</td></tr>
-        </tbody>
-      </table>
-
-      <h3>响应示例（成功）</h3>
-      <pre><code>{
-  "task_id": "1234567891",
-  "status": "succeeded",
-  "cost": 1,
-  "finalCost": 1,
-  "model": "video-SD-human",
-  "sd_model": "rd-2.0-fast",
-  "total_shots": 2,
-  "total_duration": 23,
-  "succeeded_shots": 2,
-  "failed_shots": [],
-  "result_url": "https://cdn.example.com/video_final.mp4",
-  "shots": [
-    {
-      "index": 0,
-      "status": "succeeded",
-      "cost": 1,
-      "finalCost": 1,
-      "result_url": "https://cdn.example.com/video_shot_0.mp4",
-      "duration": 15
-    },
-    {
-      "index": 1,
-      "status": "succeeded",
-      "cost": 1,
-      "finalCost": 1,
-      "result_url": "https://cdn.example.com/video_shot_1.mp4",
-      "duration": 8
-    }
-  ]
-}</code></pre>
-
-      <h2>八、错误码</h2>
-      <table>
-        <thead><tr><th>HTTP 状态码</th><th>错误类型</th><th>说明</th></tr></thead>
-        <tbody>
-          <tr><td>400</td><td><code>param_error</code></td><td>参数错误</td></tr>
-          <tr><td>401</td><td><code>unauthorized</code></td><td>未授权</td></tr>
-          <tr><td>403</td><td><code>forbidden</code></td><td>无权访问</td></tr>
-          <tr><td>404</td><td><code>not_found</code></td><td>任务不存在</td></tr>
-          <tr><td>500</td><td><code>server_error</code></td><td>服务器错误</td></tr>
-          <tr><td>503</td><td><code>ffmpeg_missing</code></td><td>ffmpeg 未安装</td></tr>
-        </tbody>
-      </table>
-
-      <h2>九、调用示例</h2>
-      <p>本模型采用 <strong>两步流程</strong>：① 文案智能拆解（<code>/preview</code>）→ ② 用户确认后提交生成（<code>/generate</code>）。</p>
-
-      <h3>9.1 cURL 示例</h3>
-
-      <h4>步骤一 · 文案智能拆解（POST /v1/preview）</h4>
-      <pre><code># 接口地址
-# POST https://{{BASE_HOST}}/v1/preview
-curl -X POST "https://{{BASE_HOST}}/v1/preview" \\
-  -H "Content-Type: application/json" \\
-  -H "Authorization: Bearer 你的API密钥" \\
-  -d '{
-    "model": "video-SD-human",
-    "prompt": "欢迎来到我们的直播间！今天给大家带来一款超值的商品，首先让我们看看这个产品的特点，它具有优秀的性能和超高的性价比",
-    "referenceImages": [
-      "https://example.com/avatar1.png",
-      "https://example.com/avatar2.png"
-    ],
-    "aspectRatio": "9:16",
-    "resolution": "720p",
-    "language": "auto"
-  }'</code></pre>
-
-      <h4>步骤二 · 提交生成（POST /v1/generate）</h4>
-      <pre><code># 接口地址
-# POST https://{{BASE_HOST}}/v1/generate
-curl -X POST "https://{{BASE_HOST}}/v1/generate" \\
-  -H "Content-Type: application/json" \\
-  -H "Authorization: Bearer 你的API密钥" \\
-  -d '{
-    "model": "video-SD-human",
-    "preview_id": "sd_human_preview_1723804800000",
-  "referenceImages": [
-    "asset://rd-xxx-1",
-    "asset://rd-xxx-2"
-  ],
-  "aspectRatio": "9:16",
-  "resolution": "720p",
-  "referenceAudio": "asset://rd-audio-xxx",
-  "shots": [
-    {
-      "index": 0,
-      "prompt": "欢迎来到我们的直播间！今天给大家带来一款超值的商品，首先让我们看看这个产品的特点",
-        "char_count": 30,
-        "duration": 15,
-        "max_chars": 82,
-        "images": [],
-        "image_source": "multi_original",
-        "aspect_ratio": "9:16",
-        "resolution": "720p"
-      },
-      {
-        "index": 1,
-        "prompt": "它具有优秀的性能和超高的性价比",
-        "char_count": 16,
-        "duration": 8,
-        "max_chars": 82,
-        "images": [],
-        "image_source": "tail_frame",
-        "aspect_ratio": "9:16",
-        "resolution": "720p"
-      }
-    ]
-  }'
-
-# 步骤三 —— 轮询结果
-# GET https://{{BASE_HOST}}/v1/generate/{task_id}
-curl -X GET "https://{{BASE_HOST}}/v1/generate/任务ID" \\
-  -H "Authorization: Bearer 你的API密钥"</code></pre>
-
-      <h3>9.2 Python 示例</h3>
-      <pre><code>import requests
-import time
-
-API_KEY = "你的API密钥"
-BASE_URL = "https://{{BASE_HOST}}"
-
-headers = {
-    "Authorization": f"Bearer {API_KEY}",
-    "Content-Type": "application/json"
-}
-
-# ========== 第一步：文案智能拆解（/preview） ==========
-# sd_model / referenceAudio / action 在第一步传递，关联在 preview_id 中供第二步使用
-preview_payload = {
-    "model": "video-SD-human",
-    "prompt": "欢迎来到我们的直播间！今天给大家带来一款超值的商品，首先让我们看看这个产品的特点，它具有优秀的性能和超高的性价比",
-    "referenceImages": [
-        "https://example.com/avatar1.png",
-        "https://example.com/avatar2.png"
-    ],
-    "aspectRatio": "9:16",
-    "sd_model": "rd-2.0-fast",           # SD 模型：rd-2.0-fast（默认）/ rd-2.0-mini
-    "referenceAudio": "https://example.com/audio.mp3",  # 可选：参考音频（3~14秒）
-    "resolution": "720p",
-    "language": "auto"
-}
-
-resp = requests.post(
-    f"{BASE_URL}/v1/preview",
-    json=preview_payload,
-    headers=headers,
-)
-preview_data = resp.json()
-shots = preview_data["shots"]
-print(f"预览返回分镜数: {len(shots)}")
-print(f"预估总时长: {preview_data['total_duration']} 秒")
-
-# ========== 前端编辑分镜（演示：改写第 0 个分镜文案） ==========
-if len(shots) >= 1:
-    shots[0]["prompt"] = shots[0]["prompt"] + "（前端已编辑）"
-
-# ========== 第二步：提交生成（/generate） ==========
-# sd_model / referenceAudio / action 已通过 preview_id 在第一步关联
-# 第二步只需传 preview_id、shots 与顶层参数
-generate_payload = {
-    "model": "video-SD-human",
-    "preview_id": preview_data["preview_id"],    # 从第一步响应获取
-    "referenceImages": preview_payload["referenceImages"],
-    "aspectRatio": preview_payload["aspectRatio"],
-    "resolution": preview_payload["resolution"],
-    "shots": shots
-}
-
-resp = requests.post(
-    f"{BASE_URL}/v1/generate",
-    json=generate_payload,
-    headers=headers,
-)
-task_data = resp.json()
-task_id = task_data["task_id"]
-print(f"任务已提交: {task_id}")
-
-# ========== 第三步：轮询结果 ==========
-while True:
-    time.sleep(5)
-    resp = requests.get(
-        f"{BASE_URL}/v1/generate/{task_id}",
-        headers=headers,
-    )
-    result = resp.json()
-
-    if result["status"] == "succeeded":
-        print(f"视频地址: {result['result_url']}")
-        print(f"SD模型: {result['sd_model']}")
-        break
-    elif result["status"] == "failed":
-        print(f"失败: {result['error_msg']}")
-        break</code></pre>
-
-
-
-      <h2>十、注意事项</h2>
-      <ol>
-        <li>⚠ <strong>两步流程不可合并</strong>：第一步 <code>POST /v1/preview</code> 必须携带 <code>prompt</code> 顶层字段拿到 <code>shots</code>；第二步 <code>POST /v1/generate</code> <strong>不再接受顶层 <code>prompt</code></strong>，必须把 <code>shots</code> 数组一并提交。</li>
-        <li><strong>接口已统一</strong>（2026-10-22）：<code>POST /v1/sub2video/preview</code>、<code>POST /v1/sub2video/generate</code> 已合并，请改用 <code>POST /v1/preview</code> 与 <code>POST /v1/generate</code>（<code>model</code> 传 <code>video-SD-human</code>）。</li>
-
-        <li><strong>参考图必填</strong>：至少需要 1 张参考图，最多支持 9 张。</li>
-        <li><strong>两步流程参数缓存</strong>：<code>sd_model</code> / <code>referenceAudio</code> / <code>action</code> 在第一步传递后，通过 <code>preview_id</code> 自动关联在预览会话中（有效期 10 分钟）。<strong>建议 <code>referenceAudio</code> 两步都传</strong>——缓存失效（重启/多进程/超 10 分钟）时第二步会回退读取请求体里的 <code>referenceAudio</code>，避免参考音频丢失。</li>
-        <li><strong>上下文一致性</strong>：第一步和第二步的 <code>referenceImages</code> / <code>aspectRatio</code> 必须保持一致。</li>
-        <li><strong>轮询建议</strong>：建议每 5-10 秒轮询一次。</li>
-        <li><strong>shots 编辑</strong>：每个分镜的 <code>prompt</code> / <code>images</code> / <code>duration</code> 都可由前端编辑后再传回。</li>
       </ol>
     `
   },
@@ -13000,7 +12347,7 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
   'video-rd-human-api': {
     title: '全驱数字人 · 高阶版(多图)',
     content: `
-      <h1>（三）、video-rd-human（全驱数字人高阶版）</h1>
+      <h1>video-rd-human（全驱数字人高阶版）</h1>
 
       <blockquote>
         <p>🆕 <strong>提示词工程升级</strong>：支持智能分镜：系统会根据文案与参考图自动规划镜头，接口保持不变。</p>
@@ -13080,7 +12427,7 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
 
       <h3>预览响应</h3>
       <pre><code>{
-  "preview_id": "crunai_adv_preview_1793106424145_vmtwqfuw",
+  "preview_id": "rd_human_preview_1793106424145_vmtwqfuw",
   "model": "video-rd-human",
   "prompt": "美女手持产品向顾客:\\"记住这款中成补品...\\"",
   "referenceImages": ["..."],
@@ -13144,7 +12491,7 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
       <h3>请求体</h3>
       <pre><code>{
   "model": "video-rd-human",
-  "preview_id": "crunai_adv_preview_1753123456789_abc123",
+  "preview_id": "rd_human_preview_1753123456789_abc123",
   "shots": [
     {
       "index": 0,
@@ -13332,7 +12679,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/video-rd-human/generate" \
   -H "Content-Type: application/json" \
   -d '{
       "model": "video-rd-human",
-      "preview_id": "crunai_adv_preview_1753123456789_abc123",
+      "preview_id": "rd_human_preview_1753123456789_abc123",
       "shots": [...]
     }'
 
@@ -17371,7 +16718,6 @@ const SIDEBAR_STRUCTURE = [
     { id: 'language-detection', label: '语言自动检测与口播语速' },
     { id: 'fddhuman-api', label: '全驱数字人 · 特价版 video-h3-human(多图)' },
     { id: 'video-muse2-human-api', label: '全驱数字人 · 超燃版 video-muse2-human(多图)' },
-    { id: 'video-SD-human-api', label: '全驱数字人 · 超级版 video-SD-human(多图)' },
     { id: 'video-rd-human-api', label: '全驱数字人 · 高阶版 video-rd-human(多图)' },
     { id: 'image-human-api', label: '全驱数字人 · (图+音频)' },
     { id: 'lipsync-api', label: 'Ai数字人对口型 · (音频+视频)' }

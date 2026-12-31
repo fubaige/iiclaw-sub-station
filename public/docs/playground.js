@@ -378,7 +378,7 @@ var STORYBOARD_STYLE_OPTS = [
       build: function (v) {
         var isClaude = /^claude-/.test(String(v.model || ''));
         var isAirandianGem = /^(gemini-4-neon|gemini-helium)$/.test(String(v.model || ''));
-        if ((isClaude || isAirandianGem) && (((v.videos || []).length) || ((v.audios || []).length))) {
+        if (isClaude && (((v.videos || []).length) || ((v.audios || []).length))) {
           throw new Error('Claude 模型仅支持图片输入，请切换到 Gemini 模型使用视频 / 音频');
         }
         var msgs = [];
@@ -2010,50 +2010,6 @@ var STORYBOARD_STYLE_OPTS = [
       }
     },
 
-    'video-SD-human-api': {
-      method: 'POST', path: '/v1/preview', kind: 'twostep', model: 'video-SD-human',
-      modelOpts: ['video-SD-human'],
-      previewPath: '/v1/preview',
-      generatePath: '/v1/generate',
-      poll: '/v1/generate/',
-      fields: [
-        f('prompt', '口播文案', 'textarea', { required: true, placeholder: '欢迎来到我们的直播间！今天给大家带来一款超值的商品…' }),
-        f('images', '参考图', 'images', { required: true, max: 9 }),
-        f('audios', '参考音频', 'audios', { max: 1, desc: 'referenceAudio，3~14 秒音色参考（最多 1 个文件/URL）' }),
-        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'video-SD-human' }),
-        f('aspectRatio', '视频比例', 'select', { options: ['9:16', '16:9', '1:1'], default: '9:16' }),
-        f('resolution', '输出分辨率', 'select', { options: ['480p', '720p'], default: '720p' }),
-        f('sd_model', 'SD 模型', 'select', { options: ['rd-2.0-fast', 'rd-2.0-mini'], default: 'rd-2.0-fast' }),
-        f('language', '口播语言', 'select', { options: LANG_OPTS, default: 'auto' }),
-        f('style', '人设风格', 'select', { options: STYLE_OPTS, default: 'auto' }),
-        f('action', '动作描述词', 'textarea', {})
-      ],
-      buildPreview: function (v) {
-        var body = { model: v.model, prompt: v.prompt, referenceImages: v.images || [], aspectRatio: v.aspectRatio };
-        if (v.resolution) body.resolution = v.resolution;
-        if (v.sd_model) body.sd_model = v.sd_model;
-        if ((v.audios || []).length) body.referenceAudio = v.audios[0];
-        if (v.language) body.language = v.language;
-        if (v.style) body.style = v.style;
-        if (v.action) body.action = v.action;
-        return { path: '/v1/preview', body: body };
-      },
-      buildGenerate: function (v, prev) {
-        var body = {
-          model: v.model,
-          preview_id: prev.preview_id,
-          referenceImages: prev.assetImages || prev.referenceImages || v.images || [],
-          aspectRatio: v.aspectRatio,
-          shots: (prev.shots || []).map(function (s, i) {
-            return { index: s.index != null ? s.index : i, prompt: s.prompt, duration: s.duration, images: s.images };
-          })
-        };
-        if (v.resolution) body.resolution = v.resolution;
-        if ((v.audios || []).length) body.referenceAudio = v.audios[0];
-        return { path: '/v1/generate', body: body };
-      }
-    },
-
     'video-rd-human-api': {
       method: 'POST', path: '/v1/video-rd-human/preview', kind: 'twostep', model: 'video-rd-human',
       modelOpts: ['video-rd-human'],
@@ -2324,12 +2280,12 @@ var STORYBOARD_STYLE_OPTS = [
       fields: [
         f('videos', '输入视频', 'videos', { required: true, max: 1, desc: '待提取音轨的视频（mp4 / flv / ts / avi / mov / wmv / mkv 等主流格式）' }),
         f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'video-extract-audio' }),
-        f('output_format', '输出格式', 'select', { options: ['m4a', 'mp3'], default: 'm4a', desc: '输出音频格式，默认 m4a；可选 mp3' })
+        f('output_format', '输出格式', 'select', { options: ['mp3', 'm4a'], default: 'mp3', desc: '输出音频格式，默认 mp3；可选 m4a' })
       ],
       build: function (v) {
         return {
           path: '/v1/generate',
-          body: { model: v.model, video_url: (v.videos || [])[0] || '', format: v.output_format || 'm4a' }
+          body: { model: v.model, video_url: (v.videos || [])[0] || '', format: v.output_format || 'mp3' }
         };
       }
     },
