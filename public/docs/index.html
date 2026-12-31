@@ -9212,9 +9212,8 @@ Content-Type: application/json</code></pre>
         <thead><tr><th>字段</th><th>值</th></tr></thead>
         <tbody>
           <tr><td><strong>model</strong></td><td><code>crunai-video-1.5</code></td></tr>
-          <tr><td><strong>模型</strong></td><td><code>rd-2.5</code>（固定 <code>480p</code>）</td></tr>
           <tr><td><strong>类型</strong></td><td>视频生成模型</td></tr>
-          <tr><td><strong>能力标签</strong></td><td>图生视频 · 多参考图（1~7张）· 3~15秒 · 高清720p</td></tr>
+          <tr><td><strong>能力标签</strong></td><td>图生视频 · 多参考图（1~7张）· 3~15秒 · 高清画质</td></tr>
         </tbody>
       </table>
 
@@ -9256,7 +9255,7 @@ Content-Type: application/json</code></pre>
   "task_id": 97,
   "task_id": "72d23f62-5b26-4268-a69d-43e5aab2a7c5",
   "status": "pending",
-  "model": "rd-2.5",
+  "model": "crunai-video-1.5",
   "category": "video",
   "deduped": false,
   "poll_url": "/v1/crunai/generate/97"
@@ -9268,7 +9267,7 @@ Content-Type: application/json</code></pre>
   "task_id": 97,
   "task_id": "72d23f62-5b26-4268-a69d-43e5aab2a7c5",
   "status": "running",
-  "model": "rd-2.5",
+  "model": "crunai-video-1.5",
   "result_url": "",
   "error_msg": ""
 }</code></pre>
@@ -9277,7 +9276,7 @@ Content-Type: application/json</code></pre>
       <pre><code>{
   "task_id": 97,
   "task_id": "72d23f62-5b26-4268-a69d-43e5aab2a7c5",
-  "model": "rd-2.5",
+  "model": "crunai-video-1.5",
   "status": "succeeded",
   "cost": 0.3,
   "finalCost": 0.3,
@@ -9522,7 +9521,6 @@ Authorization: Bearer {你的API密钥}</code></pre>
   "task_id": "YI_ucndNxu",
   "status": "running",
   "model": "video-h3-human",
-  "upstream_model": "minimax-h3",
   "category": "video",
   "total_shots": 3,
   "total_duration": 33,
@@ -9779,8 +9777,8 @@ while True:
       <p>每个分镜时长按「分配字数 ÷ 目标语速 + 气口（每个 <code>——</code> 约 0.8s）」计算理想秒数，再从候选整数 [4..15] 中选取实际语速与目标偏差最小的值：</p>
       <ul>
         <li><strong>video-SD-human</strong>（超级版）：单段 4～15 秒</li>
-        <li><strong>video-rd-human</strong>（rd-2.5 固定 480p）：单段 4～30 秒</li>
-        <li><strong>video-muse2-human</strong>（muse2 · 720p 固定）：单段 4～30 秒</li>
+        <li><strong>video-rd-human</strong>（高阶版）：单段 4～30 秒</li>
+        <li><strong>video-muse2-human</strong>（超燃版）：单段 4～30 秒</li>
         <li><strong>video-h3-human</strong>（特价版）：单段 4～15 秒</li>
         <li><strong>段数无上限</strong>（总时长不限）——文案越长分段越多，永不截断</li>
       </ul>
@@ -9814,7 +9812,7 @@ while True:
   'video-muse2-human-api': {
     title: '全驱数字人 · 超燃版(多图)',
     content: `
-      <h1>video-muse2-human 全驱数字人（muse2） · 超燃版(多图)</h1>
+      <h1>video-muse2-human 全驱数字人 · 超燃版(多图)</h1>
 
       <blockquote>
         <p>🆕 <strong>提示词工程升级</strong>：支持智能分镜：系统会根据文案与参考图自动规划镜头，接口保持不变。</p>
@@ -9829,7 +9827,7 @@ while True:
           <tr><td><strong>model</strong></td><td><code>video-muse2-human</code></td></tr>
           <tr><td><strong>处理流程</strong></td><td>提交任务 → 智能生成 → 输出成片</td></tr>
           <tr><td><strong>输出格式</strong></td><td>标准视频输出（画面 + 台词 + 配乐）</td></tr>
-          <tr><td><strong>分镜时长</strong></td><td>单段 4~30 秒（按 muse2 最高时长顶格生成），全片语速统一</td></tr>
+          <tr><td><strong>分镜时长</strong></td><td>单段 4~30 秒（按模型最高限制时长顶格生成），全片语速统一</td></tr>
           <tr><td><strong>参考图数量</strong></td><td><strong>1～9 张</strong>（所有分镜共用同一组原始参考图；人物/场景/道具以参考图为准全片锁定；<strong>无场景图时自动生成场景描述</strong>；提示词以 <code>&lt;Picture N&gt;</code> 文件指针按 referenceImages 数组顺序绑定参考图）</td></tr>
           <tr><td><strong>资产一致性</strong></td><td>人物面部/发型/服装（逐部件颜色锁定）、场景背景（不偏移不重绘）、道具特征——由参考图分析写入绑定块并每段重复</td></tr>
           <tr><td><strong>运镜 / 转场</strong></td><td>8 种运镜按段轮换（相邻段不重复）；承接式软转场（无硬切）</td></tr>
@@ -10238,7 +10236,7 @@ Authorization: Bearer {你的API密钥}</code></pre>
         <li><strong>分镜 1+</strong>：各分镜使用相同的原始参考图</li>
       </ul>
       <blockquote>
-        <p>ℹ️ <strong>2026-10-22 更新</strong>：MiniMax-H3 按 <code>content[]</code> 中图片出现的先后顺序独立编号为 <code>&lt;Picture 1&gt;</code>、<code>&lt;Picture 2&gt;</code>……，各分镜使用相同的原始参考图，参考图总数最多 9 张，超出自动截断。</p>
+        <p>ℹ️ <strong>2026-10-22 更新</strong>：系统按 <code>content[]</code> 中图片出现的先后顺序独立编号为 <code>&lt;Picture 1&gt;</code>、<code>&lt;Picture 2&gt;</code>……，各分镜使用相同的原始参考图，参考图总数最多 9 张，超出自动截断。</p>
       </blockquote>
 
       <h2>错误码</h2>
@@ -13177,10 +13175,10 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
         <tbody>
           <tr><td><strong>model</strong></td><td><code>video-rd-human</code></td></tr>
           <tr><td><strong>展示名</strong></td><td>全驱数字人高阶版</td></tr>
-          <tr><td><strong>模型</strong></td><td><code>rd-2.5</code>（固定 <code>480p</code>）</td></tr>
           <tr><td><strong>输出格式</strong></td><td>标准视频输出（画面 + 台词 + 配乐）</td></tr>
           <tr><td><strong>处理流程</strong></td><td>提交任务 → 智能生成 → 输出成片</td></tr>
-          <tr><td><strong>分镜时长</strong></td><td>单段 4~30 秒（按 rd-2.5 最高时长顶格生成），全片语速统一</td></tr>
+          <tr><td><strong>输出分辨率</strong></td><td>固定 <code>480p</code></td></tr>
+          <tr><td><strong>分镜时长</strong></td><td>单段 4~30 秒（按模型最高限制时长顶格生成），全片语速统一</td></tr>
           <tr><td><strong>能力标签</strong></td><td>智能分镜 · 多参考图（1～7 张）· 台词提取 · 资产锁定（人物/场景/道具以参考图为准）· 运镜轮换 · 软转场</td></tr>
           <tr><td><strong>支持语言</strong></td><td>13 种自动检测</td></tr>
           <tr><td><strong>流程</strong></td><td>两步流程（preview → generate）</td></tr>
