@@ -673,7 +673,7 @@ const DOCS = {
           <div class="card-desc">高性价比一体方案，爆款带货视频生成</div>
           <div class="card-arrow">→</div>
         </div>
-        <div class="card" onclick="navigateTo('video-DMC-human-api')">
+        <div class="card" onclick="navigateTo('video-muse2-human-api')">
           <div class="card-icon">🚀</div>
           <div class="card-title">全驱数字人 · 超燃版(多图)</div>
           <div class="card-desc">更长时间、更高质量、复杂镜头一键生成</div>
@@ -685,7 +685,7 @@ const DOCS = {
           <div class="card-desc">Seedance SD2.0 智能分镜 · 4~15秒动态时长</div>
           <div class="card-arrow">→</div>
         </div>
-        <div class="card" onclick="navigateTo('video-crunai-human-api')">
+        <div class="card" onclick="navigateTo('video-rd-human-api')">
           <div class="card-icon">👑</div>
           <div class="card-title">全驱数字人 · 高阶版(多图)</div>
           <div class="card-desc">专业级数字人导演系统，自带脚本与分镜</div>
@@ -695,18 +695,6 @@ const DOCS = {
           <div class="card-icon">🌀</div>
           <div class="card-title">crunai-video-1.5</div>
           <div class="card-desc">新一代视频引擎，更稳定更长更清晰</div>
-          <div class="card-arrow">→</div>
-        </div>
-        <div class="card" onclick="navigateTo('omni-flash')">
-          <div class="card-icon">⚡</div>
-          <div class="card-title">Omni Flash</div>
-          <div class="card-desc">多模态 AI 视频大模型，4/6/8/10 秒可选，支持文+图生视频</div>
-          <div class="card-arrow">→</div>
-        </div>
-        <div class="card" onclick="navigateTo('omni-flash-10s')">
-          <div class="card-icon">⚡</div>
-          <div class="card-title">Omni Flash 10秒</div>
-          <div class="card-desc">固定 10 秒 720P 视频，1-7 张参考图，文+图生视频</div>
           <div class="card-arrow">→</div>
         </div>
         <div class="card" onclick="navigateTo('minimax-h3-dmc')">
@@ -9211,7 +9199,7 @@ Content-Type: application/json</code></pre>
           <div class="card-desc">图生视频 · 多参考图 · 3~15秒 · 高清720p</div>
           <div class="card-arrow">→</div>
         </div>
-        <div class="card" onclick="navigateTo('video-crunai-human-api')">
+        <div class="card" onclick="navigateTo('video-rd-human-api')">
           <div class="card-icon">👑</div>
           <div class="card-title">全驱数字人 · 高阶版(多图)</div>
           <div class="card-desc">数字人 · 智能分镜 · 首帧参考图</div>
@@ -9224,7 +9212,7 @@ Content-Type: application/json</code></pre>
         <thead><tr><th>字段</th><th>值</th></tr></thead>
         <tbody>
           <tr><td><strong>model</strong></td><td><code>crunai-video-1.5</code></td></tr>
-          <tr><td><strong>模型</strong></td><td><code>grok-imagine-video-1.5-preview</code></td></tr>
+          <tr><td><strong>模型</strong></td><td><code>rd-2.5</code>（固定 <code>480p</code>）</td></tr>
           <tr><td><strong>类型</strong></td><td>视频生成模型</td></tr>
           <tr><td><strong>能力标签</strong></td><td>图生视频 · 多参考图（1~7张）· 3~15秒 · 高清720p</td></tr>
         </tbody>
@@ -9268,7 +9256,7 @@ Content-Type: application/json</code></pre>
   "task_id": 97,
   "task_id": "72d23f62-5b26-4268-a69d-43e5aab2a7c5",
   "status": "pending",
-  "model": "grok-imagine-video-1.5-preview",
+  "model": "rd-2.5",
   "category": "video",
   "deduped": false,
   "poll_url": "/v1/crunai/generate/97"
@@ -9280,7 +9268,7 @@ Content-Type: application/json</code></pre>
   "task_id": 97,
   "task_id": "72d23f62-5b26-4268-a69d-43e5aab2a7c5",
   "status": "running",
-  "model": "grok-imagine-video-1.5-preview",
+  "model": "rd-2.5",
   "result_url": "",
   "error_msg": ""
 }</code></pre>
@@ -9289,7 +9277,7 @@ Content-Type: application/json</code></pre>
       <pre><code>{
   "task_id": 97,
   "task_id": "72d23f62-5b26-4268-a69d-43e5aab2a7c5",
-  "model": "grok-imagine-video-1.5-preview",
+  "model": "rd-2.5",
   "status": "succeeded",
   "cost": 0.3,
   "finalCost": 0.3,
@@ -9351,306 +9339,6 @@ curl "https://{{BASE_HOST}}/v1/crunai/generate/97" \
           <tr><td>429</td><td>rate_limited</td><td>请求过于频繁</td></tr>
           <tr><td>500</td><td>server_error</td><td>服务器错误</td></tr>
           <tr><td>502</td><td>upstream_error</td><td>服务暂时不可用</td></tr>
-        </tbody>
-      </table>
-    `
-  },
-
-  'omni-flash': {
-    title: 'omni-flash',
-    content: `
-      <h1>Omni Flash（omni-flash）</h1>
-
-      <blockquote><p><strong>接口路径：</strong><code>POST /v1/xingba/generate</code></p></blockquote>
-      <blockquote><p><strong>轮询路径：</strong><code>GET /v1/xingba/generate/:taskId</code></p></blockquote>
-
-      <h2>一、模型信息</h2>
-      <table>
-        <thead><tr><th>字段</th><th>值</th></tr></thead>
-        <tbody>
-          <tr><td><strong>model</strong></td><td><code>omni-flash</code></td></tr>
-          <tr><td><strong>展示名</strong></td><td>Omni Flash</td></tr>
-          <tr><td><strong>类型</strong></td><td>视频生成模型</td></tr>
-          <tr><td><strong>能力</strong></td><td>文生视频 · 参考生视频 · 多图参考 · 有音视频 · 4/6/8/10秒</td></tr>
-          <tr><td><strong>说明</strong></td><td>Omni Flash 是多模态 AI 视频大模型，支持文生视频与多图参考生视频，能精准理解真实世界物理规律，生成带音效的高清短视频。不上传图片则走文生视频，上传 1–3 张参考图可指定人物/物体/场景风格，支持 16:9 / 9:16 两种画面比例与 4/6/8/10 秒多档时长。</td></tr>
-        </tbody>
-      </table>
-
-      <h2>二、请求参数</h2>
-      <table>
-        <thead><tr><th>参数名</th><th>类型</th><th>必填</th><th>默认值</th><th>说明</th></tr></thead>
-        <tbody>
-          <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td>固定值 <code>omni-flash</code></td></tr>
-          <tr><td><code>prompt</code></td><td>string</td><td>是</td><td>-</td><td>视频描述文字</td></tr>
-          <tr><td><code>params.aspect_ratio</code></td><td>string</td><td>是</td><td>-</td><td>画面比例（必填）：<code>16:9</code> / <code>9:16</code></td></tr>
-          <tr><td><code>params.duration</code></td><td>string</td><td>是</td><td>-</td><td>视频时长（必填）：<code>4</code> / <code>6</code> / <code>8</code> / <code>10</code> 秒</td></tr>
-          <tr><td><code>params.images</code></td><td>array</td><td>否</td><td>-</td><td>参考图片 URL 列表（最多 3 张），不传则文生视频</td></tr>
-          <tr><td><code>params.enhance_prompt</code></td><td>bool</td><td>否</td><td><code>false</code></td><td>开启后自动将中文改写成英文提示词，提升生成质量</td></tr>
-          <tr><td><code>params.enable_upsample</code></td><td>bool</td><td>否</td><td><code>false</code></td><td>视频超分开关。关闭（默认）时输出该模型的基础分辨率 720P；开启后由模型做超分输出更高清晰度的视频</td></tr>
-        </tbody>
-      </table>
-
-      <h2>三、请求示例</h2>
-
-      <h3>文生视频（不传图片）</h3>
-      <pre><code>curl -X POST "https://{{BASE_HOST}}/v1/xingba/generate" \\
-  -H "Authorization: Bearer YOUR_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "model": "omni-flash",
-    "prompt": "阳光洒在波光粼粼的湖面，一只白鹭缓缓掠过水面",
-    "params": {
-      "aspect_ratio": "16:9",
-      "duration": "6"
-    }
-  }'</code></pre>
-
-      <h3>图片参考（1-3张）</h3>
-      <pre><code>curl -X POST "https://{{BASE_HOST}}/v1/xingba/generate" \\
-  -H "Authorization: Bearer YOUR_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "model": "omni-flash",
-    "prompt": "美女说话，表情自然，声音清晰",
-    "params": {
-      "aspect_ratio": "16:9",
-      "duration": "6",
-      "enable_upsample": false,
-      "enhance_prompt": false,
-      "images": [
-        "https://example.com/reference.png"
-      ]
-    }
-  }'</code></pre>
-
-      <h2>四、响应示例</h2>
-
-      <h3>提交成功</h3>
-      <pre><code>{
-  "task_id": "XYZ9876543",
-  "status": "pending",
-  "model": "omni-flash",
-  "category": "video",
-  "poll_url": "/v1/xingba/generate/XYZ9876543",
-  "created": 1728000000
-}</code></pre>
-
-      <h3>轮询进行中</h3>
-      <pre><code>{
-  "task_id": "XYZ9876543",
-  "task_id": "789012",
-  "model": "omni-flash",
-  "category": "video",
-  "status": "running",
-  "result_url": "",
-  "result_type": "",
-  "duration": 0,
-  "error_msg": "",
-  "error_code": "",
-  "error_detail": "",
-  "created_at": 1728000000000,
-  "finished_at": null
-}</code></pre>
-
-      <h3>成功</h3>
-      <pre><code>{
-  "task_id": "XYZ9876543",
-  "task_id": "789012",
-  "model": "omni-flash",
-  "category": "video",
-  "status": "succeeded",
-  "cost": 0.05,
-  "finalCost": 0.05,
-  "result_url": "https://cdn.example.com/output.mp4",
-  "result_type": "video",
-  "duration": 6,
-  "error_msg": "",
-  "error_code": "",
-  "error_detail": "",
-  "created_at": 1728000000000,
-  "finished_at": 1728000060000
-}</code></pre>
-      <table>
-        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-        <tbody>
-          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
-          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
-        </tbody>
-      </table>
-
-      <h3>失败</h3>
-      <pre><code>{
-  "task_id": "XYZ9876543",
-  "status": "failed",
-  "error_msg": "抱歉！内容审核未通过，请调整描述后重试。",
-  "error_code": "CONTENT_REJECTED",
-  "error_detail": "内容生成失败"
-}</code></pre>
-
-      <h2>五、模型对比</h2>
-      <table>
-        <thead><tr><th>特性</th><th>omni-flash</th><th>omni_flash-10s</th></tr></thead>
-        <tbody>
-          <tr><td>文生视频</td><td>✅ 支持</td><td>✅ 支持</td></tr>
-          <tr><td>图片参考</td><td>✅ 支持（1-3张）</td><td>✅ 支持（1-7张）</td></tr>
-          <tr><td>时长选项</td><td>4/6/8/10秒</td><td>固定10秒</td></tr>
-          <tr><td>画面比例</td><td>16:9 / 9:16</td><td>16:9 / 9:16</td></tr>
-          <tr><td>enhance_prompt</td><td>✅ 支持</td><td>❌ 不支持</td></tr>
-          <tr><td>enable_upsample</td><td>✅ 支持</td><td>❌ 不支持</td></tr>
-        </tbody>
-      </table>
-    `
-  },
-
-  'omni-flash-10s': {
-    title: 'Omni Flash 10秒',
-    content: `
-      <h1>Omni Flash 10秒（omni_flash-10s）</h1>
-
-      <blockquote><p><strong>接口路径：</strong><code>POST /v1/xingba/generate</code></p></blockquote>
-      <blockquote><p><strong>轮询路径：</strong><code>GET /v1/xingba/generate/:taskId</code></p></blockquote>
-
-      <h2>一、模型信息</h2>
-      <table>
-        <thead><tr><th>字段</th><th>值</th></tr></thead>
-        <tbody>
-          <tr><td><strong>model</strong></td><td><code>omni_flash-10s</code></td></tr>
-          <tr><td><strong>展示名</strong></td><td>Omni Flash 10秒</td></tr>
-          <tr><td><strong>类型</strong></td><td>视频生成模型</td></tr>
-          <tr><td><strong>能力</strong></td><td>文生视频 · 参考生视频 · 多图参考 · 有音视频 · 10秒 · 720P</td></tr>
-          <tr><td><strong>说明</strong></td><td>Omni Flash 由多模态大模型驱动，一句话即可生成 10 秒 720P 视频，还能上传最多 7 张参考图锁定人物、物体与场景。成片自带音效、画面流畅、理解精准，轻松快速产出短视频、广告与创意内容。</td></tr>
-          <tr><td><strong>分辨率</strong></td><td>固定 720P（不支持调整）</td></tr>
-          <tr><td><strong>时长</strong></td><td>固定 10 秒（不支持调整）</td></tr>
-        </tbody>
-      </table>
-
-      <h2>二、请求参数</h2>
-      <table>
-        <thead><tr><th>参数名</th><th>类型</th><th>必填</th><th>默认值</th><th>说明</th></tr></thead>
-        <tbody>
-          <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td>固定值 <code>omni_flash-10s</code></td></tr>
-          <tr><td><code>prompt</code></td><td>string</td><td>是</td><td>-</td><td>视频描述文字</td></tr>
-          <tr><td><code>params.aspect_ratio</code></td><td>string</td><td>是</td><td>-</td><td>画面比例（必填）：<code>16:9</code> / <code>9:16</code></td></tr>
-          <tr><td><code>params.images</code></td><td>array</td><td>否</td><td>-</td><td>参考图片 URL 列表（最多 7 张），不传则文生视频。<br>⚠️ 多图数量超限时任务可能失败，建议把参考图控制在 1 张以稳定使用。</td></tr>
-        </tbody>
-      </table>
-
-      <blockquote>
-        <p>💡 <strong>注意</strong>：本模型 <strong>不需要</strong> 传 <code>duration</code> 参数（固定 10 秒）；也不支持 <code>enhance_prompt</code> 和 <code>enable_upsample</code> 参数。</p>
-      </blockquote>
-
-      <h2>三、请求示例</h2>
-
-      <h3>文生视频（不传图片）</h3>
-      <pre><code>curl -X POST "https://{{BASE_HOST}}/v1/xingba/generate" \\
-  -H "Authorization: Bearer YOUR_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "model": "omni_flash-10s",
-    "prompt": "阳光洒在波光粼粼的湖面，一只白鹭缓缓掠过水面",
-    "params": {
-      "aspect_ratio": "16:9"
-    }
-  }'</code></pre>
-
-      <h3>图片参考（最多7张）</h3>
-      <pre><code>curl -X POST "https://{{BASE_HOST}}/v1/xingba/generate" \\
-  -H "Authorization: Bearer YOUR_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "model": "omni_flash-10s",
-    "prompt": "美女说话，表情自然，声音清晰",
-    "params": {
-      "aspect_ratio": "9:16",
-      "images": [
-        "https://example.com/reference.png"
-      ]
-    }
-  }'</code></pre>
-
-      <h2>四、响应示例</h2>
-
-      <h3>提交成功</h3>
-      <pre><code>{
-  "task_id": "ABC1234567",
-  "status": "pending",
-  "model": "omni_flash-10s",
-  "category": "video",
-  "poll_url": "/v1/xingba/generate/ABC1234567",
-  "created": 1728000000
-}</code></pre>
-
-      <h3>轮询进行中</h3>
-      <pre><code>{
-  "task_id": "ABC1234567",
-  "task_id": "789012",
-  "model": "omni_flash-10s",
-  "category": "video",
-  "status": "running",
-  "result_url": "",
-  "result_type": "",
-  "duration": 0,
-  "error_msg": "",
-  "error_code": "",
-  "error_detail": "",
-  "created_at": 1728000000000,
-  "finished_at": null
-}</code></pre>
-
-      <h3>成功</h3>
-      <pre><code>{
-  "task_id": "ABC1234567",
-  "task_id": "789012",
-  "model": "omni_flash-10s",
-  "category": "video",
-  "status": "succeeded",
-  "cost": 0.09,
-  "finalCost": 0.09,
-  "result_url": "https://cdn.example.com/output.mp4",
-  "result_type": "video",
-  "duration": 10,
-  "error_msg": "",
-  "error_code": "",
-  "error_detail": "",
-  "created_at": 1728000000000,
-  "finished_at": 1728000060000
-}</code></pre>
-      <table>
-        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-        <tbody>
-          <tr><td><code>cost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>finalCost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
-          <tr><td><code>finalCost</code></td><td>number</td><td>本次任务最终扣费金额（元），与 <code>cost</code> 数值一致；<code>status=succeeded</code> 时返回</td></tr>
-        </tbody>
-      </table>
-
-      <h3>失败</h3>
-      <pre><code>{
-  "task_id": "ABC1234567",
-  "task_id": "789012",
-  "model": "omni_flash-10s",
-  "category": "video",
-  "status": "failed",
-  "result_url": "",
-  "result_type": "",
-  "duration": 0,
-  "error_msg": "抱歉！内容审核未通过，请调整描述后重试。",
-  "error_code": "CONTENT_REJECTED",
-  "error_detail": "内容生成失败",
-  "created_at": 1728000000000,
-  "finished_at": 1728000060000
-}</code></pre>
-
-      <h2>五、与 omni-flash 的区别</h2>
-      <table>
-        <thead><tr><th>特性</th><th>omni-flash</th><th>omni_flash-10s</th></tr></thead>
-        <tbody>
-          <tr><td>文生视频</td><td>✅ 支持</td><td>✅ 支持</td></tr>
-          <tr><td>图片参考</td><td>✅ 支持（1-3张）</td><td>✅ 支持（最多7张）</td></tr>
-          <tr><td>时长</td><td>4/6/8/10 秒（可选）</td><td>固定 10 秒</td></tr>
-          <tr><td>画面比例</td><td>16:9 / 9:16</td><td>16:9 / 9:16</td></tr>
-          <tr><td>enhance_prompt</td><td>✅ 支持</td><td>❌ 不支持</td></tr>
-          <tr><td>enable_upsample</td><td>✅ 支持</td><td>❌ 不支持</td></tr>
-          <tr><td>分辨率</td><td>720P / 超分</td><td>固定 720P</td></tr>
         </tbody>
       </table>
     `
@@ -10091,8 +9779,8 @@ while True:
       <p>每个分镜时长按「分配字数 ÷ 目标语速 + 气口（每个 <code>——</code> 约 0.8s）」计算理想秒数，再从候选整数 [4..15] 中选取实际语速与目标偏差最小的值：</p>
       <ul>
         <li><strong>video-SD-human</strong>（超级版）：单段 4～15 秒</li>
-        <li><strong>video-crunai-human</strong>（高阶版）：单段 4～15 秒</li>
-        <li><strong>video-DMC-human</strong>（超燃版）：单段 4～15 秒</li>
+        <li><strong>video-rd-human</strong>（rd-2.5 固定 480p）：单段 4～30 秒</li>
+        <li><strong>video-muse2-human</strong>（muse2 · 720p 固定）：单段 4～30 秒</li>
         <li><strong>video-h3-human</strong>（特价版）：单段 4～15 秒</li>
         <li><strong>段数无上限</strong>（总时长不限）——文案越长分段越多，永不截断</li>
       </ul>
@@ -10123,10 +9811,10 @@ while True:
     `
   },
 
-  'video-DMC-human-api': {
+  'video-muse2-human-api': {
     title: '全驱数字人 · 超燃版(多图)',
     content: `
-      <h1>video-DMC-human 全驱数字人 · 超燃版(多图)</h1>
+      <h1>video-muse2-human 全驱数字人（muse2） · 超燃版(多图)</h1>
 
       <blockquote>
         <p>🆕 <strong>提示词工程升级</strong>：支持智能分镜：系统会根据文案与参考图自动规划镜头，接口保持不变。</p>
@@ -10138,14 +9826,14 @@ while True:
       <table>
         <thead><tr><th>项目</th><th>说明</th></tr></thead>
         <tbody>
-          <tr><td><strong>model</strong></td><td><code>video-DMC-human</code></td></tr>
+          <tr><td><strong>model</strong></td><td><code>video-muse2-human</code></td></tr>
           <tr><td><strong>处理流程</strong></td><td>提交任务 → 智能生成 → 输出成片</td></tr>
           <tr><td><strong>输出格式</strong></td><td>标准视频输出（画面 + 台词 + 配乐）</td></tr>
-          <tr><td><strong>分镜时长</strong></td><td>单段 4~15 秒，全片语速统一</td></tr>
+          <tr><td><strong>分镜时长</strong></td><td>单段 4~30 秒（按 muse2 最高时长顶格生成），全片语速统一</td></tr>
           <tr><td><strong>参考图数量</strong></td><td><strong>1～9 张</strong>（所有分镜共用同一组原始参考图；人物/场景/道具以参考图为准全片锁定；<strong>无场景图时自动生成场景描述</strong>；提示词以 <code>&lt;Picture N&gt;</code> 文件指针按 referenceImages 数组顺序绑定参考图）</td></tr>
           <tr><td><strong>资产一致性</strong></td><td>人物面部/发型/服装（逐部件颜色锁定）、场景背景（不偏移不重绘）、道具特征——由参考图分析写入绑定块并每段重复</td></tr>
           <tr><td><strong>运镜 / 转场</strong></td><td>8 种运镜按段轮换（相邻段不重复）；承接式软转场（无硬切）</td></tr>
-          <tr><td><strong>输出分辨率</strong></td><td>固定 <code>768P</code>（MP4 / H.264 / 24FPS）</td></tr>
+          <tr><td><strong>输出分辨率</strong></td><td>固定 <code>720p</code>（MP4 / H.264 / 24FPS）</td></tr>
           <tr><td><strong>画幅比例</strong></td><td><code>21:9</code>、<code>16:9</code>、<code>4:3</code>、<code>1:1</code>、<code>3:4</code>、<code>9:16</code></td></tr>
           <tr><td><strong>支持语言</strong></td><td>13 种自动检测</td></tr>
 <tr><td><strong>参考音频</strong></td><td>最多 1 个（<code>referenceAudio</code> 作为音色参考，直接用于视频生成）</td></tr>
@@ -10180,7 +9868,7 @@ GET  https://{{BASE_HOST}}/v1/generate/{task_id}         （轮询任务状态�
 
       <p>本模型采用 <strong>两步流程</strong>，请按顺序调用两个接口：</p>
       <ol>
-        <li><strong>第一步 · 分镜预览</strong>：调用 <code>POST /v1/preview</code>（<code>model</code> 固定 <code>video-DMC-human</code>），服务端执行「素材分析 → 文案分析 → 台词提取 → 智能分镜 → 提示词组装」，响应返回 <code>shots</code>——<strong>每个 <code>shots[].prompt</code> 已是可直接提交的分镜提示词</strong>。处理耗时约 5~60 秒。</li>
+        <li><strong>第一步 · 分镜预览</strong>：调用 <code>POST /v1/preview</code>（<code>model</code> 固定 <code>video-muse2-human</code>），服务端执行「素材分析 → 文案分析 → 台词提取 → 智能分镜 → 提示词组装」，响应返回 <code>shots</code>——<strong>每个 <code>shots[].prompt</code> 已是可直接提交的分镜提示词</strong>。处理耗时约 5~60 秒。</li>
         <li><strong>第二步 · 提交生成</strong>：调用 <code>POST /v1/generate</code>，<strong>把 preview 得到的 <code>shots</code> 数组一并提交</strong>。</li>
       </ol>
       <p>⚠ <strong>两步不可合并</strong>——<code>generate</code> 缺少 <code>shots</code> 会返回 <code>400 param_error</code>。</p>
@@ -10195,7 +9883,7 @@ Authorization: Bearer {你的API密钥}</code></pre>
       <table>
         <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
         <tbody>
-          <tr><td><code>model</code></td><td>string</td><td>是</td><td>固定值 <code>video-DMC-human</code>（<strong>严格限定</strong>，传其它值返回 <code>400 param_error</code>）</td></tr>
+          <tr><td><code>model</code></td><td>string</td><td>是</td><td>固定值 <code>video-muse2-human</code>（<strong>严格限定</strong>，传其它值返回 <code>400 param_error</code>）</td></tr>
           <tr><td><code>prompt</code></td><td>string</td><td>是</td><td><strong>只填台词/口播原文</strong>（支持任意长度，无限分段）。不要写人物、动作、场景、镜头等描述，也不要加引号包裹——外形与画面由参考图和系统自动规划；动作要求请用 <code>action</code>，人设风格请用 <code>style</code></td></tr>
           <tr><td><code>referenceImages</code></td><td>string[]</td><td>是</td><td>参考图 URL 数组，<strong>1～9 张</strong>（1 张=单图参考，多张=多素材参考；各分镜独立处理）</td></tr>
           <tr><td><code>aspectRatio</code></td><td>string</td><td>是</td><td>视频比例：<code>9:16</code>、<code>16:9</code> 或 <code>1:1</code></td></tr>
@@ -10211,7 +9899,7 @@ Authorization: Bearer {你的API密钥}</code></pre>
 
       <h4>请求示例</h4>
       <pre><code>{
-  "model": "video-DMC-human",
+  "model": "video-muse2-human",
   "prompt": "欢迎来到我们的直播间！今天给大家带来一款超值的商品，首先让我们看看这个产品的特点...",
   "referenceImages": [
     "https://example.com/avatar1.png"
@@ -10247,7 +9935,7 @@ Authorization: Bearer {你的API密钥}</code></pre>
       <h4>响应示例</h4>
       <pre><code>{
   "preview_id": "sub2video_preview_1793103020630",
-  "model": "video-DMC-human",
+  "model": "video-muse2-human",
   "prompt": "记住这款中成补品，一养二补三调，睡眠浅要补足气血...",
   "referenceImages": ["https://example.com/person.png"],
   "aspectRatio": "9:16",
@@ -10280,7 +9968,7 @@ Authorization: Bearer {你的API密钥}</code></pre>
       <p>📌 拿到 <code>shots</code> 后，建议先预览/编辑，然后再进入第二步。所有段的 <code>image_source</code> 均为 <code>original</code>（每段使用相同原始参考图，<strong>各分镜独立处理</strong>）。</p>
 
       <h3>第二步 · 提交生成（POST /v1/generate）</h3>
-      <p>用户确认分镜后，调用 <code>POST /v1/generate</code>（<code>model</code> 传 <code>video-DMC-human</code>）真正生成视频。</p>
+      <p>用户确认分镜后，调用 <code>POST /v1/generate</code>（<code>model</code> 传 <code>video-muse2-human</code>）真正生成视频。</p>
       <p>📌 相关参数已与第一步关联，第二步只需传 <code>preview_id</code>（第二步传参会覆盖第一步参数）。</p>
 
       <p>📌 用户编辑时可同时给 <strong>多个分镜</strong>上传图片 + 改写 <code>prompt</code>，实现"多人物换镜 / 增镜 / 加商品图"等场景。分镜 0 必须至少有 1 张图（来自顶层 <code>referenceImages</code> 或 <code>shots[0].images</code>）。</p>
@@ -10293,7 +9981,7 @@ Authorization: Bearer {你的API密钥}</code></pre>
       <table>
         <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
         <tbody>
-          <tr><td><code>model</code></td><td>string</td><td>是</td><td>固定值 <code>video-DMC-human</code></td></tr>
+          <tr><td><code>model</code></td><td>string</td><td>是</td><td>固定值 <code>video-muse2-human</code></td></tr>
           <tr><td><code>preview_id</code></td><td>string</td><td>是</td><td>第一步 preview 接口返回的 <code>preview_id</code>（用于获取第一步参数）</td></tr>
           <tr><td><code>referenceImages</code></td><td>string[]</td><td>是</td><td>顶层参考图 URL 数组，<strong>1～9 张</strong>（多图参考模式：各分镜使用相同的原始参考图）</td></tr>
           <tr><td><code>aspectRatio</code></td><td>string</td><td>是</td><td>视频比例（必须与第一步一致）</td></tr>
@@ -10307,7 +9995,7 @@ Authorization: Bearer {你的API密钥}</code></pre>
 
       <h4>请求示例（基础：单张参考图）</h4>
       <pre><code>{
-  "model": "video-DMC-human",
+  "model": "video-muse2-human",
   "preview_id": "sub2video_preview_1723804800000",
   "referenceImages": [
     "https://example.com/avatar1.png"
@@ -10348,7 +10036,7 @@ Authorization: Bearer {你的API密钥}</code></pre>
       <h4>请求示例（进阶：分镜 1 用户上传图片 + 新增分镜 2 切换场景）</h4>
       <p>用户在第二步编辑时给分镜 1 上传了商品图，并新增分镜 2 切换到户外场景：</p>
       <pre><code>{
-  "model": "video-DMC-human",
+  "model": "video-muse2-human",
   "preview_id": "sub2video_preview_1723804800000",
   "referenceImages": [
     "https://example.com/avatar1.png"
@@ -10428,7 +10116,7 @@ Authorization: Bearer {你的API密钥}</code></pre>
       <pre><code>{
   "task_id": "1234567891",
   "status": "running",
-  "model": "video-DMC-human",
+  "model": "video-muse2-human",
   "category": "video",
   "total_shots": 2,
   "total_duration": 30,
@@ -10495,7 +10183,7 @@ Authorization: Bearer {你的API密钥}</code></pre>
   "status": "succeeded",
   "cost": 1,
   "finalCost": 1,
-  "model": "video-DMC-human",
+  "model": "video-muse2-human",
   "total_shots": 2,
   "total_duration": 30,
   "succeeded_shots": 2,
@@ -10578,7 +10266,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/preview" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer 你的API密钥" \
   -d '{
-    "model": "video-DMC-human",
+    "model": "video-muse2-human",
     "prompt": "欢迎来到我们的直播间！今天给大家带来一款超值的商品，首先让我们看看这个产品的特点",
     "referenceImages": [
       "https://example.com/avatar1.png"
@@ -10597,7 +10285,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/generate" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer 你的API密钥" \
   -d '{
-    "model": "video-DMC-human",
+    "model": "video-muse2-human",
     "preview_id": "sub2video_preview_1723804800000",
     "referenceImages": [
       "https://example.com/avatar1.png"
@@ -10653,7 +10341,7 @@ headers = {
 # ========== 第一步：文案智能拆解（/preview） ==========
 # action、referenceAudio 在第一步传递，关联在 preview_id 中供第二步使用
 preview_payload = {
-    "model": "video-DMC-human",
+    "model": "video-muse2-human",
     "prompt": "欢迎来到我们的直播间！今天给大家带来一款超值的商品，首先让我们看看这个产品的特点",
     "referenceImages": [
         "https://example.com/avatar1.png"
@@ -10680,7 +10368,7 @@ if len(shots) >= 1:
 # ========== 第二步：提交生成（/generate） ==========
 # action、referenceAudio 已通过 preview_id 在第一步关联——第二步可再传 referenceAudio 兜底
 generate_payload = {
-    "model": "video-DMC-human",
+    "model": "video-muse2-human",
     "preview_id": preview_data["preview_id"],    # 从第一步响应获取
     "referenceImages": preview_payload["referenceImages"],
     "aspectRatio": preview_payload["aspectRatio"],
@@ -10725,7 +10413,7 @@ while True:
       <h2>注意事项</h2>
       <ol>
         <li>⚠ <strong>两步流程不可合并</strong>：第一步 <code>POST /v1/preview</code> 必须携带 <code>prompt</code> 顶层字段拿到 <code>shots</code>；第二步 <code>POST /v1/generate</code> <strong>不再接受顶层 <code>prompt</code></strong>，必须把 <code>shots</code> 数组一并提交；服务端对缺失 <code>shots</code> 的请求返回 <code>400 param_error</code>。</li>
-        <li>预览接口：<code>POST /v1/preview</code>（<code>model</code> 固定 <code>video-DMC-human</code>）。</li>
+        <li>预览接口：<code>POST /v1/preview</code>（<code>model</code> 固定 <code>video-muse2-human</code>）。</li>
 
         <li><strong>两步流程参数缓存</strong>：<code>action</code>、<code>referenceAudio</code> 在第一步传递后，通过 <code>preview_id</code> 自动关联在预览会话中（有效期 10 分钟），第二步可不再传；第二步传参会覆盖第一步参数，建议再传一次兜底。</li>
         <li><strong>参考图必填</strong>：至少需要 1 张参考图</li>
@@ -13474,10 +13162,10 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
     `
   },
 
-  'video-crunai-human-api': {
+  'video-rd-human-api': {
     title: '全驱数字人 · 高阶版(多图)',
     content: `
-      <h1>（三）、video-crunai-human（全驱数字人高阶版）</h1>
+      <h1>（三）、video-rd-human（全驱数字人高阶版）</h1>
 
       <blockquote>
         <p>🆕 <strong>提示词工程升级</strong>：支持智能分镜：系统会根据文案与参考图自动规划镜头，接口保持不变。</p>
@@ -13487,12 +13175,12 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
       <table>
         <thead><tr><th>字段</th><th>值</th></tr></thead>
         <tbody>
-          <tr><td><strong>model</strong></td><td><code>video-crunai-human</code></td></tr>
+          <tr><td><strong>model</strong></td><td><code>video-rd-human</code></td></tr>
           <tr><td><strong>展示名</strong></td><td>全驱数字人高阶版</td></tr>
-          <tr><td><strong>模型</strong></td><td><code>grok-imagine-video-1.5-preview</code></td></tr>
+          <tr><td><strong>模型</strong></td><td><code>rd-2.5</code>（固定 <code>480p</code>）</td></tr>
           <tr><td><strong>输出格式</strong></td><td>标准视频输出（画面 + 台词 + 配乐）</td></tr>
           <tr><td><strong>处理流程</strong></td><td>提交任务 → 智能生成 → 输出成片</td></tr>
-          <tr><td><strong>分镜时长</strong></td><td>单段 4~15 秒，全片语速统一</td></tr>
+          <tr><td><strong>分镜时长</strong></td><td>单段 4~30 秒（按 rd-2.5 最高时长顶格生成），全片语速统一</td></tr>
           <tr><td><strong>能力标签</strong></td><td>智能分镜 · 多参考图（1～7 张）· 台词提取 · 资产锁定（人物/场景/道具以参考图为准）· 运镜轮换 · 软转场</td></tr>
           <tr><td><strong>支持语言</strong></td><td>13 种自动检测</td></tr>
           <tr><td><strong>流程</strong></td><td>两步流程（preview → generate）</td></tr>
@@ -13512,23 +13200,23 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
       <table>
         <thead><tr><th>方法</th><th>路径</th><th>描述</th></tr></thead>
         <tbody>
-          <tr><td><span class="method post">POST</span></td><td>/v1/video-crunai-human/preview</td><td>第一步：分镜预览</td></tr>
-          <tr><td><span class="method post">POST</span></td><td>/v1/video-crunai-human/generate</td><td>第二步：提交生成</td></tr>
-          <tr><td><span class="method get">GET</span></td><td>/v1/video-crunai-human/generate/:taskId</td><td>轮询任务状态</td></tr>
+          <tr><td><span class="method post">POST</span></td><td>/v1/video-rd-human/preview</td><td>第一步：分镜预览</td></tr>
+          <tr><td><span class="method post">POST</span></td><td>/v1/video-rd-human/generate</td><td>第二步：提交生成</td></tr>
+          <tr><td><span class="method get">GET</span></td><td>/v1/video-rd-human/generate/:taskId</td><td>轮询任务状态</td></tr>
         </tbody>
       </table>
 
       <h2>三、两步流程说明</h2>
       <ol>
 
-        <li><strong>第二步 · 提交生成</strong>：调用 <code>POST /v1/video-crunai-human/generate</code>，携带第一步返回的 <code>shots</code> 数组。</li>
+        <li><strong>第二步 · 提交生成</strong>：调用 <code>POST /v1/video-rd-human/generate</code>，携带第一步返回的 <code>shots</code> 数组。</li>
       </ol>
       <p>⚠ <strong>两步不可合并</strong>：generate 缺少 shots 会返回 400 param_error。</p>
 
       <h2>四、第一步：预览接口</h2>
       <h3>请求体</h3>
       <pre><code>{
-  "model": "video-crunai-human",
+  "model": "video-rd-human",
   "prompt": "美女手持产品向顾客:\\"记住这款中成补品...\\"",
   "referenceImages": [
     "https://example.com/person.png",
@@ -13543,7 +13231,7 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
       <table>
         <thead><tr><th>参数名</th><th>类型</th><th>必填</th><th>描述</th></tr></thead>
         <tbody>
-          <tr><td><code>model</code></td><td>string</td><td>是</td><td>固定值 <code>video-crunai-human</code></td></tr>
+          <tr><td><code>model</code></td><td>string</td><td>是</td><td>固定值 <code>video-rd-human</code></td></tr>
           <tr><td><code>prompt</code></td><td>string</td><td>是</td><td>口播文案（支持任意长度长文本，无限分段）</td></tr>
           <tr><td><code>referenceImages</code></td><td>string[]</td><td><strong>是</strong></td><td>参考图 URL 数组，支持 <strong>1～7 张</strong>多图（所有分镜共用同一组原始参考图；<strong>无场景图时自动生成场景描述</strong>）</td></tr>
           <tr><td><code>aspectRatio</code></td><td>string</td><td>否</td><td>画面比例，默认 auto</td></tr>
@@ -13558,7 +13246,7 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
       <h3>预览响应</h3>
       <pre><code>{
   "preview_id": "crunai_adv_preview_1793106424145_vmtwqfuw",
-  "model": "video-crunai-human",
+  "model": "video-rd-human",
   "prompt": "美女手持产品向顾客:\\"记住这款中成补品...\\"",
   "referenceImages": ["..."],
   "aspectRatio": "9:16",
@@ -13620,7 +13308,7 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
       <h2>五、第二步：提交生成</h2>
       <h3>请求体</h3>
       <pre><code>{
-  "model": "video-crunai-human",
+  "model": "video-rd-human",
   "preview_id": "crunai_adv_preview_1753123456789_abc123",
   "shots": [
     {
@@ -13651,7 +13339,7 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
       <pre><code>{
   "task_id": 53,
   "status": "running",
-  "model": "video-crunai-human",
+  "model": "video-rd-human",
   "category": "video",
   "total_shots": 5,
   "total_duration": 39,
@@ -13659,7 +13347,7 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
   "failed_shots": [],
   "shots": [...],
   "created": 1753123456,
-  "poll_url": "/v1/video-crunai-human/generate/53"
+  "poll_url": "/v1/video-rd-human/generate/53"
 }</code></pre>
 
       <h2>六、自动音频替换</h2>
@@ -13669,7 +13357,7 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
       <h3>处理中</h3>
       <pre><code>{
   "task_id": 53,
-  "model": "video-crunai-human",
+  "model": "video-rd-human",
   "status": "processing",
   "total_shots": 5,
   "completed_shots": 2,
@@ -13682,14 +13370,14 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
       <h3>成功响应</h3>
       <pre><code>{
   "task_id": 53,
-  "model": "video-crunai-human",
+  "model": "video-rd-human",
   "status": "succeeded",
   "cost": 1,
   "finalCost": 1,
   "total_shots": 5,
   "succeeded_shots": 4,
   "failed_shots": [{"index": 2, "reason": "generation_failed"}],
-  "result_url": "https://cdn.example.com/video-crunai-human/53_merged.mp4"
+  "result_url": "https://cdn.example.com/video-rd-human/53_merged.mp4"
 }</code></pre>
       <table>
         <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
@@ -13702,7 +13390,7 @@ GET https://{{BASE_HOST}}/v1/generate/{task_id}</code></pre>
       <h3>失败响应</h3>
       <pre><code>{
   "task_id": 53,
-  "model": "video-crunai-human",
+  "model": "video-rd-human",
   "status": "failed",
   "error_msg": "所有分镜均失败或无可用分镜",
   "created_at": 1753123456,
@@ -13733,7 +13421,7 @@ headers = {
 
 # 第一步：预览（支持 1～7 张参考图）
 preview_payload = {
-    "model": "video-crunai-human",
+    "model": "video-rd-human",
     "prompt": "宝妈们别划走！今年夏天超火的女童碎花裙...",
     "referenceImages": [
         "https://example.com/avatar1.png",
@@ -13747,7 +13435,7 @@ preview_payload = {
 }
 
 preview_resp = requests.post(
-    f"{API_BASE}/v1/video-crunai-human/preview",
+    f"{API_BASE}/v1/video-rd-human/preview",
     json=preview_payload, headers=headers, timeout=30
 )
 preview_result = preview_resp.json()
@@ -13757,13 +13445,13 @@ print(f"原图数: {preview_result['original_image_count']}")
 
 # 第二步：提交生成（shots 数组原样提交）
 generate_payload = {
-    "model": "video-crunai-human",
+    "model": "video-rd-human",
     "preview_id": preview_result['preview_id'],
     "shots": preview_result['shots']  # 使用预览返回的 shots（含 images 数组）
 }
 
 generate_resp = requests.post(
-    f"{API_BASE}/v1/video-crunai-human/generate",
+    f"{API_BASE}/v1/video-rd-human/generate",
     json=generate_payload, headers=headers, timeout=30
 )
 result = generate_resp.json()
@@ -13773,7 +13461,7 @@ print(f"任务ID: {result['task_id']}")
 task_id = result['task_id']
 while True:
     data = requests.get(
-        f"{API_BASE}/v1/video-crunai-human/generate/{task_id}",
+        f"{API_BASE}/v1/video-rd-human/generate/{task_id}",
         headers=headers, timeout=15
     ).json()
     if data["status"] == "succeeded":
@@ -13786,11 +13474,11 @@ while True:
 
       <h2>八、cURL 示例</h2>
       <pre><code># ====== 第一步：预览分镜 ======
-curl -X POST "https://{{BASE_HOST}}/v1/video-crunai-human/preview" \
+curl -X POST "https://{{BASE_HOST}}/v1/video-rd-human/preview" \
   -H "Authorization: Bearer $USER_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-      "model": "video-crunai-human",
+      "model": "video-rd-human",
       "prompt": "宝妈们别划走！今年夏天超火的女童碎花裙...",
       "referenceImages": [
         "https://example.com/avatar1.png",
@@ -13804,17 +13492,17 @@ curl -X POST "https://{{BASE_HOST}}/v1/video-crunai-human/preview" \
     }'
 
 # ====== 第二步：提交生成 ======
-curl -X POST "https://{{BASE_HOST}}/v1/video-crunai-human/generate" \
+curl -X POST "https://{{BASE_HOST}}/v1/video-rd-human/generate" \
   -H "Authorization: Bearer $USER_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-      "model": "video-crunai-human",
+      "model": "video-rd-human",
       "preview_id": "crunai_adv_preview_1753123456789_abc123",
       "shots": [...]
     }'
 
 # ====== 轮询任务结果 ======
-curl "https://{{BASE_HOST}}/v1/video-crunai-human/generate/53" \
+curl "https://{{BASE_HOST}}/v1/video-rd-human/generate/53" \
   -H "Authorization: Bearer $USER_API_KEY"</code></pre>
 
 
@@ -17834,8 +17522,6 @@ const SIDEBAR_STRUCTURE = [
     { id: 'seedance-2.6', label: 'Seedance 2.6 / 2.6 Flash' },
     { id: 'randian-asset', label: '素材组与素材管理' },
     { id: 'crunai-video-1.5', label: 'crunai-video-1.5' },
-    { id: 'omni-flash', label: 'Omni Flash' },
-    { id: 'omni-flash-10s', label: 'Omni Flash 10秒' },
     { id: 'minimax-h3-dmc', label: 'MiniMax-H3-DMC' },
     { id: 'magi-2', label: 'MAGI-2（1080P）' },
     { id: 'pixverse-v7', label: 'PixVerse V7' },
@@ -17850,9 +17536,9 @@ const SIDEBAR_STRUCTURE = [
   { title: '数字人系列', items: [
     { id: 'language-detection', label: '语言自动检测与口播语速' },
     { id: 'fddhuman-api', label: '全驱数字人 · 特价版(多图)' },
-    //{ id: 'video-DMC-human-api', label: '全驱数字人 · 超燃版(多图)' },
+    //{ id: 'video-muse2-human-api', label: '全驱数字人 · 超燃版(多图)' },
     //{ id: 'video-SD-human-api', label: '全驱数字人 · 超级版(多图)' },
-    { id: 'video-crunai-human-api', label: '全驱数字人 · 高阶版(多图)' },
+    { id: 'video-rd-human-api', label: '全驱数字人 · 高阶版(多图)' },
     { id: 'image-human-api', label: '全驱数字人 · (图+音频)' },
     { id: 'lipsync-api', label: 'Ai数字人对口型 · (音频+视频)' }
   ]},

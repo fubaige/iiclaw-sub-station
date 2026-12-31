@@ -28,15 +28,13 @@
 const MODEL_NAME_DISPLAY_MAP = {
     // crunai 图生视频（2026-07-30 新增，2026-08-13 补充所有模型）
     'grok-imagine-video-1.5-preview': 'crunai-video-1.5',
-    // 星霸AI 图生视频（2026-10-22：gk-video-3.5 已退役并入 video-DMC-human，映射移除）
+    // 星霸AI 图生视频（2026-10-22：gk-video-3.5 已退役并入 video-muse2-human，映射移除）
     // 数字人相关
     'video_h3_human': '全驱数字人特价版',
-    'video-DMC-human': '全驱数字人超燃版',
-    'video-crunai-human': '全驱数字人高阶版',
+    'video-muse2-human': '全驱数字人超燃版',
+    'video-rd-human': '全驱数字人高阶版',
     // 其他视频/音频模型
     'kling-v3-omni-cankao': 'kling-v3-omni-cankao',
-    'omni-flash': 'Omni-Flash',
-    'omni_flash-10s': 'omni-flash 10秒固定版',
     'suno-v4.5': '音乐Suno V4.5',
     // 2026-11-03 新增：Suno 音乐生成 6
     'suno-v6': '音乐Suno V6',

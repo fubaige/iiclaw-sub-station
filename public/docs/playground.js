@@ -1910,46 +1910,7 @@ var STORYBOARD_STYLE_OPTS = [
       }
     },
 
-    'omni-flash': {
-      method: 'POST', path: '/v1/xingba/generate', kind: 'async', poll: '/v1/xingba/generate/',
-      model: 'omni-flash',
-      modelOpts: ['omni-flash'],
-      fields: [
-        f('prompt', '提示词', 'textarea', { required: true, placeholder: '阳光洒在波光粼粼的湖面，一只白鹭缓缓掠过水面' }),
-        f('images', '参考图', 'images', { max: 5 }),
-        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'omni-flash' }),
-        f('params.aspect_ratio', '画面比例', 'select', { options: ['9:16', '16:9', '1:1'], default: '16:9', desc: 'params.aspect_ratio' }),
-        f('params.duration', '时长（秒）', 'number', { default: 6, min: 3, max: 30, desc: 'params.duration' }),
-        f('params.enhance_prompt', '提示词增强', 'switch', { default: false, desc: 'params.enhance_prompt' }),
-        f('params.enable_upsample', '超分放大', 'switch', { default: false, desc: 'params.enable_upsample' })
-      ],
-      build: function (v) {
-        var p = { aspect_ratio: v['params.aspect_ratio'], duration: String(v['params.duration'] || 6), enhance_prompt: !!v['params.enhance_prompt'], enable_upsample: !!v['params.enable_upsample'] };
-        if ((v.images || []).length) p.images = v.images;
-        return { path: '/v1/xingba/generate', body: { model: v.model, prompt: v.prompt, params: p } };
-      }
-    },
-
-    'omni-flash-10s': {
-      method: 'POST', path: '/v1/xingba/generate', kind: 'async', poll: '/v1/xingba/generate/',
-      model: 'omni_flash-10s',
-      modelOpts: ['omni_flash-10s'],
-      fields: [
-        f('prompt', '提示词', 'textarea', { required: true, placeholder: '阳光洒在波光粼粼的湖面，一只白鹭缓缓掠过水面' }),
-        f('images', '参考图', 'images', { max: 5 }),
-        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'omni_flash-10s' }),
-        f('params.aspect_ratio', '画面比例', 'select', { options: ['9:16', '16:9', '1:1'], default: '16:9', desc: 'params.aspect_ratio' }),
-        f('params.enhance_prompt', '提示词增强', 'switch', { default: false, desc: 'params.enhance_prompt' }),
-        f('params.enable_upsample', '超分放大', 'switch', { default: false, desc: 'params.enable_upsample' })
-      ],
-      build: function (v) {
-        var p = { aspect_ratio: v['params.aspect_ratio'], duration: '10', enhance_prompt: !!v['params.enhance_prompt'], enable_upsample: !!v['params.enable_upsample'] };
-        if ((v.images || []).length) p.images = v.images;
-        return { path: '/v1/xingba/generate', body: { model: v.model, prompt: v.prompt, params: p } };
-      }
-    },
-
-    'minimax-h3-v1-api': {
+            'minimax-h3-v1-api': {
       method: 'POST', path: '/v1/runninghub/generate', kind: 'async', poll: '/v1/runninghub/generate/',
       model: 'minimax-h3-v1',
       modelOpts: ['minimax-h3-v1'],
@@ -2037,9 +1998,9 @@ var STORYBOARD_STYLE_OPTS = [
       }
     },
 
-    'video-DMC-human-api': {
-      method: 'POST', path: '/v1/preview', kind: 'twostep', model: 'video-DMC-human',
-      modelOpts: ['video-DMC-human'],
+    'video-muse2-human-api': {
+      method: 'POST', path: '/v1/preview', kind: 'twostep', model: 'video-muse2-human',
+      modelOpts: ['video-muse2-human'],
       previewPath: '/v1/preview',
       generatePath: '/v1/generate',
       poll: '/v1/generate/',
@@ -2047,7 +2008,7 @@ var STORYBOARD_STYLE_OPTS = [
         f('prompt', '口播文案', 'textarea', { required: true, placeholder: '欢迎来到我们的直播间！今天给大家带来一款超值的商品…' }),
         f('images', '参考图', 'images', { required: true, max: 9 }),
         f('audios', '参考音频', 'audios', { max: 1, desc: 'referenceAudio，音色参考（最多 1 个文件/URL）' }),
-        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'video-DMC-human' }),
+        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'video-muse2-human' }),
         f('aspectRatio', '视频比例', 'select', { options: ['9:16', '16:9', '1:1'], default: '9:16' }),
         f('language', '口播语言', 'select', { options: LANG_OPTS, default: 'auto' }),
         f('style', '人设风格', 'select', { options: STYLE_OPTS, default: 'auto' }),
@@ -2120,17 +2081,17 @@ var STORYBOARD_STYLE_OPTS = [
       }
     },
 
-    'video-crunai-human-api': {
-      method: 'POST', path: '/v1/video-crunai-human/preview', kind: 'twostep', model: 'video-crunai-human',
-      modelOpts: ['video-crunai-human'],
-      previewPath: '/v1/video-crunai-human/preview',
-      generatePath: '/v1/video-crunai-human/generate',
-      poll: '/v1/video-crunai-human/generate/',
+    'video-rd-human-api': {
+      method: 'POST', path: '/v1/video-rd-human/preview', kind: 'twostep', model: 'video-rd-human',
+      modelOpts: ['video-rd-human'],
+      previewPath: '/v1/video-rd-human/preview',
+      generatePath: '/v1/video-rd-human/generate',
+      poll: '/v1/video-rd-human/generate/',
       fields: [
         f('prompt', '口播文案', 'textarea', { required: true, placeholder: '宝妈们别划走！今年夏天超火的女童碎花裙…' }),
         f('images', '参考图', 'images', { required: true, max: 7 }),
         f('audios', '替换音频', 'audios', { max: 1 }),
-        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'video-crunai-human' }),
+        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'video-rd-human' }),
         f('aspectRatio', '画面比例', 'select', { options: ['9:16', '16:9', '1:1', 'auto'], default: 'auto' }),
         f('resolution', '视频画质', 'select', { options: ['480p', '720p'], default: '720p' }),
         f('style', '人设风格', 'select', { options: STYLE_OPTS, default: 'auto' }),
@@ -2144,7 +2105,7 @@ var STORYBOARD_STYLE_OPTS = [
         if (v.style) body.style = v.style;
         if (v.action) body.action = v.action;
         if (v.replace_audio) { body.replace_audio = true; if ((v.audios || []).length) body.audio_url = v.audios[0]; }
-        return { path: '/v1/video-crunai-human/preview', body: body };
+        return { path: '/v1/video-rd-human/preview', body: body };
       },
       buildGenerate: function (v, prev) {
         var body = {
@@ -2155,7 +2116,7 @@ var STORYBOARD_STYLE_OPTS = [
           })
         };
         if (v.replace_audio) { body.replace_audio = true; if ((v.audios || []).length) body.audio_url = v.audios[0]; }
-        return { path: '/v1/video-crunai-human/generate', body: body };
+        return { path: '/v1/video-rd-human/generate', body: body };
       }
     },
 
