@@ -860,6 +860,7 @@ const DOCS = {
           <tr><td><code>gemini-3.8-flash-max</code></td><td>Gemini 3.8 Flash Max（支持图片 / 视频 / 音频输入，详见「三、Gemini 系列能力说明」）</td></tr>
           <tr><td><code>gemini-4-argon-max</code></td><td>Gemini 4 Argon Max（支持图片 / 视频 / 音频输入，详见「三、Gemini 系列能力说明」）</td></tr>
           <tr><td><code>gemini-4-carbon-max</code></td><td>Gemini 4 Carbon Max（支持图片 / 视频 / 音频输入，详见「三、Gemini 系列能力说明」）</td></tr>
+          <tr><td><code>gemini-4-hydrogen-max</code></td><td>Gemini 4 Hydrogen Max（支持图片 / 视频 / 音频输入，详见「三、Gemini 系列能力说明」）</td></tr>
           <!-- ★ 2026-11-23 新增：豆包模型 -->
           <tr><td><code>doubao-seed-2-1-lite-260915</code></td><td>Doubao Seed 2.1 Lite（支持图片 / 视频 / 音频输入，详见「文本对话（五）」）</td></tr>
           <tr><td><code>gemini-4-neon</code></td><td>Google Gemini 4 Neon（字节跳动AI / airandian 上游；支持图片输入，详见「文本对话（九）」）</td></tr>
@@ -931,7 +932,7 @@ Content-Type: application/json</code></pre>
       <p>音频也可以直接传公网地址：<code>{"type":"audio_url","audio_url":{"url":"https://example.com/demo.mp3"}}</code>。</p>
 
       <h2>三、Gemini 系列能力说明</h2>
-      <p>Gemini 系列模型（<code>gemini-3.8-flash-max</code> / <code>gemini-4-argon-max</code> / <code>gemini-4-carbon-max</code>）与本章其他模型共用 <code>POST /v1/chat/completions</code> 端点与 OpenAI 兼容请求格式，支持文本 / 图片 / 视频 / 音频输入。</p>
+      <p>Gemini 系列模型（<code>gemini-3.8-flash-max</code> / <code>gemini-4-argon-max</code> / <code>gemini-4-carbon-max</code> / <code>gemini-4-hydrogen-max</code>）与本章其他模型共用 <code>POST /v1/chat/completions</code> 端点与 OpenAI 兼容请求格式，支持文本 / 图片 / 视频 / 音频输入。</p>
       <p><strong>内容安全前置审核：</strong>Gemini 输入会先经过网关内容安全审核并强制拒绝违规违法请求（HTTP 400，错误码 <code>CONTENT_REJECTED</code>）；Gemini 通道 <code>safetySettings</code> 强制使用最严格阈值，客户端无法通过参数降级。</p>
 
       <h3>能力总览</h3>
@@ -2605,7 +2606,7 @@ curl -X POST "https://{{BASE_HOST}}/v1/chat/completions" \\
       <div style="background:#f6f7f9;border-left:4px solid #d93025;padding:12px 16px;margin:16px 0;border-radius:4px;">
         <p><strong>⚠️ 本模型不支持视频输入</strong></p>
         <p>本模型<strong>不支持视频输入</strong> —— 传入视频后模型无法识别画面内容。<strong>图片输入正常</strong>（在线体验面板已支持参考图片本地上传）。</p>
-        <p>需要视频 / 音频理解请改用 <code>gemini-3.8-flash-max</code> / <code>gemini-4-argon-max</code> / <code>gemini-4-carbon-max</code>（见「文本对话（一）推荐」→「三、Gemini 系列能力说明」）。</p>
+        <p>需要视频 / 音频理解请改用 <code>gemini-3.8-flash-max</code> / <code>gemini-4-argon-max</code> / <code>gemini-4-carbon-max</code> / <code>gemini-4-hydrogen-max</code>（见「文本对话（一）推荐」→「三、Gemini 系列能力说明」）。</p>
       </div>
 
       <h2>模型说明</h2>
@@ -5238,7 +5239,7 @@ non_diegetic_music: N/A</code></pre>
         <li><strong>参考图</strong>：所有参考图统一写作 <code>image1</code> / <code>image2</code> …，按上传顺序编号；人物身份采用双向锁定（正向特征 + 反向禁令）。</li>
         <li><strong>仅生成提示词</strong>：本模型只输出提示词与规划，不调用视频生成 API、不抽帧、不剪辑、不交付 MP4。</li>
         <li><strong>流式输出</strong>：<code>"stream": true</code> 时返回 OpenAI 兼容 SSE，最终 chunk 携带完整提示词、usage 与 x_costs。</li>
-        <li><strong>计费</strong>：按 token 计费口径 = 上游真实成本（按实际命中模型单价）+ 平台输出加价；上游顺序 gemini-3.8-flash-max → doubao-seed-2-1-lite-260915 → gemini-4-hydrogen-max → gemini-4-carbon-max。</li>
+        <li><strong>计费</strong>：按 token 计费口径 = 上游真实成本（按实际命中模型单价）+ 平台输出加价；上游顺序 gpt-6.3-astra-max → gemini-3.8-flash-max → gemini-4-carbon-max。</li>
       </ol>
     `
   },
