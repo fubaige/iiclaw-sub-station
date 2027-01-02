@@ -839,6 +839,34 @@ var STORYBOARD_STYLE_OPTS = [
       }
     },
 
+    // 2027-01-02 新增：Muse-prompt（Muse Video 视频提示词生成器，Muse Video Director Skill V8.1 原文驱动）
+    'muse-prompt-api': {
+      method: 'POST', path: '/v1/chat/completions', kind: 'chat', model: 'Muse-prompt',
+      modelOpts: ['Muse-prompt'],
+      fields: [
+        f('prompt', '视频主题 / 剧情 / 创作要求', 'textarea', { required: true, placeholder: '30秒，雨夜咖啡厅，女人放下咖啡杯望向窗外，电影写实风格' }),
+        f('images', '参考图（按上传顺序即 image1/image2…）', 'images', { max: 10 }),
+        f('model', '模型', 'select', { optionsFrom: 'modelOpts', default: 'Muse-prompt' }),
+        f('duration', '视频时长（秒）', 'number', { default: '', min: 1, max: 600, desc: '可选；未填默认 30 秒。文生视频单段上限 60 秒，带图模式单段上限 30 秒' }),
+        f('aspect_ratio', '画面比例', 'select', { options: ['16:9', '9:16', '1:1', '4:3', '3:4'], default: '16:9' }),
+        f('style', '核心风格', 'text', { default: '', placeholder: '可选，如 电影写实 / 纪录片 / 动漫' }),
+        f('output_language', '输出语言', 'select', { options: ['zh', 'en'], default: 'zh' }),
+        f('stream', '流式输出', 'switch', { default: false })
+      ],
+      build: function (v) {
+        var content = [];
+        if (v.prompt) content.push({ type: 'text', text: v.prompt });
+        (v.images || []).forEach(function (u) { if (u) content.push({ type: 'image_url', image_url: { url: u } }); });
+        if (!content.length) content.push({ type: 'text', text: v.prompt || '' });
+        var body = { model: v.model, messages: [{ role: 'user', content: content }], stream: !!v.stream };
+        if (v.duration) body.duration = Number(v.duration);
+        if (v.aspect_ratio) body.aspect_ratio = v.aspect_ratio;
+        if (v.style) body.style = v.style;
+        if (v.output_language) body.output_language = v.output_language;
+        return { path: '/v1/chat/completions', body: body };
+      }
+    },
+
     'router-api-img': {
       method: 'POST', path: '/v1/router/generate', kind: 'async', poll: '/v1/router/generate/',
       model: 'image-2-pro',

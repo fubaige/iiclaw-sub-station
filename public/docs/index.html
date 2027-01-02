@@ -5137,6 +5137,112 @@ non_diegetic_music: N/A</code></pre>
     `
   },
 
+  'muse-prompt-api': {
+    title: 'Muse Video 视频提示词生成器（Muse-prompt）',
+    content: `
+      <h1>Muse Video 视频提示词生成器（Muse-prompt）</h1>
+      <blockquote>
+        <p><strong>Base URL：</strong><code>https://{{BASE_HOST}}</code></p>
+        <p><strong>模型：</strong><code>Muse-prompt</code></p>
+        <p><strong>端点：</strong><code>POST /v1/chat/completions</code>（OpenAI 兼容）</p>
+      </blockquote>
+
+      <p>基于 <strong>Muse Video Director Skill V8.1</strong> 原文驱动：根据你提供的<strong>时长、主题、剧情、风格与参考素材</strong>，自动判断文生视频（T2V）/ 图生视频（I2V）/ 参考生视频（Reference-to-Video）/ 尾帧续写模式，以导演思维规划故事、镜头、动作、表演、声音与视觉连续性，输出可直接复制到 Muse Video 使用的<strong>视频提示词</strong>。支持单条与流式输出。</p>
+
+      <h2>1. 请求参数</h2>
+      <table>
+        <thead><tr><th>参数</th><th>类型</th><th>必填</th><th>默认</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>model</code></td><td>string</td><td>是</td><td>-</td><td>固定 <code>Muse-prompt</code></td></tr>
+          <tr><td><code>messages</code></td><td>array</td><td>是</td><td>-</td><td><code>[{"role":"user","content":"30秒，雨夜咖啡厅，女人放下咖啡杯望向窗外，电影写实风格"}]</code>；content 可为数组，同时携带 <code>text</code> 与若干 <code>image_url</code> 参考图（按上传顺序即 image1 / image2 …）</td></tr>
+          <tr><td><code>images</code></td><td>string[]</td><td>否</td><td>-</td><td>参考图 URL 数组（与 messages 里的 image_url 合并，按顺序编号 image1 / image2 …）</td></tr>
+          <tr><td><code>duration</code></td><td>number</td><td>否</td><td>30</td><td>视频总时长（秒）。Skill V8.1 规则：文生视频（无图片）单段最长 60 秒，带参考图模式单段最长 30 秒；超出自动分段</td></tr>
+          <tr><td><code>aspect_ratio</code></td><td>string</td><td>否</td><td>16:9</td><td>画幅，如 <code>16:9</code> / <code>9:16</code> / <code>1:1</code></td></tr>
+          <tr><td><code>style</code></td><td>string</td><td>否</td><td>-</td><td>核心风格（电影写实 / 纪录片 / 广告 / 动漫 / 短剧 / UGC 等）</td></tr>
+          <tr><td><code>output_language</code></td><td>string</td><td>否</td><td>zh</td><td>输出语言：<code>zh</code> 中文 / <code>en</code> 英文</td></tr>
+          <tr><td><code>stream</code></td><td>bool</td><td>否</td><td>false</td><td>是否使用 SSE 流式输出</td></tr>
+        </tbody>
+      </table>
+
+      <h2>2. 请求示例</h2>
+      <pre><code>curl -X POST https://{{BASE_HOST}}/v1/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer 你的_API_KEY" \\
+  -d '{
+    "model": "Muse-prompt",
+    "duration": 30,
+    "aspect_ratio": "16:9",
+    "style": "电影写实",
+    "messages": [{
+      "role": "user",
+      "content": "制作一个 30 秒的电影感视频：雨夜咖啡厅里，一个女人放下咖啡杯望向窗外，最后起身离开。"
+    }]
+  }'</code></pre>
+
+      <h3>带参考图（参考生视频 / 图生视频 / 尾帧续写）</h3>
+      <pre><code>{
+  "model": "Muse-prompt",
+  "duration": 15,
+  "aspect_ratio": "9:16",
+  "messages": [{
+    "role": "user",
+    "content": [
+      {"type": "text", "text": "以 image1 为人物主身份参考，image2 为场景参考，拍一段 15 秒的短片。"},
+      {"type": "image_url", "image_url": {"url": "https://example.com/character.jpg"}},
+      {"type": "image_url", "image_url": {"url": "https://example.com/scene.jpg"}}
+    ]
+  }]
+}</code></pre>
+
+      <h2>3. 响应</h2>
+      <pre><code>{
+  "id": "chatcmpl-muse-prompt-1798800000000",
+  "object": "chat.completion",
+  "model": "Muse-prompt",
+  "cost": 0.06,
+  "finalCost": 0.06,
+  "total_cost": 0.06,
+  "choices": [{
+    "index": 0,
+    "message": { "role": "assistant", "content": "#### 生成模式\\n文生视频\\n..." },
+    "finish_reason": "stop"
+  }],
+  "usage": { "prompt_tokens": 1200, "completion_tokens": 2600, "total_tokens": 3800 },
+  "x_costs": {
+    "base_cost": 0.05,
+    "addon_cost": 0.01,
+    "total_cost": 0.06,
+    "billing_type": "muse_prompt_generation",
+    "model_used": "gemini-3.8-flash-max"
+  },
+  "x_muse_prompt_meta": {
+    "generator": "muse-video-prompt-director-v8.1",
+    "image_count": 0,
+    "elapsed": 12.345
+  }
+}</code></pre>
+      <table>
+        <thead><tr><th>字段</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>choices[0].message.content</code></td><td>Muse Video 视频提示词正文（含生成模式 / 创作设定 / Muse 视频提示词 / 可选负面提示词 / 生成参数建议；超长视频按「视频一（Y秒）」分段）</td></tr>
+          <tr><td><code>usage</code></td><td>上游实际 token 用量（含思考 tokens 计入 completion）</td></tr>
+          <tr><td><code>x_costs.base_cost</code></td><td>上游 LLM 真实成本（元）</td></tr>
+          <tr><td><code>x_costs.addon_cost</code></td><td>平台加价（输出 tokens × fixedCost / 1,000,000，加价豁免用户为 0）</td></tr>
+          <tr><td><code>cost</code> / <code>finalCost</code> / <code>total_cost</code></td><td>本次最终扣费金额（元），三者一致</td></tr>
+        </tbody>
+      </table>
+
+      <h2>4. 注意事项</h2>
+      <ol>
+        <li><strong>模式与时长规则</strong>：文生视频（无图片）单段最长 60 秒、带图模式（参考图 / 首帧 / 尾帧）单段最长 30 秒；未指定时长默认 30 秒；超过上限自动分段，每段独立完整、角色/场景/风格描述逐字一致。</li>
+        <li><strong>参考图</strong>：所有参考图统一写作 <code>image1</code> / <code>image2</code> …，按上传顺序编号；人物身份采用双向锁定（正向特征 + 反向禁令）。</li>
+        <li><strong>仅生成提示词</strong>：本模型只输出提示词与规划，不调用视频生成 API、不抽帧、不剪辑、不交付 MP4。</li>
+        <li><strong>流式输出</strong>：<code>"stream": true</code> 时返回 OpenAI 兼容 SSE，最终 chunk 携带完整提示词、usage 与 x_costs。</li>
+        <li><strong>计费</strong>：按 token 计费口径 = 上游真实成本（按实际命中模型单价）+ 平台输出加价；上游顺序 gemini-3.8-flash-max → doubao-seed-2-1-lite-260915 → gemini-4-hydrogen-max → gemini-4-carbon-max。</li>
+      </ol>
+    `
+  },
+
   'router-api-img': {
     title: '图像生成',
     content: `
@@ -16684,7 +16790,8 @@ const SIDEBAR_STRUCTURE = [
     { id: 'vision-router-video', label: '视频理解（vision-video）' }
   ]},
   { title: '提示词优化', items: [
-    { id: 'minimax-h3-prompt-api', label: 'MiniMax-H3提示词优化' }
+    { id: 'minimax-h3-prompt-api', label: 'MiniMax-H3提示词优化' },
+    { id: 'muse-prompt-api', label: 'Muse Video 视频提示词生成器' }
   ]},
   { title: '图像生成', items: [
     { id: 'router-api-img', label: 'image-2-pro' },
